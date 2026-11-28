@@ -1,5 +1,6 @@
 <script>
   // Phone: build your toy figure. Big preview on top, part tabs, picture tiles and color swatches below.
+  import { tick } from 'svelte';
   import Character from './Character.svelte';
   import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, cleanChar } from '../lib/character.js';
   import { sfx } from '../lib/sound.js';
@@ -30,10 +31,40 @@
   const t = $derived(TABS[tab]);
   const isBody = $derived(t.k === 'tp' || t.k === 'ps');
   const poseView = $derived(t.k === 'ps' ? POSES[c.ps] : null);
-  // Eyes, brows, nose and mouth can also be moved and resized (sliders), as goofy as you like.
+  // Face parts, glasses, hats and extras can also be moved and resized (sliders), as goofy as you like.
   let adjust = $state(false);
-  const sliders = $derived(ADJUST[t.k] || null);
+  const sliders = $derived(ADJUST[t.k] && !(['gl', 'ht', 'ex'].includes(t.k) && !c[t.k]) ? ADJUST[t.k] : null);
   const moving = $derived(adjust && !!sliders);
+
+  // The maker takes exactly the space under the header (measured, so it is right on every phone).
+  function fill(node) {
+    const box = node.closest('.fit-box');
+    const inner = box?.firstElementChild;
+    const set = () => {
+      if (!box || !inner) return;
+      const cs = getComputedStyle(inner);
+      const h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (h > 0) node.style.height = `${Math.max(400, Math.min(900, Math.floor(h)))}px`;
+    };
+    const ro = new ResizeObserver(set);
+    if (box) ro.observe(box);
+    set();
+    return { destroy: () => ro.disconnect() };
+  }
+
+  // "More below" hint when the options don't all fit.
+  let area = $state(null);
+  let more = $state(false);
+  const checkMore = () => { if (area) more = area.scrollTop + area.clientHeight < area.scrollHeight - 10; };
+  $effect(() => {
+    tab; adjust; // re-check when the options change
+    tick().then(checkMore);
+    if (!area) return;
+    const ro = new ResizeObserver(checkMore);
+    ro.observe(area);
+    return () => ro.disconnect();
+  });
+  const scrollMore = () => area?.scrollBy({ top: area.clientHeight * 0.7, behavior: 'smooth' });
   function openTab(i) {
     tab = i;
     adjust = false;
@@ -74,7 +105,7 @@
 </script>
 
 <!-- data-nofit: the maker fills the phone screen itself (the tiles scroll), so it is never shrunk -->
-<div class="maker" style="--me:{color}" data-nofit>
+<div class="maker" style="--me:{color}" data-nofit use:fill>
   <div class="preview">
     <!-- face parts: a close-up; outfit and pose: the whole body -->
     {#if isBody}
@@ -100,7 +131,16 @@
     </div>
   {/if}
 
-  <div class="area">
+  <div class="areawrap">
+  <div class="area" bind:this={area} onscroll={checkMore}>
+  {#each moving ? [] : t.colors || [] as [ck, label]}
+    <div class="swatches">
+      {#if (t.colors || []).length > 1}<span class="sl">{label}</span>{/if}
+      {#each PALETTE[ck] as col, i}
+        <button class="sw" class:on={c[ck] === i} style="--sw:{col}" aria-label="{label} color {i + 1}" onclick={() => pick(ck, i)}></button>
+      {/each}
+    </div>
+  {/each}
   {#if moving}
     <div class="adjust">
       {#each sliders as [k, label]}
@@ -131,15 +171,8 @@
   </div>
   {/if}
   </div>
-
-  {#each moving ? [] : t.colors || [] as [ck, label]}
-    <div class="swatches">
-      {#if (t.colors || []).length > 1}<span class="sl">{label}</span>{/if}
-      {#each PALETTE[ck] as col, i}
-        <button class="sw" class:on={c[ck] === i} style="--sw:{col}" aria-label="{label} color {i + 1}" onclick={() => pick(ck, i)}></button>
-      {/each}
-    </div>
-  {/each}
+  {#if more}<button class="more" onclick={scrollMore} aria-label="Show more options">More ▾</button>{/if}
+  </div>
 
   <button class="btn green big block" onclick={() => onDone(cleanChar(c))}>✓ That's me!</button>
 </div>
@@ -152,15 +185,29 @@
     max-height: 900px;
   }
   .maker > * { flex: none; }
-  .maker > .area { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding: 0.05rem 0.15rem; }
+  .maker > .areawrap { flex: 1 1 0; min-height: 100px; position: relative; display: flex; flex-direction: column; }
+  .area { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.05rem 0.15rem 0.4rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  /* a fade and a "More" chip at the bottom while there are more options below */
+  .areawrap:has(.more)::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--bg, #1b1530));
+  }
+  .more {
+    position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 2;
+    padding: 0.3rem 0.9rem; border-radius: 999px; font-weight: 900; font-size: 0.85rem;
+    background: #fff; color: #2b2240; box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.55);
+    animation: more-bob 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes more-bob { to { transform: translate(-50%, -4px); } }
+  @media (prefers-reduced-motion: reduce) { .more { animation: none; } }
   .preview {
-    position: relative; height: clamp(130px, 25dvh, 260px); border-radius: 26px;
+    position: relative; height: clamp(110px, 24dvh, 260px); border-radius: 26px;
     background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--me) 35%, #fff), color-mix(in srgb, var(--me) 70%, #2b2240));
     box-shadow: inset 0 -10px 0 color-mix(in srgb, var(--me) 50%, #000), 0 10px 22px -10px rgba(0, 0, 0, 0.6);
     display: flex; justify-content: center; overflow: hidden; padding-top: 0.4rem;
   }
   .fig { height: 100%; aspect-ratio: 224 / 362; flex: none; }
-  .fig.bust { aspect-ratio: 1; height: calc(100% - 0.5rem); border-radius: 22px; overflow: hidden; }
+  .fig.bust { aspect-ratio: 1; height: calc(100% - 0.5rem); border-radius: 22px; overflow: hidden; clip-path: inset(0 round 22px); }
   .dice {
     position: absolute; right: 0.6rem; top: 0.6rem; width: 52px; height: 52px; border-radius: 16px;
     font-size: 1.7rem; background: #fff; box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.45);
@@ -168,15 +215,16 @@
   }
   .dice:active { transform: scale(0.88) rotate(-20deg); }
 
-  .tabs { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.15rem 0.1rem 0.35rem; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
+  /* all 14 tabs visible: two rows of seven */
+  .tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
   .tab {
-    flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.05rem;
-    min-width: 58px; padding: 0.35rem 0.4rem; border-radius: 14px;
-    background: var(--surface-hi); color: var(--text, #fff); font-weight: 800; font-size: 0.72rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    min-width: 0; padding: 0.25rem 0.1rem 0.2rem; border-radius: 12px;
+    background: var(--surface-hi); color: var(--text, #fff); font-weight: 800; font-size: 0.6rem; line-height: 1.15;
     box-shadow: 0 4px 10px -5px rgba(0, 0, 0, 0.5);
   }
-  .tab .ti { font-size: 1.35rem; line-height: 1.1; }
+  .tab .ti { font-size: 1.2rem; line-height: 1.15; }
+  .tab .tl { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; letter-spacing: -0.2px; }
   .tab.on { background: var(--me); color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
 
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
@@ -187,6 +235,7 @@
     transition: transform 0.12s;
   }
   .tiles.body .tile { aspect-ratio: 0.72; }
+  .tile :global(.char) { border-radius: 11px; clip-path: inset(0 round 11px); }
   .tile:active { transform: scale(0.92); }
   .tile.on { border-color: var(--me); box-shadow: 0 0 0 3px #fff, 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
   .none, .pn {
@@ -212,10 +261,9 @@
   .adj-btns { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.1rem; }
   .adj-btns .btn { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
 
-  /* one row of colors that scrolls sideways */
-  .swatches { display: flex; gap: 0.4rem; align-items: center; overflow-x: auto; padding: 0.3rem 0.2rem; scrollbar-width: none; }
-  .swatches::-webkit-scrollbar { display: none; }
-  .sl { font-weight: 900; font-size: 0.78rem; opacity: 0.8; flex: none; }
-  .sw { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 3px 8px -3px rgba(0, 0, 0, 0.5); border: 3px solid transparent; }
+  /* every color visible (wraps), nothing hidden off to the side */
+  .swatches { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; justify-content: center; padding: 0.15rem 0; }
+  .sl { font-weight: 900; font-size: 0.78rem; opacity: 0.8; width: 100%; text-align: left; }
+  .sw { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 3px 8px -3px rgba(0, 0, 0, 0.5); border: 3px solid transparent; }
   .sw.on { border-color: #fff; transform: scale(1.15); }
 </style>

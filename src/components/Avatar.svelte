@@ -71,6 +71,9 @@
     border-radius: 24%;
     background: #fff;
     overflow: hidden;
+    /* Safari does not clip animated children with overflow + border-radius alone: clip the backdrop too */
+    clip-path: inset(0 round 24%);
+    isolation: isolate;
     display: grid; place-items: center;
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25);
   }

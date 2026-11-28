@@ -21,7 +21,10 @@ export const ADJUST = {
   ey: [['eyY', 'Height'], ['eyX', 'Spacing'], ['eyS', 'Size'], ['eyR', 'Tilt'], ['eyW', 'Wonky']],
   br: [['brY', 'Height'], ['brR', 'Tilt'], ['brS', 'Size']],
   no: [['noY', 'Height'], ['noS', 'Size']],
-  mo: [['moY', 'Height'], ['moS', 'Size'], ['moW', 'Width'], ['moR', 'Tilt']]
+  mo: [['moY', 'Height'], ['moS', 'Size'], ['moW', 'Width'], ['moR', 'Tilt']],
+  gl: [['glY', 'Height'], ['glS', 'Size'], ['glR', 'Tilt']],
+  ht: [['htY', 'Height'], ['htS', 'Size'], ['htR', 'Tilt']],
+  ex: [['exY', 'Height'], ['exS', 'Size'], ['exR', 'Tilt']]
 };
 const ADJ_KEYS = Object.values(ADJUST).flat().map(([k]) => k);
 
@@ -297,7 +300,8 @@ function glasses(c, F) {
   const sx = Math.min(2.2, Math.max(0.4, F.half / 24));
   const sy = Math.min(1.7, Math.max(0.7, (F.L.s + F.R.s) / 2));
   const tilt = Math.atan2(F.R.y - F.L.y, Math.max(1, F.R.x - F.L.x)) * 180 / Math.PI;
-  return `<g transform="${about(100, 100, `translate(0 ${avgY - 100}) rotate(${tilt}) scale(${sx} ${sy})`)}">${lenses(c)}</g>`;
+  const own = about(100, avgY, `translate(0 ${-off(c, 'glY') * 2.6}) rotate(${off(c, 'glR') * 3}) scale(${grow(off(c, 'glS'), 0.05, 0.08)})`);
+  return `<g transform="${own}"><g transform="${about(100, 100, `translate(0 ${avgY - 100}) rotate(${tilt}) scale(${sx} ${sy})`)}">${lenses(c)}</g></g>`;
 }
 function lenses(c) {
   const frame = (shape) => shape + `<path d="M91 99Q100 93 109 99" stroke="${INK}" stroke-width="3.5" fill="none"/>`;
@@ -473,6 +477,10 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
   const ears = c.ex === 8
     ? `<path d="M40 96L4 70L38 124Z" fill="${K.skin}"/><path d="M160 96L196 70L162 124Z" fill="${K.skin}"/>`
     : `<circle cx="34" cy="106" r="12.5" fill="${K.skin}"/><circle cx="166" cy="106" r="12.5" fill="${K.skin}"/><circle cx="34" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/><circle cx="166" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/>`;
+  // Hats and extras can be moved, resized and tilted too.
+  const hatT = about(100, 50, `translate(0 ${-off(c, 'htY') * 3}) rotate(${off(c, 'htR') * 3.5}) scale(${grow(off(c, 'htS'), 0.05, 0.07)})`);
+  const exT = about(100, c.ex === 8 ? 100 : 55, `translate(0 ${-off(c, 'exY') * 3}) rotate(${off(c, 'exR') * 3.5}) scale(${grow(off(c, 'exS'), 0.05, 0.08)})`);
+  const exG = (inner) => (inner ? `<g transform="${exT}">${inner}</g>` : '');
   const F = faceLayout(c);
   const tear = mood === 'sad' ? `<g transform="translate(${F.L.x - 76} ${F.L.y - 100})"><path class="tear" d="M66 110C62 118 62 124 66 124C70 124 70 118 66 110Z" fill="#7cc6f7"/></g>` : '';
   const placeEye = (e, side) => `<g transform="${about(e.x, e.y, `rotate(${e.r}) scale(${e.s})`)}">${eye(e.x, e.y, c, K, mood, side)}</g>`;
@@ -481,14 +489,14 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
   const mouthT = about(100, 138, `translate(0 ${-off(c, 'moY') * 2.4}) rotate(${off(c, 'moR') * 3}) scale(${moS * grow(off(c, 'moW'), 0.06, 0.07)} ${moS})`);
   const stacheT = `translate(0 ${-off(c, 'moY') * 2.4})`;
 
-  const back = extraBack(c, K) + hairBack(c, K, id) + ears;
+  const back = exG(extraBack(c, K)) + hairBack(c, K, id) + (c.ex === 8 ? exG(ears) : ears);
   const face = `<path d="${HEADS[c.hd]}" fill="url(#${id('skin')})"/>` +
     marks(c, K) + beardBack(c, K) + `<g transform="${noseT}">${nose(c, K)}</g>` +
     `<g transform="${mouthT}">${mouth(c, mood)}</g><g transform="${stacheT}">${moustache(c, K)}</g>` +
     (HAIR[c.hr][1] ? `<path d="${HAIR[c.hr][1]}" fill="url(#${id('hair')})"${c.hr === 2 ? ' opacity="0.75"' : ''}/>` : '') +
     // eyes over the hair, so eyes moved up onto the forehead stay visible
     placeEye(F.L, -1) + placeEye(F.R, 1) + tear +
-    brows(c, K, mood, F) + extraFront(c, K) + hat(c, K, id) + glasses(c, F);
+    brows(c, K, mood, F) + exG(extraFront(c, K)) + (c.ht ? `<g transform="${hatT}">${hat(c, K, id)}</g>` : '') + glasses(c, F);
 
   const vb = full ? '-12 -40 224 362' : TALL(c) ? '-8 -14 216 216' : '8 16 186 186';
   const delay = -((uid.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) % 50) / 10);
