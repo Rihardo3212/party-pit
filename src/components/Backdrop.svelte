@@ -9,26 +9,30 @@
   const COLORS = ['#ff3b4f', '#ffc400', '#22c55e', '#0ea5e9', '#8b5cf6', '#ff4fa3', '#f97316'];
   const KINDS = ['dot', 'ring', 'star', 'tri', 'squig', 'plus'];
   // Fixed "random" layout so it doesn't jump around between renders.
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const shapes = Array.from({ length: lite ? 7 : 14 }, (_, i) => ({
-    k: KINDS[i % KINDS.length],
-    c: COLORS[(i * 3) % COLORS.length],
-    x: Math.round(rnd() * 96),
-    y: Math.round(rnd() * 92),
-    sz: Math.round(26 + rnd() * (lite ? 30 : 54)),
-    dur: Math.round(18 + rnd() * 22),
-    del: -Math.round(rnd() * 30),
-    rot: Math.round(rnd() * 360)
-  }));
-  const dust = Array.from({ length: lite ? 10 : 26 }, (_, i) => ({
-    c: COLORS[i % COLORS.length],
-    x: Math.round(rnd() * 100),
-    dur: Math.round(14 + rnd() * 18),
-    del: -Math.round(rnd() * 30),
-    sz: Math.round(4 + rnd() * 7),
-    sway: Math.round(20 + rnd() * 50)
-  }));
+  function layout(lite) {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const shapes = Array.from({ length: lite ? 7 : 14 }, (_, i) => ({
+      k: KINDS[i % KINDS.length],
+      c: COLORS[(i * 3) % COLORS.length],
+      x: Math.round(rnd() * 96),
+      y: Math.round(rnd() * 92),
+      sz: Math.round(26 + rnd() * (lite ? 30 : 54)),
+      dur: Math.round(18 + rnd() * 22),
+      del: -Math.round(rnd() * 30),
+      rot: Math.round(rnd() * 360)
+    }));
+    const dust = Array.from({ length: lite ? 10 : 26 }, (_, i) => ({
+      c: COLORS[i % COLORS.length],
+      x: Math.round(rnd() * 100),
+      dur: Math.round(14 + rnd() * 18),
+      del: -Math.round(rnd() * 30),
+      sz: Math.round(4 + rnd() * 7),
+      sway: Math.round(20 + rnd() * 50)
+    }));
+    return { shapes, dust };
+  }
+  const art = $derived(layout(lite));
 
   let beat = $state(0); // seconds per beat, 0 = no music
   onMount(() => {
@@ -43,12 +47,12 @@
   {#if stage}
     <div class="beams"><span></span><span></span><span></span></div>
   {/if}
-  {#each shapes as sh}
+  {#each art.shapes as sh}
     <div class="drift" style="left:{sh.x}%; top:{sh.y}%; --dur:{sh.dur}s; animation-delay:{sh.del}s">
       <div class="shape {sh.k}" style="--c:{sh.c}; --sz:{sh.sz}px; --rot:{sh.rot}deg"></div>
     </div>
   {/each}
-  {#each dust as d}
+  {#each art.dust as d}
     <span class="dust" style="left:{d.x}%; --c:{d.c}; --sz:{d.sz}px; --dur:{d.dur}s; --sway:{d.sway}px; animation-delay:{d.del}s"></span>
   {/each}
 </div>

@@ -1,5 +1,6 @@
 <script>
   // A number that counts up (or down) to its new value, with a little bump when it changes.
+  import { untrack } from 'svelte';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import { reduced } from '../lib/motion.js';
@@ -8,7 +9,7 @@
   // svelte-ignore state_referenced_locally
   const t = new Tween(value, { duration: 900, easing: cubicOut });
   let bump = $state(0);
-  let last = value;
+  let last = untrack(() => value);
   $effect(() => {
     const v = value;
     if (v === last) return;

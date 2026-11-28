@@ -14,6 +14,7 @@ import { MODES } from '../lib/modes.js';
 import { addWin } from '../lib/wins.js';
 import { pickAwards } from '../lib/awards.js';
 import { shuffle } from './util.js';
+import { diffState } from './statediff.js';
 import board from './board.js';
 import wedge from './wedge.js';
 import fakeout from './fakeout.js';
@@ -42,6 +43,10 @@ setEngines(ENGINES);
 // 'teamdraw' phase: the teams are shown as group shots of their characters (no drawing any more).
 export const TEAM_DRAW_TIME = 12000;
 export const INTRO_TIME = 14000; // how-to-play screen before each game
+// Database writes: at most one per SAVE_GAP ms. A burst of saves (8 phones shaking) becomes one write.
+const SAVE_GAP = 100;
+// Rooms nobody has started a game in for this long get deleted by the next new room.
+const ROOM_MAX_AGE = 24 * 3600 * 1000;
 
 /* ---------- helpers shared with the UI ---------- */
 
@@ -115,6 +120,10 @@ export class GameHost {
     this.unsubs = [];
     this.busy = false;
     this.mem = {}; // per-mode scratch space that doesn't need saving
+    this.written = null; // the state as last written (flattened, see statediff.js)
+    this.writing = null; // promise of the next database write
+    this.lastWrite = 0;
+    this.reactCount = 0;
   }
 
   path(p) { return `rooms/${this.code}/${p}`; }
@@ -182,7 +191,9 @@ export class GameHost {
     if (!saved) {
       for (const p of ['inputs', 'avatars', 'teamdraw', 'doodle', 'sketch', 'chain', 'reacts']) await this.db.remove(this.path(p));
     }
+    this.written = null; // first write sends the whole state
     await this.save();
+    this.cleanOldRooms();
     this.unsubs.push(this.db.onValue(this.path('presence'), (p) => {
       this.presence = p || {};
       this.onChange(this.state, this.presence);
@@ -196,13 +207,61 @@ export class GameHost {
 
   stop() {
     clearInterval(this.ticker);
+    this.flushWrite();
     this.engine?.stop?.(this);
     this.unsubs.forEach((u) => u && u());
   }
 
-  async save() {
+  // The host screen updates at once; the database write is batched (see SAVE_GAP).
+  save() {
     this.onChange(this.state, this.presence);
-    await this.db.set(this.path('state'), this.state);
+    if (!this.writing) {
+      this.writing = new Promise((resolve) => (this.resolveWrite = resolve));
+      const wait = this.lastWrite + SAVE_GAP - Date.now();
+      // No wait: write right after the current input is handled (a microtask, so a background tab
+      // doesn't slow it down). Otherwise wait for the gap to pass.
+      if (wait <= 0) queueMicrotask(() => this.flushWrite());
+      else this.writeTimer = setTimeout(() => this.flushWrite(), wait);
+    }
+    return this.writing;
+  }
+
+  flushWrite() {
+    if (!this.writing) return;
+    clearTimeout(this.writeTimer);
+    const resolve = this.resolveWrite;
+    this.writing = null;
+    this.lastWrite = Date.now();
+    resolve(this.write());
+  }
+
+  // Sends only what changed since the last write (the whole state the first time).
+  async write() {
+    const { flat, patch } = diffState(this.written, this.state);
+    if (patch && !Object.keys(patch).length) return;
+    this.written = flat;
+    try {
+      if (patch) await this.db.update(this.path('state'), patch);
+      else await this.db.set(this.path('state'), JSON.parse(JSON.stringify(this.state)));
+    } catch (e) {
+      console.warn('state write failed, the next one sends everything', e);
+      this.written = null;
+    }
+  }
+
+  // Each room notes when it was last used; old rooms are deleted so the database stays small.
+  async cleanOldRooms() {
+    try {
+      await this.db.set(`roomIndex/${this.code}`, this.db.serverTime());
+      const old = await this.db.olderThan('roomIndex', this.now() - ROOM_MAX_AGE, 20);
+      for (const code of old) {
+        if (code === this.code) continue;
+        await this.db.remove(`rooms/${code}`);
+        await this.db.remove(`roomIndex/${code}`);
+      }
+    } catch (e) {
+      console.warn('old room cleanup skipped', e);
+    }
   }
 
   handle(input) {
@@ -331,8 +390,11 @@ export class GameHost {
         this.lastReact[from] = t;
         const r = { from, e: input.e, color: p?.color || '#888' };
         this.onReact(r);
-        // Watch screens (#/watch/CODE) can't see inputs, so mirror reactions for them.
-        this.db.push(this.path('reacts'), { ...r, t: Date.now() });
+        // Watch screens (#/watch/CODE) can't see inputs, so mirror reactions for them,
+        // and delete them again a few seconds later (watch screens skip old ones anyway).
+        const key = `r${Date.now().toString(36)}${String(this.reactCount++ % 1000).padStart(3, '0')}`;
+        this.db.set(this.path(`reacts/${key}`), { ...r, t: Date.now() });
+        setTimeout(() => this.db.remove(this.path(`reacts/${key}`)), 5000);
         return;
       }
       default:
@@ -360,6 +422,7 @@ export class GameHost {
   startGame() {
     const s = this.state;
     s.teamMode = s.order.length > MAX_SOLO;
+    this.db.set(`roomIndex/${this.code}`, this.db.serverTime()).catch(() => {}); // still in use
     s.units = {};
     s.unitOrder = [];
     s.results = null;

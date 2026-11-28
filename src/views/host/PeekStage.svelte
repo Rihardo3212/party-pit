@@ -3,12 +3,13 @@
   import { onMount } from 'svelte';
   import BuzzPickPanel from '../../components/BuzzPickPanel.svelte';
   import { T, peekPlace } from '../../engine/peek.js';
-  import { photoUrl } from '../../engine/pindrop.js';
+  import { photoUrl, preloadPhotos } from '../../engine/pindrop.js';
 
   let { s, avatars, now } = $props();
   const r = $derived(s.peek);
   const PH = { play: 'xplay', answer: 'xanswer', reveal: 'xreveal' };
   const place = $derived(r ? peekPlace(r.id) : null);
+  $effect(() => { if (r) preloadPhotos(r.list, r.round); });
 
   let canvas = $state();
   let img = null;

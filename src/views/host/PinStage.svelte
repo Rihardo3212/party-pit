@@ -2,12 +2,13 @@
   import Avatar from '../../components/Avatar.svelte';
   import Timer from '../../components/Timer.svelte';
   import PinMap from '../../components/PinMap.svelte';
-  import { T, photoUrl, placeById, formatKm, BULLSEYE_KM } from '../../engine/pindrop.js';
+  import { T, photoUrl, preloadPhotos, placeById, formatKm, BULLSEYE_KM } from '../../engine/pindrop.js';
 
   let { s, avatars, now } = $props();
 
   const f = $derived(s.pin);
   const place = $derived(f ? placeById(f.id) : null);
+  $effect(() => { if (f) preloadPhotos(f.list, f.round); });
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
   const players = $derived(s.order.filter((pid) => s.players[pid]?.unit).map((pid) => ({ id: pid, ...s.players[pid] })));
   const colorOf = (p) => (s.teamMode ? s.units[p.unit]?.color : p.color) || p.color;

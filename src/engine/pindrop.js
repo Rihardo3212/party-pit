@@ -16,6 +16,19 @@ const seen = new Set();
 export const placeById = (id) => PLACES.find((p) => p.id === id) || null;
 export const photoUrl = (id) => `places/${id}.webp`;
 
+// Starts downloading photos before they are shown (this round and the next), once per photo.
+const preloaded = new Map();
+export function preloadPhotos(list, round) {
+  if (typeof Image === 'undefined' || !list) return;
+  for (const id of [list[round - 1], list[round]]) {
+    if (!id || preloaded.has(id)) continue;
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = photoUrl(id);
+    preloaded.set(id, im);
+  }
+}
+
 // Great-circle distance in km.
 export function distanceKm(a, b) {
   const R = 6371;

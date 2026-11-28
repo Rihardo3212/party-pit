@@ -305,7 +305,6 @@
   header { display: flex; align-items: center; justify-content: space-between; padding: max(0.7rem, env(safe-area-inset-top)) 1rem 0.4rem; gap: 0.5rem; flex-shrink: 0; }
   header a { text-decoration: none; }
   .hright { display: flex; align-items: center; gap: 0.5rem; }
-  .icon-btn.sm { width: 40px; height: 40px; font-size: 1.05rem; }
   .me { display: flex; align-items: center; gap: 0.5rem; background: var(--surface-hi); box-shadow: var(--shine), 0 6px 16px -6px rgba(0, 0, 0, 0.5); border-radius: 999px; padding: 0.25rem 0.3rem 0.25rem 0.9rem; }
   .mname { font-weight: 900; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mscore { font-family: var(--font-display); background: var(--me); color: #fff; border-radius: 999px; padding: 0.05rem 0.75rem 0.12rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }

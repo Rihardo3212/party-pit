@@ -3,7 +3,36 @@
     "rooms": {
       "$code": {
         ".read": true,
-        ".write": true
+        ".write": true,
+        ".validate": "$code.matches(/^[A-Z]{4}$/)",
+        "state": { ".validate": true },
+        "avatars": {
+          "$pid": { ".validate": "newData.hasChildren() && $pid.length <= 40" }
+        },
+        "presence": {
+          "$pid": { ".validate": "newData.isBoolean() && $pid.length <= 40" }
+        },
+        "inputs": {
+          "$id": {
+            ".validate": "newData.hasChildren(['type', 'from', 'ts']) && newData.child('type').isString() && newData.child('type').val().length <= 20 && newData.child('from').isString() && newData.child('from').val().length <= 40"
+          }
+        },
+        "reacts": {
+          "$id": { ".validate": "newData.hasChildren(['e', 't']) && newData.child('e').isString() && newData.child('e').val().length <= 8" }
+        },
+        "doodle": { ".validate": true },
+        "sketch": { ".validate": true },
+        "chain": { ".validate": true },
+        "teamdraw": { ".validate": true },
+        "$other": { ".validate": false }
+      }
+    },
+    "roomIndex": {
+      ".indexOn": ".value",
+      ".read": "query.orderByValue == true && query.limitToFirst <= 20 && query.endAt <= now - 82800000",
+      "$code": {
+        ".write": true,
+        ".validate": "newData.isNumber() && $code.matches(/^[A-Z]{4}$/)"
       }
     }
   }
