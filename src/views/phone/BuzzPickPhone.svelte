@@ -39,6 +39,12 @@
   }
 </script>
 
+<!-- Pixel Peek options are "Name · Country": show the country smaller. -->
+{#snippet optText(o)}
+  {@const [main, sub] = k === 'peek' ? String(o ?? '').split(' · ') : [o]}
+  <span class="otext">{main}{#if sub}<small class="where">{sub}</small>{/if}</span>
+{/snippet}
+
 {#if r}
   {#if s.phase === PH.play}
     {#if own}
@@ -72,7 +78,7 @@
         <h2 class="center-text">You buzzed! Pick: <span class="muted">{secs(r.until)}</span></h2>
         {#each r.options as o, i}
           {#if !r.wrongs.some((w) => w.i === i)}
-            <button class="opt" onclick={() => choose(i)}><span class="coin l{i}">{'ABCD'[i]}</span>{o}</button>
+            <button class="opt" onclick={() => choose(i)}><span class="coin l{i}">{'ABCD'[i]}</span>{@render optText(o)}</button>
           {/if}
         {/each}
       </div>
@@ -91,7 +97,7 @@
       <div class="bigemoji">{won ? '🎉' : lost ? '😬' : '👀'}</div>
       {#if won}<h2>+{r.pts}! Nice!</h2>{/if}
       <p class="muted">The answer was</p>
-      <p class="answertext">{r.answer}</p>
+      <p class="answertext">{@render optText(r.answer)}</p>
       <ReactBar onReact={react} />
     </div>
   {/if}
@@ -99,5 +105,7 @@
 
 <style>
   .qmini { margin: 0; text-align: center; }
+  .otext { display: inline-block; line-height: 1.15; }
+  .where { display: block; font-size: 0.72em; font-weight: 700; opacity: 0.7; }
   .jq { margin: 0; text-align: center; font-weight: 900; font-size: 1.15rem; }
 </style>
