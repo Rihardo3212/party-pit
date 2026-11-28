@@ -3,12 +3,12 @@
   import { tick } from 'svelte';
   import Character from './Character.svelte';
   import PartTile from './PartTile.svelte';
-  import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, cleanChar } from '../lib/character.js';
+  import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, plainChar, cleanChar } from '../lib/character.js';
   import { sfx } from '../lib/sound.js';
 
   let { start = null, color = '#ffc400', onDone } = $props();
   // svelte-ignore state_referenced_locally
-  let c = $state(cleanChar(start) || randomChar());
+  let c = $state(cleanChar(start) || plainChar());
   let tab = $state(0);
   let mood = $state('happy');
   let moodT;
@@ -216,7 +216,7 @@
   }
   .maker > * { flex: none; }
   .maker > .areawrap { flex: 1 1 0; min-height: 100px; position: relative; display: flex; flex-direction: column; }
-  .area { flex: 1; min-height: 0; touch-action: pan-y; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0.05rem 0.15rem 0.4rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .area { flex: 1; min-height: 0; touch-action: pan-y; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 7px 7px 0.6rem; /* room for the white ring of the picked tile */ display: flex; flex-direction: column; gap: 0.45rem; }
   .area > *, .maker > * { min-width: 0; max-width: 100%; }
   /* a fade and a "More" chip at the bottom while there are more options below */
   .areawrap:has(.more)::after {
@@ -275,7 +275,8 @@
   }
   .tiles.body .tile { aspect-ratio: 0.72; }
   .tile :global(.char) { border-radius: 11px; clip-path: inset(0 round 11px); }
-  .nosign { width: 100%; height: 100%; display: block; padding: 8%; }
+  /* placed exactly in the middle (Safari doesn't size a 100%-high svg inside a button reliably) */
+  .nosign { position: absolute; left: 12%; top: 12%; width: 76%; height: 76%; display: block; }
   .mycolor { width: 100%; height: 100%; border-radius: 11px; background: radial-gradient(circle at 50% 35%, #fff, color-mix(in srgb, var(--me) 45%, #fff)); }
   /* poses: just the shape of the pose */
   .sil { width: 100%; height: 100%; filter: brightness(0); opacity: 0.72; }

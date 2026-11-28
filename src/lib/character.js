@@ -78,6 +78,12 @@ export function randomChar() {
   };
 }
 
+// A fresh start in the maker: a random face, but nothing on yet (no hat, glasses, extras,
+// beard or marks), a plain backdrop and every slider at normal.
+export function plainChar() {
+  return { ...randomChar(), fh: 0, mk: 0, gl: 0, ht: 0, ex: 0, bg: 0, ...Object.fromEntries(ADJ_KEYS.map((k) => [k, 10])) };
+}
+
 // Every slider pushed somewhere silly.
 export function goofyFace(c) {
   const out = { ...c };
