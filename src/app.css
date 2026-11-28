@@ -82,6 +82,8 @@ html, body {
 }
 
 #app { position: relative; min-height: 100vh; min-height: 100dvh; }
+/* Nothing may push the page wider than the screen (iPhones let you drag the whole page sideways then). */
+html, body, #app { overflow-x: clip; }
 
 /* Auto-fit screens (see lib/fit.js): the box is a fixed slot, the inner part gets zoomed if needed. */
 .fit-box { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }

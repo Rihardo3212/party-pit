@@ -2,6 +2,7 @@
   // Phone: build your toy figure. Big preview on top, part tabs, picture tiles and color swatches below.
   import { tick } from 'svelte';
   import Character from './Character.svelte';
+  import PartTile from './PartTile.svelte';
   import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, cleanChar } from '../lib/character.js';
   import { sfx } from '../lib/sound.js';
 
@@ -28,6 +29,10 @@
     { k: 'ps', icon: '🕺', label: 'Pose' },
     { k: 'bg', icon: '🖼️', label: 'Backdrop' }
   ];
+  // Options that can be left off: the first tile is a red "none" sign.
+  const NONE = ['hr', 'br', 'fh', 'mk', 'gl', 'ht', 'ex'];
+  // Smallest area a tile shows, so small parts (a mole, a nose) keep a sensible size.
+  const MIN = { ey: 56, br: 56, no: 14, mo: 30, fh: 56, mk: 22 };
   const t = $derived(TABS[tab]);
   const isBody = $derived(t.k === 'tp' || t.k === 'ps');
   const poseView = $derived(t.k === 'ps' ? POSES[c.ps] : null);
@@ -159,12 +164,15 @@
     {#each Array(PARTS[t.k]) as _, i}
       <button class="tile" class:on={c[t.k] === i} onclick={() => pick(t.k, i)} aria-label="{t.label} {i + 1}">
         {#if t.k === 'ps'}
-          <Character c={c} pose={POSES[i]} full still />
+          <div class="sil"><Character c={c} pose={POSES[i]} full still /></div>
           <span class="pn">{POSE_NAMES[i]}</span>
+        {:else if i === 0 && NONE.includes(t.k)}
+          <svg class="nosign" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="33" fill="none" stroke="#e0213a" stroke-width="10"/><path d="M27 27L73 73" stroke="#e0213a" stroke-width="10"/></svg>
+        {:else if i === 0 && t.k === 'bg'}
+          <div class="mycolor"></div>
+          <span class="pn">your color</span>
         {:else}
-          <Character c={{ ...c, [t.k]: i }} full={isBody} still />
-          {#if i === 0 && ['fh', 'mk', 'gl', 'ht', 'ex', 'hr'].includes(t.k)}<span class="none">none</span>{/if}
-          {#if i === 0 && t.k === 'bg'}<span class="none">your color</span>{/if}
+          <PartTile c={{ ...c, [t.k]: i }} k={t.k} min={MIN[t.k] || 0} />
         {/if}
       </button>
     {/each}
@@ -180,13 +188,15 @@
 <style>
   /* Fills the screen under the header: preview, tabs and button stay put, the tile area scrolls. */
   .maker {
+    overflow-x: clip;
     display: flex; flex-direction: column; gap: 0.5rem; width: 100%;
     height: calc(100dvh - 72px - max(0px, env(safe-area-inset-top) - 11px) - max(0px, env(safe-area-inset-bottom) - 16px));
     max-height: 900px;
   }
   .maker > * { flex: none; }
   .maker > .areawrap { flex: 1 1 0; min-height: 100px; position: relative; display: flex; flex-direction: column; }
-  .area { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.05rem 0.15rem 0.4rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .area { flex: 1; min-height: 0; touch-action: pan-y; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0.05rem 0.15rem 0.4rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .area > *, .maker > * { min-width: 0; max-width: 100%; }
   /* a fade and a "More" chip at the bottom while there are more options below */
   .areawrap:has(.more)::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none;
@@ -227,8 +237,9 @@
   .tab .tl { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; letter-spacing: -0.2px; }
   .tab.on { background: var(--me); color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
 
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
   .tile {
+    min-width: 0; overflow: hidden;
     position: relative; aspect-ratio: 1; border-radius: 16px; padding: 3px;
     background: radial-gradient(circle at 50% 35%, #fff, #e4ddf3);
     box-shadow: 0 4px 10px -5px rgba(0, 0, 0, 0.5); border: 3px solid transparent;
@@ -236,9 +247,13 @@
   }
   .tiles.body .tile { aspect-ratio: 0.72; }
   .tile :global(.char) { border-radius: 11px; clip-path: inset(0 round 11px); }
+  .nosign { width: 100%; height: 100%; display: block; padding: 8%; }
+  .mycolor { width: 100%; height: 100%; border-radius: 11px; background: radial-gradient(circle at 50% 35%, #fff, color-mix(in srgb, var(--me) 45%, #fff)); }
+  /* poses: just the shape of the pose */
+  .sil { width: 100%; height: 100%; filter: brightness(0); opacity: 0.72; }
   .tile:active { transform: scale(0.92); }
   .tile.on { border-color: var(--me); box-shadow: 0 0 0 3px #fff, 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
-  .none, .pn {
+  .pn {
     position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
     font-size: 0.62rem; font-weight: 900; color: #fff; background: rgba(43, 34, 64, 0.8); border-radius: 999px; padding: 0 0.4rem; white-space: nowrap;
   }
@@ -248,7 +263,7 @@
   .seg button.on { background: var(--me); color: #fff; box-shadow: 0 4px 12px -5px color-mix(in srgb, var(--me) 80%, transparent); }
 
   .adjust { display: flex; flex-direction: column; gap: 0.05rem; padding: 0 0.2rem; }
-  .sl-row { display: grid; grid-template-columns: 5.6rem 1fr; align-items: center; gap: 0.5rem; }
+  .sl-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
   .sl-name { font-weight: 900; font-size: 0.85rem; text-align: left; }
   input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; touch-action: pan-y; }
   input[type='range']::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: var(--surface-hi); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35); }
@@ -258,7 +273,7 @@
     background: var(--me); border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
   }
   input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--me); border: 3px solid #fff; }
-  .adj-btns { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.1rem; }
+  .adj-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.1rem; }
   .adj-btns .btn { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
 
   /* every color visible (wraps), nothing hidden off to the side */

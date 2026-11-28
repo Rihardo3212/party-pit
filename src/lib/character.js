@@ -505,3 +505,41 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
     (full ? `<ellipse cx="100" cy="312" rx="58" ry="9" fill="#000" opacity="0.22"/>` : background(c, id)) +
     `<g class="bbc-all">${head(back)}${body(c, K, id, P)}${head(face)}</g></svg>`;
 }
+
+/* ---------- one part on its own (option tiles in the maker) ---------- */
+
+// Just one part (k) of character c: the hair, the hat, the nose... Face bits sit on a patch of skin.
+// Sliders are left at normal so every option shows the same way. The tile zooms to the .part group.
+export function partSvg(c, k, uid = 'p') {
+  c = cleanChar(c) || randomChar();
+  for (const a of ADJ_KEYS) c[a] = 10;
+  const K = { skin: SKINS[c.sk], hair: HAIR_COLORS[c.hc], eye: EYE_COLORS[c.ec], hat: COLORS[c.kc], x: COLORS[c.xc], top: COLORS[c.tc], pants: COLORS[c.pc] };
+  const id = (n) => `${uid}-${n}`;
+  const grad = (n, col, kind = 'r') => kind === 'r'
+    ? `<radialGradient id="${id(n)}" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="${shade(col, 0.22)}"/><stop offset="0.55" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, -0.16)}"/></radialGradient>`
+    : `<linearGradient id="${id(n)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(col, 0.14)}"/><stop offset="1" stop-color="${shade(col, -0.14)}"/></linearGradient>`;
+  const defs = `<defs>${grad('skin', K.skin)}${grad('hair', K.hair)}${grad('hat', K.hat)}${grad('top', K.top, 'l')}${grad('pants', K.pants, 'l')}</defs>`;
+  // face bits: a close-up on plain skin
+  const skin = `<rect x="-200" y="-200" width="600" height="600" fill="${K.skin}"/>`;
+  const ears = `<circle cx="34" cy="106" r="12.5" fill="${K.skin}"/><circle cx="166" cy="106" r="12.5" fill="${K.skin}"/><circle cx="34" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/><circle cx="166" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/>`;
+  const F = faceLayout(c);
+  let ctx = '', part = '';
+  switch (k) {
+    case 'hd': part = ears + `<path d="${HEADS[c.hd]}" fill="url(#${id('skin')})"/>`; break;
+    case 'hr': part = hairBack(c, K, id) + (HAIR[c.hr][1] ? `<path d="${HAIR[c.hr][1]}" fill="url(#${id('hair')})"${c.hr === 2 ? ' opacity="0.75"' : ''}/>` : ''); break;
+    case 'ey': ctx = skin; part = eye(F.L.x, F.L.y, c, K, 'idle', -1) + eye(F.R.x, F.R.y, c, K, 'idle', 1); break;
+    case 'br': ctx = skin; part = brows(c, K, 'idle', F); break;
+    case 'no': ctx = skin; part = nose(c, K); break;
+    case 'mo': ctx = skin; part = mouth(c, 'idle'); break;
+    case 'fh': ctx = skin; part = beardBack(c, K) + moustache(c, K); break;
+    case 'mk': ctx = skin; part = marks(c, K); break;
+    case 'gl': part = lenses(c); break;
+    case 'ht': part = hat(c, K, id); break;
+    case 'ex': part = c.ex === 8
+      ? `<path d="M40 96L4 70L38 124Z" fill="${K.skin}"/><path d="M160 96L196 70L162 124Z" fill="${K.skin}"/>`
+      : extraBack(c, K) + extraFront(c, K); break;
+    case 'tp': part = body(c, K, id, 'idle'); break;
+    case 'bg': return `<svg viewBox="8 16 186 186" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs}${background(c, id)}</svg>`;
+  }
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs}<g class="ctx">${ctx}</g><g class="part">${part}</g></svg>`;
+}

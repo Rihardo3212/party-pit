@@ -299,8 +299,9 @@
 
 <style>
   .scene { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
-  main { position: relative; z-index: 1; }
-  .phone { position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  main { position: relative; z-index: 1; touch-action: pan-y; }
+  /* pan-y: the phone page only ever moves up and down, never sideways (maps and canvases handle their own touches) */
+  .phone { position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; overflow-x: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   header { display: flex; align-items: center; justify-content: space-between; padding: max(0.7rem, env(safe-area-inset-top)) 1rem 0.4rem; gap: 0.5rem; flex-shrink: 0; }
   header a { text-decoration: none; }
   .hright { display: flex; align-items: center; gap: 0.5rem; }
