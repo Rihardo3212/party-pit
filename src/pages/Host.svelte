@@ -155,7 +155,7 @@
   const MUSIC_FOR = {
     lobby: 'lobby', teamdraw: 'lobby', intro: 'lobby',
     board: 'board', question: 'think', answer: 'think', reveal: 'think',
-    finalBet: 'final', finalQ: 'final', finalJudge: 'final', finalReveal: 'final',
+    finalBet: 'final', finalQ: 'final', finalReveal: 'final',
     spin: 'board', wq: 'think', wreveal: 'think',
     lie: 'sneaky', pick: 'sneaky', freveal: 'sneaky',
     dchoose: 'chill', ddraw: 'chill', dreveal: 'chill',
@@ -178,7 +178,7 @@
   const SILENT = new Set(['uplay', 'uanswer', 'ureveal']);
   // Move games that listen (mic) or play their own beat: no music while playing.
   const quietGo = (x) => x?.phase === 'vgo' && ['balloon', 'beat', 'noon'].includes(x.move?.game);
-  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalJudge', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'troll', 'tmove', 'tpick', 'tscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'tpick', 'tscore', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'bplay', 'bboom', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'vready', 'vgo', 'vresult', 'bjbet', 'bjplay', 'bjdealer', 'bjresult']);
+  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'troll', 'tmove', 'tpick', 'tscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'tpick', 'tscore', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'bplay', 'bboom', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'vready', 'vgo', 'vresult', 'bjbet', 'bjplay', 'bjdealer', 'bjresult']);
   const count = (o) => Object.keys(o || {}).length;
 
   function react(a, b) {
@@ -190,7 +190,6 @@
     const fansOf = (x) => Object.values(x.audience || {}).map((f) => f.fan || '').join();
     if (count(b.audience) > count(a.audience)) sfx.bloop();
     else if (fansOf(b) !== fansOf(a)) sfx.react();
-    if (b.mode !== a.mode && b.phase === 'lobby') sfx.ding();
     if (b.settings.game !== a.settings.game && b.phase === 'lobby') sfx.pop();
 
     // Leftover confetti must not rain over the next question (fresh confetti for this moment stays).
@@ -558,7 +557,7 @@
     if (!s) return null;
     switch (s.phase) {
       case 'question': return s.current?.open ? s.current.closeAt : null;
-      case 'answer': return s.mode === 'party' ? s.current?.answerUntil : null;
+      case 'answer': return s.current?.answerUntil;
       case 'finalBet': return s.final?.betUntil;
       case 'finalQ': return s.final?.until;
       case 'teamdraw': return s.drawUntil;
@@ -638,7 +637,7 @@
   const stage = $derived(!!s && STAGE.has(s.phase));
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Tour: the running mini game
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
-  const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalJudge', 'finalReveal']);
+  const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalReveal']);
   const round = $derived(!!s && !OWN_CARDS.has(s.phase)); // score bar showing
   const showLewis = $derived(lewis.on && !!s); // Lewis is on screen
 </script>
@@ -652,7 +651,6 @@
     <a href="#/" class="home" aria-label="Home"><Logo size={0.5} /></a>
     {#if s}
       <span class="sticker code">Room <b>{s.code}</b></span>
-      <span class="pill mode">{s.mode === 'host' ? `🎤 Host: ${s.hostName}` : '🎉 Party mode'}</span>
       {#if watching}<span class="pill mode">👀 Watching</span>{/if}
       <CrowdChip {s} />
     {/if}

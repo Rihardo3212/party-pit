@@ -128,11 +128,6 @@ export default {
     if (input.type === 'hvote') vote(g, from, input);
     else if (input.type === 'hcrowd') crowdVote(g, from, input);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'hrate') reveal(g);
-    else if (s.phase === 'hreveal') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const h = s.hot;

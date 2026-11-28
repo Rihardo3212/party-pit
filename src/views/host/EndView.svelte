@@ -9,7 +9,7 @@
 
   let { s, avatars } = $props();
   const U = (id) => (id && s.units[id] ? { id, ...s.units[id] } : null);
-  const ctrlName = $derived(s.mode === 'host' ? s.hostName : s.players[s.vip]?.name);
+  const ctrlName = $derived(s.players[s.vip]?.name);
   const hasAwards = $derived((s.results.awards || []).length > 0);
 
   const groups = $derived(placeGroups(s));

@@ -131,7 +131,6 @@ function castVote(g, from, input) {
   const b = s.bomb;
   const v = b.vote;
   if (s.phase !== 'bplay' || !v) return;
-  if (from === s.hostId) { settle(g, !!input.ok); return; } // the host's call is final
   if (s.audience?.[from]) {
     if (v.cyes[from] || v.cno[from]) return;
     (input.ok ? v.cyes : v.cno)[from] = 1;
@@ -201,11 +200,6 @@ export default {
   input(g, from, input) {
     if (input.type === 'bword') word(g, from, input);
     else if (input.type === 'bvote') castVote(g, from, input);
-  },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'bplay') boom(g);
-    else if (s.phase === 'bboom') next(g);
   },
   tick(g, now) {
     const s = g.state;

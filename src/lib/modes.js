@@ -22,7 +22,6 @@ export const MODES = {
       'Boards change every game: loops, a figure eight, or a spiral with a 🌟 goal (+500) in the middle. Most points at the end wins!'
     ],
     min: 1,
-    hostRole: 'The host keeps the tour moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '6 rounds · ~18 min', rounds: 6 },
       full: { label: 'Full', detail: '12 rounds · ~40 min', rounds: 12 },
@@ -49,7 +48,6 @@ export const MODES = {
       'Ends with a final round: bet your points on one last question.'
     ],
     min: 1,
-    hostRole: 'The host reads the questions and judges spoken answers.',
     lengths: {
       quick: { label: 'Quick', detail: '4 × 4 board + final · ~15 min', cats: 4, rows: 4 },
       full: { label: 'Full', detail: '6 × 5 board + final · ~30 min', cats: 6, rows: 5 },
@@ -77,7 +75,6 @@ export const MODES = {
       'Fill your pie first to win. Some rounds are "closest number wins".'
     ],
     min: 1,
-    hostRole: 'The host reads the questions out loud and keeps the energy up.',
     lengths: {
       quick: { label: 'Quick', detail: 'First to 4 wedges · ~10 min', need: 4 },
       full: { label: 'Full', detail: 'Collect all 6 wedges · ~20 min', need: 6 },
@@ -105,7 +102,6 @@ export const MODES = {
       '+1000 for finding the truth, +500 for every player you fool.'
     ],
     min: 2,
-    hostRole: 'The host reads the facts and the answers out loud.',
     lengths: {
       quick: { label: 'Quick', detail: '5 facts · ~10 min', rounds: 5 },
       full: { label: 'Full', detail: '8 facts · ~18 min', rounds: 8 },
@@ -132,7 +128,6 @@ export const MODES = {
       'The artist scores for every correct guess. Hard words pay double.'
     ],
     min: 2,
-    hostRole: 'The host commentates. Everyone else draws and guesses.',
     lengths: {
       quick: { label: 'Quick', detail: 'Everyone draws once · ~8 min', perPlayer: 1, minRounds: 3, maxRounds: 6 },
       full: { label: 'Full', detail: 'Everyone draws twice · ~16 min', perPlayer: 2, minRounds: 6, maxRounds: 12 },
@@ -160,7 +155,6 @@ export const MODES = {
       'In teams, everyone pins and the closest pin counts. The last photo is worth double.'
     ],
     min: 1,
-    hostRole: 'The host sees the answer, teases the players and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '5 photos · ~8 min', mix: [2, 2, 1] },
       full: { label: 'Full', detail: '10 photos · ~15 min', mix: [3, 4, 3] },
@@ -188,7 +182,6 @@ export const MODES = {
       'In teams, everyone guesses and the best guess counts. The last question is worth double.'
     ],
     min: 1,
-    hostRole: 'The host reads the questions and sees the answer early.',
     lengths: {
       quick: { label: 'Quick', detail: '6 questions · ~6 min', rounds: 6 },
       full: { label: 'Full', detail: '10 questions · ~10 min', rounds: 10 },
@@ -216,7 +209,6 @@ export const MODES = {
       'Later rounds have five cards. In teams, everyone sorts and the best order counts.'
     ],
     min: 1,
-    hostRole: 'The host reads the cards out loud and sees the years early.',
     lengths: {
       quick: { label: 'Quick', detail: '6 rounds · ~6 min', rounds: 6 },
       full: { label: 'Full', detail: '10 rounds · ~10 min', rounds: 10 },
@@ -244,7 +236,6 @@ export const MODES = {
       'It gets harder each round. In teams, the best drawing counts.'
     ],
     min: 1,
-    hostRole: 'The host commentates and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '5 drawings · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 drawings · ~8 min', rounds: 8 },
@@ -272,7 +263,6 @@ export const MODES = {
       'Your phone does the timing, so slow wifi is no excuse. In teams, the best player counts.'
     ],
     min: 1,
-    hostRole: 'The host hypes it up and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '8 games · ~4 min', rounds: 8 },
       full: { label: 'Full', detail: '15 games · ~8 min', rounds: 15 },
@@ -300,7 +290,6 @@ export const MODES = {
       'The spy gets +1000 for escaping, or +500 for guessing the word after being caught. 7+ players = 2 spies.'
     ],
     min: 3,
-    hostRole: 'The host knows the word and the spy, and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '4 rounds · ~8 min', rounds: 4 },
       full: { label: 'Full', detail: '7 rounds · ~14 min', rounds: 7 },
@@ -328,7 +317,6 @@ export const MODES = {
       'Vote for your favorite step in each chain: +300 per vote. In teams, your points go to your team.'
     ],
     min: 3,
-    hostRole: 'The host shows the chains and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '4 steps · ~8 min', rounds: 1, steps: 4 },
       full: { label: 'Full', detail: '6 steps · ~14 min', rounds: 1, steps: 6 },
@@ -355,7 +343,6 @@ export const MODES = {
       'The writer gets +250 for every friend they fool. In teams, your points go to your team.'
     ],
     min: 3,
-    hostRole: 'The host reads the answers out loud and knows who wrote them.',
     lengths: {
       quick: { label: 'Quick', detail: '4 prompts · ~10 min', rounds: 4 },
       full: { label: 'Full', detail: '7 prompts · ~18 min', rounds: 7 },
@@ -382,7 +369,6 @@ export const MODES = {
       'In teams, anyone can buzz, but a wrong answer locks out the whole team.'
     ],
     min: 1,
-    hostRole: 'The host sees the answer and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '6 photos · ~4 min', rounds: 6 },
       full: { label: 'Full', detail: '10 photos · ~7 min', rounds: 10 },
@@ -410,7 +396,6 @@ export const MODES = {
       'Later tunes play faster and on sillier instruments. In teams, a wrong answer locks out the whole team.'
     ],
     min: 1,
-    hostRole: 'The host sees the answer and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '6 tunes · ~4 min', rounds: 6 },
       full: { label: 'Full', detail: '10 tunes · ~7 min', rounds: 10 },
@@ -438,7 +423,6 @@ export const MODES = {
       'The rating furthest from the average gets the "hottest take" bonus: +300. In teams, your points go to your team.'
     ],
     min: 3,
-    hostRole: 'The host reads the takes out loud and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '5 takes · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 takes · ~8 min', rounds: 8 },
@@ -466,7 +450,6 @@ export const MODES = {
       'Going over 21 is a bust. In teams, the best hand counts for the team.'
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '5 hands · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 hands · ~8 min', rounds: 8 },
@@ -494,7 +477,6 @@ export const MODES = {
       'Nobody knows when it blows. Holding it at the boom: −300. Everyone else: +200 (in teams: +200 for each other team).'
     ],
     min: 3,
-    hostRole: 'The host decides if odd words count and can blow the bomb early.',
     lengths: {
       quick: { label: 'Quick', detail: '5 bombs · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 bombs · ~8 min', rounds: 8 },
@@ -522,7 +504,6 @@ export const MODES = {
       'Most points after the last game wins!'
     ],
     min: 1,
-    hostRole: 'The host keeps the party moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 games · ~9 min', rounds: 3 },
       full: { label: 'Full', detail: '6 games · ~18 min', rounds: 6 },
@@ -550,7 +531,6 @@ export const MODES = {
       'The questions are only kept for this game.'
     ],
     min: 2,
-    hostRole: 'The host reads the questions out loud and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: 'up to 8 questions', rounds: 8 },
       full: { label: 'Full', detail: 'up to 15 questions', rounds: 15 },
@@ -576,7 +556,6 @@ export const MODES = {
       "Fastest shot wins. Fire too early and you lose the round!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -603,7 +582,6 @@ export const MODES = {
       "The most fizz wins!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -630,7 +608,6 @@ export const MODES = {
       "Tilt it or jolt it and your egg cracks. Last egg standing wins!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '2 rounds · ~3 min', rounds: 2 },
       full: { label: 'Full', detail: '4 rounds · ~5 min', rounds: 4 },
@@ -657,7 +634,6 @@ export const MODES = {
       "Most full turns wins."
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -684,7 +660,6 @@ export const MODES = {
       "First balloon to pop wins. No mic? Tap to pump instead."
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -711,7 +686,6 @@ export const MODES = {
       "When your phone says TUG!, stop reeling or the line snaps. First to land a fish wins!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
@@ -738,7 +712,6 @@ export const MODES = {
       "Too early or too late and you are out. Last player standing wins!"
     ],
     min: 2,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
@@ -765,7 +738,6 @@ export const MODES = {
       "Pull the rope all the way to your side to win!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -792,7 +764,6 @@ export const MODES = {
       "Hold the pan flat when it comes down to catch it. 3 flips, highest total wins!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '2 rounds · ~3 min', rounds: 2 },
       full: { label: 'Full', detail: '4 rounds · ~5 min', rounds: 4 },
@@ -819,7 +790,6 @@ export const MODES = {
       "First one out wins!"
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
@@ -846,7 +816,6 @@ export const MODES = {
       "The closer to the beat, the more points."
     ],
     min: 1,
-    hostRole: 'The host keeps things moving and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
       full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
@@ -873,7 +842,6 @@ export const MODES = {
       'In teams, your points go to your team.'
     ],
     min: 3,
-    hostRole: 'The host reads the questions out loud and can skip ahead.',
     lengths: {
       quick: { label: 'Quick', detail: '2 questions each · ~6 min', rounds: 2, qs: 8 },
       full: { label: 'Full', detail: '3 questions each · ~10 min', rounds: 3, qs: 12 },
@@ -906,7 +874,7 @@ export const SETUP_STEPS = [
 ];
 export const EXTRAS = [
   { icon: '🎽', label: '5+ players = teams' },
-  { icon: '🎤', label: 'Optional host' },
+  { icon: '👀', label: 'Watch & cheer' },
   { icon: '😂', label: 'Send reactions' },
   { icon: '🎙️', label: 'Lewis hosts' }
 ];

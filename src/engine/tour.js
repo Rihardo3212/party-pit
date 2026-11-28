@@ -369,14 +369,6 @@ export default {
     if (input.type === 'troll') roll(g, from);
     else if (input.type === 'titem') useItem(g, from, input.k);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.settings.sub) { subEngine(s).skip?.(subG(g)); return; }
-    if (s.phase === 'troll') startMove(g);
-    else if (s.phase === 'tmove') nextMove(g);
-    else if (s.phase === 'tpick') startSub(g);
-    else if (s.phase === 'tscore') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     if (s.settings.sub) { subEngine(s).tick(subG(g), now); return; }

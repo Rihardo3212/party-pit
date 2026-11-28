@@ -1,10 +1,9 @@
 <script>
-  // A player's phone (or the host's phone in Host mode).
+  // A player's phone (or an audience phone).
   import { onMount, onDestroy, untrack } from 'svelte';
   import Logo from '../components/Logo.svelte';
   import CharacterMaker from '../components/CharacterMaker.svelte';
   import Avatar from '../components/Avatar.svelte';
-  import HostRemote from '../components/HostRemote.svelte';
   import PhoneLobby from '../views/phone/PhoneLobby.svelte';
   import BoardPhone from '../views/phone/BoardPhone.svelte';
   import WedgePhone from '../views/phone/WedgePhone.svelte';
@@ -31,7 +30,7 @@
   import { MODES } from '../lib/modes.js';
   import { getDb } from '../lib/db.js';
   import { myId, cleanCode, MAX_PLAYERS } from '../lib/room.js';
-  import { normalize, controllerOf } from '../engine/core.js';
+  import { normalize } from '../engine/core.js';
   import { sfx, unlockAudio } from '../lib/sound.js';
   import { fit } from '../lib/fit.js';
   import Backdrop from '../components/Backdrop.svelte';
@@ -76,9 +75,8 @@
   const react = (e) => send('react', { e });
 
   const me = $derived(s?.players?.[id]);
-  const isHost = $derived(!!s && s.hostId === id);
   const watcher = $derived(!!s?.audience?.[id]);
-  const isCtrl = $derived(!!s && controllerOf(s) === id);
+  const isVip = $derived(!!s && s.vip === id);
   const myUnit = $derived(me?.unit || null);
   const unit = $derived(myUnit && s?.units?.[myUnit] ? s.units[myUnit] : null);
   const game = $derived(s?.settings?.sub || s?.settings?.game); // Party Tour: the running mini game
@@ -103,13 +101,6 @@
   }
   // A late joiner becomes audience; joining from the audience back into the lobby needs the button again.
   $effect(() => { if (watcher) joining = false; });
-  function joinAsHost() {
-    unlockAudio();
-    const n = name.trim() || 'Host';
-    localStorage.setItem('bb-name', n);
-    joining = true;
-    send('joinHost', { name: n });
-  }
   // The character saved on this phone: used straight away next time (Edit changes it).
   let saved = $state(loadChar());
   async function saveChar(c) {
@@ -170,7 +161,7 @@
 
   <Backdrop lite />
   <main class="fit-box" use:fit={{ min: 0.6 }}><div class="fit-in">
-    {#key phoneScene(s) + (me ? '1' : '0') + (isHost ? 'h' : '')}<div class="scene" in:slideIn>
+    {#key phoneScene(s) + (me ? '1' : '0')}<div class="scene" in:slideIn>
     {#if s === undefined}
       <p class="center-text">Connecting…</p>
 
@@ -183,9 +174,6 @@
           <button class="btn block" disabled={codeInput.length !== 4}>Join</button>
         </form>
       </div>
-
-    {:else if isHost}
-      <HostRemote {s} {send} {avatars} />
 
     {:else if !me && watcher}
       <AudiencePhone {s} {id} {avatars} {send} {react} />
@@ -204,10 +192,6 @@
           <label for="name" class="muted">Your name</label>
           <input id="name" class="field" maxlength="14" autocomplete="off" bind:value={name} placeholder="Name" />
           <button class="btn big block" disabled={!name.trim() || joining}>{joining ? 'Joining…' : "I'm in!"}</button>
-          {#if !s.hostId}
-            <button type="button" class="btn ghost block" disabled={joining} onclick={joinAsHost}>🎤 Be the host instead</button>
-            <p class="muted tiny">The host runs the show but doesn't play.</p>
-          {/if}
           <button type="button" class="btn ghost block" disabled={joining} onclick={watch}>👀 Just watch</button>
         </form>
       {/if}
@@ -219,7 +203,7 @@
       <p class="center-text">Getting ready…</p>
 
     {:else if s.phase === 'lobby'}
-      <PhoneLobby {s} {id} {me} {avatars} {send} {isCtrl} onRedraw={() => (redraw = true)} />
+      <PhoneLobby {s} {id} {me} {avatars} {send} {isVip} onRedraw={() => (redraw = true)} />
 
     {:else if s.phase === 'teamdraw' && unit}
       <div class="stack center">
@@ -240,7 +224,7 @@
         <h2 style="color:{m.color}">{m.name}</h2>
         <p class="muted">Here's how it works:</p>
         <div class="wide"><StepFlow steps={m.steps} color={m.color} size="small" animate /></div>
-        {#if isCtrl}
+        {#if isVip}
           <button class="btn green big block" onclick={() => send('skipIntro')}>Got it, start! ▶</button>
         {:else}
           <p class="muted">Starting in {secs(s.introUntil)}…</p>
@@ -248,7 +232,7 @@
       </div>
 
     {:else if s.phase === 'end' && s.results}
-      <EndPhone {s} myId={id} {myUnit} {unit} {send} {isCtrl} {react} />
+      <EndPhone {s} myId={id} {myUnit} {unit} {send} {isVip} {react} />
 
     {:else if game === 'board'}
       <BoardPhone {s} {id} {myUnit} {unit} {avatars} {send} {now} {react} />
@@ -310,5 +294,4 @@
   .mscore { font-family: var(--font-display); background: var(--me); color: #fff; border-radius: 999px; padding: 0.05rem 0.75rem 0.12rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
   .fit-in { padding: 0.4rem 1.1rem max(1rem, env(safe-area-inset-bottom)); justify-content: center; }
   .code { letter-spacing: 0.4em; text-transform: uppercase; }
-  .tiny { font-size: 0.85rem; margin: 0; }
 </style>

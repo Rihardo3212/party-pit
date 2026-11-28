@@ -51,8 +51,6 @@
         <h2 class="vw">“{b.vote.w}”</h2>
         {#if b.vote.by === id}
           <p class="muted">The others are voting… the fuse is paused.</p>
-        {:else if s.hostId}
-          <p class="muted">The host decides.</p>
         {:else if voted}
           <p class="muted">Vote sent! {b.vote.yes[id] ? '👍' : '👎'}</p>
         {:else}

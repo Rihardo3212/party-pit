@@ -153,12 +153,6 @@ export default {
   input(g, from, input) {
     if (input.type === 'rres') result(g, from, input);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'rready') startGo(g);
-    else if (s.phase === 'rgo') score(g);
-    else if (s.phase === 'rresult') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const r = s.reflex;

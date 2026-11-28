@@ -173,13 +173,6 @@ export default {
     if (input.type === 'scstep') stepInput(g, from, input.text);
     if (input.type === 'scvote') vote(g, from, input.k);
   },
-  skip(g) {
-    const s = g.state;
-    const c = s.chain;
-    if (['scwrite', 'scdraw', 'scdesc'].includes(s.phase)) endStep(g);
-    else if (s.phase === 'scshow') advanceShow(g);
-    else if (s.phase === 'scvote') { if (c.tallied) nextChain(g); else tally(g); }
-  },
   tick(g, now) {
     const s = g.state;
     const c = s.chain;

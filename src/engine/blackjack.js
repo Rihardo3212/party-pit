@@ -185,13 +185,6 @@ export default {
     if (input.type === 'bjbet') bet(g, from, input);
     else if (input.type === 'bjact') act(g, from, input);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'bjbet') deal(g);
-    else if (s.phase === 'bjplay') startDealer(g);
-    else if (s.phase === 'bjdealer') { for (let i = 0; i < 12 && s.phase === 'bjdealer'; i++) dealerStep(g); }
-    else if (s.phase === 'bjresult') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const b = s.bj;

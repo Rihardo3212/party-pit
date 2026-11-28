@@ -6,23 +6,23 @@
   import { MODES } from '../../lib/modes.js';
   import { sfx } from '../../lib/sound.js';
 
-  let { s, id, me, avatars, send, isCtrl, onRedraw } = $props();
+  let { s, id, me, avatars, send, isVip, onRedraw } = $props();
   const n = $derived(s.order.length);
   const mode = $derived(MODES[s.settings.game]);
 </script>
 
 <div class="stack center">
-  {#if isCtrl || n > MAX_SOLO}
+  {#if isVip || n > MAX_SOLO}
     <!-- compact row, so the game picker / team buttons fit on the screen -->
     <div class="merow">
-      <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={64} crown={s.vip === id && s.mode === 'party'} /></div>
+      <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={64} crown={s.vip === id} /></div>
       <div class="mtxt">
         <h3>You're in, {me.name}!</h3>
         <button class="btn ghost small" onclick={onRedraw}>✏️ Edit me</button>
       </div>
     </div>
   {:else}
-    <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={120} crown={s.vip === id && s.mode === 'party'} /></div>
+    <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={120} crown={s.vip === id} /></div>
     <h2>You're in, {me.name}!</h2>
     <button class="btn ghost small" onclick={onRedraw}>✏️ Edit me</button>
   {/if}
@@ -41,17 +41,17 @@
   {/if}
 
   {#if mode.needsPack}
-    <div class="wide"><PackForm {s} {id} {send} {isCtrl} /></div>
+    <div class="wide"><PackForm {s} {id} {send} {isVip} /></div>
   {/if}
 
-  {#if isCtrl}
+  {#if isVip}
     <div class="wide"><ModePicker {s} {send} title="You're the VIP 👑 Pick a game" /></div>
   {:else}
     <div class="card wide modecard" style="--mc:{mode.color}">
       <span class="icon-tile" style="--sz:54px">{mode.icon}</span>
       <div><b>{mode.name}</b><br /><span class="muted">{mode.tagline}</span></div>
     </div>
-    <p class="muted">{s.mode === 'host' ? `🎤 ${s.hostName} will start the game.` : `Waiting for ${s.players[s.vip]?.name} to start…`}</p>
+    <p class="muted">Waiting for {s.players[s.vip]?.name} to start…</p>
   {/if}
 </div>
 

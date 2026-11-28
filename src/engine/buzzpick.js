@@ -36,7 +36,7 @@ export function makeBuzzPick(cfg) {
     r.id = r.list[r.round - 1];
     const it = cfg.item(r.id, s);
     r.options = it.options;
-    r.answer = s.mode === 'host' ? it.answer : null; // only the host sees it early
+    r.answer = null; // filled in at the reveal
     r.correctIndex = null;
     r.lockedOut = {};
     r.wrongs = [];
@@ -169,12 +169,6 @@ export function makeBuzzPick(cfg) {
     input(g, from, input) {
       if (input.type === `${p}buzz`) buzz(g, from, input.ts);
       if (input.type === `${p}pick`) answer(g, from, Number(input.i));
-    },
-    skip(g) {
-      const s = g.state;
-      if (s.phase === PH.play) reveal(g, 'nobody');
-      else if (s.phase === PH.answer) wrong(g);
-      else if (s.phase === PH.reveal) next(g);
     },
     tick(g, now) {
       const s = g.state;

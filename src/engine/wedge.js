@@ -77,7 +77,7 @@ function startQuestion(g) {
   const w = s.wedge;
   const cat = WEDGES[w.spin.to];
   const q = chooseQuestion(s, cat);
-  w.q = { ...q, cat: cat.id, answer: s.mode === 'host' ? solution(q.key) : null, correctIndex: null };
+  w.q = { ...q, cat: cat.id, answer: null, correctIndex: null };
   w.startAt = g.now();
   w.until = g.now() + (q.type === 'num' ? T.num : T.mc);
   s.phase = 'wq';
@@ -167,9 +167,6 @@ export default {
   },
   input(g, from, input) {
     if (input.type === 'wAnswer') answer(g, from, input);
-  },
-  skip(g) {
-    if (g.state.phase === 'wq') reveal(g);
   },
   tick(g, now) {
     const s = g.state;

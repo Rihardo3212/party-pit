@@ -50,7 +50,7 @@ function startRound(g) {
   const evs = chooseEvents(l.size, late ? 4 : 12);
   l.cards = shuffle(evs.map((e) => ({ id: e.id, t: e.t, e: e.e })));
   l.answer = null; // the right order, filled in at the reveal
-  l.years = s.mode === 'host' ? Object.fromEntries(evs.map((e) => [e.id, e.y])) : null; // the host sees them early
+  l.years = null; // filled in at the reveal
   l.orders = {};
   l.took = {};
   l.results = {};
@@ -126,11 +126,6 @@ export default {
   },
   input(g, from, input) {
     if (input.type === 'torder') submit(g, from, input);
-  },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'tguess') startReveal(g);
-    else if (s.phase === 'treveal') next(g);
   },
   tick(g, now) {
     const s = g.state;

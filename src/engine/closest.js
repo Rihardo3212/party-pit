@@ -71,7 +71,7 @@ function startRound(g) {
   c.unit = q.unit;
   c.year = isYear(q);
   c.double = c.round === c.rounds && c.rounds > 1;
-  c.answer = s.mode === 'host' ? q.a : null; // only the host sees it early
+  c.answer = null; // filled in at the reveal
   c.guesses = {};
   c.results = {};
   c.best = {};
@@ -140,11 +140,6 @@ export default {
   },
   input(g, from, input) {
     if (input.type === 'cguess') guess(g, from, input);
-  },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'cguess') startReveal(g);
-    else if (s.phase === 'creveal') next(g);
   },
   tick(g, now) {
     const s = g.state;

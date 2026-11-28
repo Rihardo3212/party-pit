@@ -1,6 +1,6 @@
 // Bot test players: plays every game mode with fake players, fast, in Node.
 //
-//   npm run bots                 all modes: solo (3 players), teams (6) and host mode (host + 3)
+//   npm run bots                 all modes: solo (3 players) and teams (6)
 //   npm run bots -- board peek   only these modes
 //   npm run bots -- --seed 7     another random run (same seed = same run)
 //
@@ -118,7 +118,6 @@ const GAME_INPUTS = ['answer', 'bet', 'bjact', 'bjbet', 'buzz', 'bvote', 'bword'
   'finalDone', 'fpick', 'guess', 'hcrowd', 'hvote', 'kpick', 'kwrite', 'lie', 'mc', 'mdone', 'num', 'oclue', 'oguess', 'ovote',
   'pick', 'pin', 'rres', 'scstep', 'scvote', 'titem', 'torder', 'troll', 'vprog', 'vres', 'vswing', 'wAnswer', 'wguess', 'wwrite',
   'react', 'cheer'];
-const HOST_INPUTS = ['judge', 'finalJudge', 'finalDone', 'finalQ', 'finalReveal', 'question', 'reveal', 'skip'];
 const WORDS = ['paris', 'banana', 'yes', 'no', '42', 'the moon', 'cat', 'red', ''];
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -157,25 +156,23 @@ async function play(game, scenario) {
     try { db.push(`rooms/${code}/inputs`, { ...data, type, from, ts: clock }); } catch (e) { problem(`input ${type}`, e); }
   };
   const ids = Array.from({ length: players }, (_, i) => `bot${i}`);
-  const hostId = scenario === 'host' ? 'host0' : null;
-  for (const id of [...ids, hostId].filter(Boolean)) db.set(`rooms/${code}/presence/${id}`, true);
-  host.presence = Object.fromEntries([...ids, hostId].filter(Boolean).map((id) => [id, true]));
-  if (hostId) send(hostId, 'joinHost', { name: 'Host' });
+  for (const id of ids) db.set(`rooms/${code}/presence/${id}`, true);
+  host.presence = Object.fromEntries(ids.map((id) => [id, true]));
   ids.forEach((id, i) => {
     send(id, 'join', { name: `Bot ${i + 1}` });
     send(id, 'avatarDone');
     if (scenario === 'teams') send(id, 'pickTeam', { team: TEAM_KEYS[i % 3] });
   });
   if (mode.needsPack) for (const id of ids) send(id, 'packAdd', { q: `Question from ${id}?`, a: `Answer ${id}` });
-  const ctrl = hostId || ids[0];
+  const vip = ids[0];
   const length = mode.lengths.tiny ? 'tiny' : 'quick';
-  send(ctrl, 'settings', { game, length });
-  send(ctrl, 'start');
+  send(vip, 'settings', { game, length });
+  send(vip, 'start');
   await advance(50);
   if (host.state.phase === 'lobby') return { result: 'FAILED: did not start' };
   for (const id of ids) send(id, 'teamDone');
   await advance(50);
-  send(ctrl, 'skipIntro');
+  send(vip, 'skipIntro');
 
   const limit = clock + 60 * 60 * 1000; // an hour of game time at most
   let checks = 0;
@@ -185,7 +182,6 @@ async function play(game, scenario) {
   host.save = () => { saves++; return save(); };
   while (host.state.phase !== 'end' && clock < limit) {
     for (const id of ids) if (Math.random() < 0.3) send(id, pick(GAME_INPUTS), payload(host.state));
-    if (hostId && Math.random() < 0.15) send(hostId, pick(HOST_INPUTS), payload(host.state));
     try { host.tick(); } catch (e) { problem(`tick in ${host.state.phase}`, e); await advance(1000); }
     await advance(250);
     if (!host.writing) {
@@ -198,7 +194,7 @@ async function play(game, scenario) {
   }
   const mins = Math.round((clock - (limit - 3600000)) / 60000);
   if (host.state.phase !== 'end') return { result: `FAILED: stuck in "${host.state.phase}" after ${mins} min`, saves, writes: db.writes - writes0 };
-  send(ctrl, 'again');
+  send(vip, 'again');
   await advance(300);
   const back = host.state.phase === 'lobby' ? '' : ` (but "again" left it in ${host.state.phase})`;
   host.stop();
@@ -209,7 +205,7 @@ const started = realNow();
 const games = Object.keys(MODES).filter((g) => !only.length || only.includes(g));
 const rows = [];
 for (const game of games) {
-  for (const scenario of ['solo', 'teams', 'host']) {
+  for (const scenario of ['solo', 'teams']) {
     const before = problems.length;
     let r;
     try { r = await play(game, scenario); } catch (e) { problem('crash', e); r = { result: 'FAILED: crashed' }; }

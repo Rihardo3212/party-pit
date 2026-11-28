@@ -268,12 +268,6 @@ export default {
     else if (input.type === 'vres') result(g, from, input);
     else if (input.type === 'vswing') swing(g, from, input);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'vready') startGo(g);
-    else if (s.phase === 'vgo') score(g);
-    else if (s.phase === 'vresult') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const v = s.move;

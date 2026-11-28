@@ -6,12 +6,10 @@ import { shuffle, pick } from './util.js';
 
 export const T = {
   buzz: 10000,          // buzzers stay open
-  answerParty: 10000,   // pick an option after buzzing
-  answerHost: 30000,    // safety timeout while the host judges
+  answer: 10000,        // pick an option after buzzing
   reveal: 4600,         // answer stays on screen (long enough to read it on the phone too)
   bet: 30000,           // final round: time to bet
-  finalParty: 30000,    // final round: time to answer (options)
-  finalHost: 45000,     // final round: time to type an answer
+  final: 30000,         // final round: time to answer
   finalIntro: 1500,
   revealStep: 3600,     // final round: time per unit in the reveal
   settle: 250           // compare buzz times this long after the first buzz
@@ -58,7 +56,7 @@ function pickTile(g, from, c, r) {
     value: (r + 1) * 100,
     q: q.q,
     options: shuffle([q.a, ...q.w]),
-    answer: s.mode === 'host' ? q.a : null, // the host phone needs it; the big screen hides it
+    answer: null, // filled in at the reveal
     openAt: g.now() + readMs,
     open: false,
     closeAt: null,
@@ -100,7 +98,7 @@ function settleBuzz(g) {
   s.current.buzzUnit = first.uid;
   // How fast they buzzed after the buzzers opened (for the Fastest Finger award).
   g.mem.buzzMs = s.current.closeAt ? first.ts - (s.current.closeAt - T.buzz) : null;
-  s.current.answerUntil = g.now() + (s.mode === 'host' ? T.answerHost : T.answerParty);
+  s.current.answerUntil = g.now() + T.answer;
   s.phase = 'answer';
   save(g);
 }
@@ -166,7 +164,7 @@ function startFinal(g) {
     icon: fq.icon,
     q: fq.q,
     options: shuffle([fq.a, ...fq.w]),
-    answer: s.mode === 'host' ? fq.a : null,
+    answer: null,
     bets: {},
     betBy: {},
     answers: {},
@@ -197,7 +195,7 @@ function bet(g, from, amount) {
 function startFinalQuestion(g) {
   const s = g.state;
   for (const u of s.unitOrder) if (s.final.bets[u] === undefined) s.final.bets[u] = 0;
-  s.final.until = g.now() + (s.mode === 'host' ? T.finalHost : T.finalParty);
+  s.final.until = g.now() + T.final;
   s.phase = 'finalQ';
   save(g);
 }
@@ -206,14 +204,8 @@ function finalAnswer(g, from, input) {
   const s = g.state;
   const uid = g.unitOf(from);
   if (s.phase !== 'finalQ' || !uid || s.final.answers[uid]) return;
-  if (s.mode === 'host') {
-    const text = String(input.text || '').trim().slice(0, 60);
-    if (!text) return;
-    s.final.answers[uid] = { text, by: from };
-  } else {
-    if (!Number.isInteger(input.i) || input.i < 0 || input.i > 3) return;
-    s.final.answers[uid] = { i: input.i, by: from };
-  }
+  if (!Number.isInteger(input.i) || input.i < 0 || input.i > 3) return;
+  s.final.answers[uid] = { i: input.i, by: from };
   if (s.unitOrder.every((u) => s.final.answers[u])) endFinalQuestion(g);
   else save(g);
 }
@@ -221,11 +213,6 @@ function finalAnswer(g, from, input) {
 function endFinalQuestion(g) {
   const s = g.state;
   const fq = FINALS[s.final.fi];
-  if (s.mode === 'host') {
-    s.phase = 'finalJudge';
-    save(g);
-    return;
-  }
   for (const u of s.unitOrder) {
     const a = s.final.answers[u];
     s.final.judged[u] = !!a && s.final.options[a.i] === fq.a;
@@ -290,31 +277,13 @@ export default {
       case 'pick': pickTile(g, from, input.c, input.r); break;
       case 'buzz': buzz(g, from, input.ts); break;
       case 'answer':
-        if (s.mode !== 'party' || s.phase !== 'answer' || s.current.buzzer !== from) return;
+        if (s.phase !== 'answer' || s.current.buzzer !== from) return;
         if (!Number.isInteger(input.i) || input.i < 0 || input.i > 3) return;
         resolve(g, s.current.options[input.i] === questionOf(s, s.current).a, input.i);
         break;
-      case 'judge':
-        if (from !== s.hostId || s.phase !== 'answer') return;
-        resolve(g, !!input.ok, null);
-        break;
       case 'bet': bet(g, from, input.amount); break;
       case 'finalAnswer': finalAnswer(g, from, input); break;
-      case 'finalJudge':
-        if (from !== s.hostId || s.phase !== 'finalJudge' || !s.units[input.uid]) return;
-        s.final.judged[input.uid] = !!input.ok;
-        save(g);
-        break;
-      case 'finalDone':
-        if (from !== s.hostId || s.phase !== 'finalJudge') return;
-        startFinalReveal(g);
-        break;
     }
-  },
-
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'question' || s.phase === 'answer') reveal(g, 'nobody');
   },
 
   tick(g, now) {

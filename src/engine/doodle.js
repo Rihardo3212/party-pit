@@ -151,11 +151,6 @@ export default {
     if (input.type === 'dChoose' && s.phase === 'dchoose' && from === s.doodle.drawer) chooseWord(g, input.i);
     if (input.type === 'guess') guess(g, from, input.text);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'dchoose') chooseWord(g, 1);
-    else if (s.phase === 'ddraw') endDrawing(g);
-  },
   tick(g, now) {
     const s = g.state;
     const d = s.doodle;

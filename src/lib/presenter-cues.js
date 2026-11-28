@@ -1,6 +1,5 @@
 // When Lewis speaks: compares the previous and next game state (like the sound effects in
-// Host.svelte) and picks a line. In host mode a real person reads the questions, so Lewis
-// only does the jokes.
+// Host.svelte) and picks a line.
 
 import { say, hush, preload, lewis } from './presenter.svelte.js';
 import { line, placeLine, bombCatLine } from '../content/presenter.js';
@@ -19,7 +18,7 @@ const byUnit = (s, uid, solo, team) => {
 };
 
 function read(s, text, opts = {}) {
-  if (s.mode === 'host' || !text) return;
+  if (!text) return;
   say(text, { interrupt: true, maxWait: 2500, ...opts });
 }
 
@@ -89,7 +88,7 @@ function phase(a, b) {
     // Fake Out
     case 'lie':
       read(b, b.fake?.text);
-      say(line('lie'), { maxWait: b.mode === 'host' ? 3000 : 12000 });
+      say(line('lie'), { maxWait: 12000 });
       break;
     case 'pick': say(line('fakePick'), { interrupt: true }); break;
 

@@ -9,7 +9,7 @@ A party game for friends. The big screen (laptop or TV) shows the game, and ever
 - **🤥 Fake Out**: write a believable lie for a weird true fact, then try to find the truth.
 - **✏️ Doodle Dash**: one player draws a secret word live, everyone else guesses.
 
-Up to 4 players play solo; with 5 or more, everyone picks a team. The first player is the VIP (picks the game and starts it), or one phone can join as the host.
+Up to 4 players play solo; with 5 or more, everyone picks a team. The first player is the VIP (picks the game and starts it) and still plays.
 
 ## Run it on your computer
 

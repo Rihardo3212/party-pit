@@ -17,7 +17,7 @@ function startRound(g) {
   f.used[idx] = true;
   f.idx = idx;
   f.text = FAKEOUT[idx].text;
-  f.truth = s.mode === 'host' ? FAKEOUT[idx].truth : null;
+  f.truth = null; // filled in at the reveal
   f.lies = {};
   f.rejects = {};
   f.options = [];
@@ -148,11 +148,6 @@ export default {
   input(g, from, input) {
     if (input.type === 'lie') submitLie(g, from, input.text);
     if (input.type === 'fpick') choose(g, from, input.id);
-  },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'lie') startPick(g);
-    else if (s.phase === 'pick') startReveal(g);
   },
   tick(g, now) {
     const s = g.state;

@@ -126,12 +126,6 @@ export default {
     if (input.type === 'wwrite') write(g, from, input.text);
     if (input.type === 'wguess') guess(g, from, String(input.pid || ''));
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'wwrite') startGuessing(g);
-    else if (s.phase === 'wguess') reveal(g);
-    else if (s.phase === 'wshow') nextAnswer(g);
-  },
   tick(g, now) {
     const s = g.state;
     const w = s.who;

@@ -1,7 +1,7 @@
 <script>
   import ReactBar from '../../components/ReactBar.svelte';
   import { awardInfo, revealAt } from '../../lib/awards.js';
-  let { s, myId, myUnit, unit, send, isCtrl, react } = $props();
+  let { s, myId, myUnit, unit, send, isVip, react } = $props();
   const place = $derived(s.results.places?.[myUnit] || s.results.ranked.indexOf(myUnit) + 1);
   // Don't spoil it: the phone waits until the big screen shows the winner.
   let hide = $state(true);
@@ -25,10 +25,10 @@
   {#each mine as a (a.key)}
     <div class="badge card" style="--mc:{a.color}"><span class="icon-tile" style="--sz:36px">{a.icon}</span> {a.name}</div>
   {/each}
-  {#if isCtrl}
+  {#if isVip}
     <button class="btn green big" onclick={() => send('again')}>Play again</button>
   {:else}
-    <p class="muted">Waiting for {s.mode === 'host' ? s.hostName : s.players[s.vip]?.name}…</p>
+    <p class="muted">Waiting for {s.players[s.vip]?.name}…</p>
   {/if}
   <ReactBar onReact={react} />
 </div>

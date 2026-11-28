@@ -10,7 +10,6 @@
   let tooEarly = $state(false);
   let buzzedLocal = $state(false);
   let bet = $state(0);
-  let finalText = $state('');
 
   const cur = $derived(s.current);
   const fin = $derived(s.final);
@@ -47,7 +46,6 @@
     if (s.phase === 'finalBet' && myUnit && betInitFor !== s.game) {
       betInitFor = s.game;
       bet = Math.round(maxBet(s, myUnit) / 2 / 50) * 50;
-      finalText = '';
     }
   });
 </script>
@@ -86,22 +84,14 @@
 
 {:else if s.phase === 'answer' && cur}
   {#if cur.buzzer === id}
-    {#if s.mode === 'host'}
-      <div class="stack center pop-in">
-        <div class="bigemoji">🗣️</div>
-        <h2>You buzzed first!</h2>
-        <p class="say">Say your answer out loud!</p>
-      </div>
-    {:else}
-      <div class="stack">
-        <h2 class="center-text">You buzzed first! Pick:</h2>
-        {#each cur.options as o, i}
-          {#if !cur.wrongs.some((w) => w.i === i)}
-            <button class="opt" onclick={() => { navigator.vibrate?.(30); send('answer', { i }); }}><span class="coin l{i}">{'ABCD'[i]}</span>{o}</button>
-          {/if}
-        {/each}
-      </div>
-    {/if}
+    <div class="stack">
+      <h2 class="center-text">You buzzed first! Pick:</h2>
+      {#each cur.options as o, i}
+        {#if !cur.wrongs.some((w) => w.i === i)}
+          <button class="opt" onclick={() => { navigator.vibrate?.(30); send('answer', { i }); }}><span class="coin l{i}">{'ABCD'[i]}</span>{o}</button>
+        {/if}
+      {/each}
+    </div>
   {:else}
     {@const b = P(cur.buzzer)}
     <div class="stack center">
@@ -153,27 +143,17 @@
       <div class="bigemoji">🔒</div>
       <h2>Answer locked in!</h2>
       {#if s.teamMode}<p class="muted">by {P(fin.answers[myUnit].by)?.name}</p>{/if}
-      <p class="answertext">{s.mode === 'party' ? fin.options[fin.answers[myUnit].i] : fin.answers[myUnit].text}</p>
+      <p class="answertext">{fin.options[fin.answers[myUnit].i]}</p>
     </div>
   {:else}
     <div class="stack">
       <p class="qmini">{fin.icon} {fin.cat} · ⏱ {secs(fin.until)}</p>
       <h3 class="center-text">{fin.q}</h3>
-      {#if s.mode === 'party'}
-        {#each fin.options as o, i}
-          <button class="opt" onclick={() => { navigator.vibrate?.(30); send('finalAnswer', { i }); }}><span class="coin l{i}">{'ABCD'[i]}</span>{o}</button>
-        {/each}
-      {:else}
-        <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (finalText.trim()) send('finalAnswer', { text: finalText }); }}>
-          <input class="field" maxlength="60" placeholder="Type your answer" bind:value={finalText} />
-          <button class="btn big block" disabled={!finalText.trim()}>Lock answer</button>
-        </form>
-      {/if}
+      {#each fin.options as o, i}
+        <button class="opt" onclick={() => { navigator.vibrate?.(30); send('finalAnswer', { i }); }}><span class="coin l{i}">{'ABCD'[i]}</span>{o}</button>
+      {/each}
     </div>
   {/if}
-
-{:else if s.phase === 'finalJudge'}
-  <div class="stack center"><div class="bigemoji">🧐</div><h2>{s.hostName} is judging…</h2></div>
 
 {:else if s.phase === 'finalReveal' && fin}
   {@const idx = fin.order.indexOf(myUnit)}

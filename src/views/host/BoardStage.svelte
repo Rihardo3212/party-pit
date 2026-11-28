@@ -42,25 +42,21 @@
       </Marquee>
     </div>
 
-    {#if s.mode === 'party'}
-      <div class="options">
-        {#each cur.options as o, i}
-          {@const wrongBy = cur.wrongs.find((w) => w.i === i)}
-          <div
-            class="opt big flip-in"
-            style="animation-delay:{150 + i * 90}ms"
-            class:correct={s.phase === 'reveal' && i === cur.correctIndex}
-            class:wrong={wrongBy || (s.phase === 'reveal' && cur.chosen === i && i !== cur.correctIndex)}
-            class:faded={s.phase === 'reveal' && i !== cur.correctIndex}
-          >
-            <span class="coin l{i}">{'ABCD'[i]}</span> {o}
-            {#if wrongBy}<span class="by"><Avatar src={avatars[wrongBy.uid]} color={U(wrongBy.uid)?.color} name={U(wrongBy.uid)?.name} size={36} /></span>{/if}
-          </div>
-        {/each}
-      </div>
-    {:else if s.phase === 'reveal'}
-      <div class="answer-reveal pop-in">✅ {cur.answer}</div>
-    {/if}
+    <div class="options">
+      {#each cur.options as o, i}
+        {@const wrongBy = cur.wrongs.find((w) => w.i === i)}
+        <div
+          class="opt big flip-in"
+          style="animation-delay:{150 + i * 90}ms"
+          class:correct={s.phase === 'reveal' && i === cur.correctIndex}
+          class:wrong={wrongBy || (s.phase === 'reveal' && cur.chosen === i && i !== cur.correctIndex)}
+          class:faded={s.phase === 'reveal' && i !== cur.correctIndex}
+        >
+          <span class="coin l{i}">{'ABCD'[i]}</span> {o}
+          {#if wrongBy}<span class="by"><Avatar src={avatars[wrongBy.uid]} color={U(wrongBy.uid)?.color} name={U(wrongBy.uid)?.name} size={36} /></span>{/if}
+        </div>
+      {/each}
+    </div>
 
     <div class="status">
       {#if s.phase === 'question' && !cur.open}
@@ -74,8 +70,8 @@
         <div class="buzzed pop-in">
           <div class="glow" style="--c:{u?.color}"><Avatar src={avatars[u?.id]} color={u?.color} name={u?.name} size={92} /></div>
           <div class="spill" style="background:{u?.color}; color:#fff">
-            {b?.name}{s.teamMode ? ` (${u?.name})` : ''} {s.mode === 'host' ? 'answers out loud!' : 'is answering…'}
-            {#if s.mode === 'party'}<span class="secs">{secs(cur.answerUntil)}</span>{/if}
+            {b?.name}{s.teamMode ? ` (${u?.name})` : ''} is answering…
+            <span class="secs">{secs(cur.answerUntil)}</span>
           </div>
         </div>
       {/if}
@@ -108,7 +104,7 @@
     </div>
   </section>
 
-{:else if (s.phase === 'finalQ' || s.phase === 'finalJudge') && fin}
+{:else if s.phase === 'finalQ' && fin}
   <section class="main q">
     <div class="console">
     <div class="tab">
@@ -118,13 +114,11 @@
     <div class="qwrap pop-in">
       <Marquee color="#ff3b4f"><h1 class="qtext">{fin.q}</h1></Marquee>
     </div>
-    {#if s.mode === 'party'}
-      <div class="options">
-        {#each fin.options as o, i}
-          <div class="opt big flip-in" style="animation-delay:{150 + i * 90}ms"><span class="coin l{i}">{'ABCD'[i]}</span> {o}</div>
-        {/each}
-      </div>
-    {/if}
+    <div class="options">
+      {#each fin.options as o, i}
+        <div class="opt big flip-in" style="animation-delay:{150 + i * 90}ms"><span class="coin l{i}">{'ABCD'[i]}</span> {o}</div>
+      {/each}
+    </div>
     <div class="ulist small">
       {#each units as u (u.id)}
         <div class="ucard card row" class:locked={!!fin.answers[u.id]}>
@@ -136,12 +130,8 @@
       {/each}
     </div>
     <div class="status">
-      {#if s.phase === 'finalQ'}
-        <div class="spill go">Answer on your phone! <span class="secs">{secs(fin.until)}</span></div>
-        <Timer until={fin.until} total={s.mode === 'host' ? T.finalHost : T.finalParty} {now} />
-      {:else}
-        <div class="spill dim">🎤 {s.hostName} is judging the answers…</div>
-      {/if}
+      <div class="spill go">Answer on your phone! <span class="secs">{secs(fin.until)}</span></div>
+      <Timer until={fin.until} total={T.final} {now} />
     </div>
     </div>
   </section>
@@ -164,7 +154,7 @@
           <Avatar src={avatars[uid]} color={u.color} name={u.name} size={i === fin.revealIdx ? 100 : 72} />
           <div class="uname">{u.name}</div>
           {#if shown}
-            <div class="uans">{a ? (s.mode === 'party' ? fin.options[a.i] : a.text) : '— no answer —'}</div>
+            <div class="uans">{a ? fin.options[a.i] : '— no answer —'}</div>
             <div class="udelta pop-in" class:neg={fin.deltas[uid] < 0}>{fin.judged[uid] ? '✓' : '✗'} {fin.deltas[uid] >= 0 ? '+' : ''}{fin.deltas[uid]}</div>
           {:else}
             <div class="uans muted">???</div>

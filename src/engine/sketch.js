@@ -156,12 +156,6 @@ export default {
   input(g, from, input) {
     if (input.type === 'mdone') done(g, from);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'mlook') startDraw(g);
-    else if (s.phase === 'mdraw') startReveal(g);
-    else if (s.phase === 'mreveal') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const m = s.sketch;

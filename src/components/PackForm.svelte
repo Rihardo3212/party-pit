@@ -3,7 +3,7 @@
   import { MAX_PACK, MAX_Q, MAX_A, packList } from '../engine/jokes.js';
   import { sfx } from '../lib/sound.js';
 
-  let { s, id, send, isCtrl = false } = $props();
+  let { s, id, send, isVip = false } = $props();
   let q = $state('');
   let a = $state('');
   const list = $derived(packList(s));
@@ -40,7 +40,7 @@
       {/each}
     </ul>
   {/if}
-  {#if isCtrl && list.length > mine.length}
+  {#if isVip && list.length > mine.length}
     <p class="muted small">+{list.length - mine.length} from your friends (secret!)</p>
   {:else if !mine.length}
     <p class="muted small">Write as many as you like. Others' questions stay secret.</p>

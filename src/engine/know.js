@@ -151,12 +151,6 @@ export default {
     if (input.type === 'kwrite') write(g, from, input);
     else if (input.type === 'kpick') pick(g, from, input);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'kwrite') startGuessing(g);
-    else if (s.phase === 'kguess') reveal(g);
-    else if (s.phase === 'kreveal') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const k = s.know;

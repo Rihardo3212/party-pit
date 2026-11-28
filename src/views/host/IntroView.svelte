@@ -7,7 +7,7 @@
   let { s, now } = $props();
   const mode = $derived(MODES[s.settings.game]);
   const len = $derived(lengthOf(s.settings));
-  const ctrl = $derived(s.mode === 'host' ? s.hostName : s.players[s.vip]?.name);
+  const ctrl = $derived(s.players[s.vip]?.name);
 </script>
 
 <section class="intro" style="--mc:{mode.color}">

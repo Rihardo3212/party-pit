@@ -66,8 +66,7 @@ export function normalize(s) {
   s.pack = s.pack || {}; // Inside Jokes questions written in the lobby: { id: { q, a, by } }
   s.audience = s.audience || {}; // watchers (late joiners or "Just watch"): { id: { name, fan } }
   for (const a of Object.values(s.audience)) a.fan = a.fan ?? null;
-  for (const k of ['vip', 'turn', 'results', 'hostId', 'hostName', 'drawUntil', 'introUntil']) s[k] = s[k] ?? null;
-  s.mode = s.mode || 'party';
+  for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil']) s[k] = s[k] ?? null;
   s.teamMode = !!s.teamMode;
   for (const u of Object.values(s.units)) {
     u.members = u.members || [];
@@ -83,16 +82,12 @@ export function normalize(s) {
   return s;
 }
 
-export const controllerOf = (s) => (s.mode === 'host' && s.hostId ? s.hostId : s.vip);
 export const unitOf = (s, pid) => s.players[pid]?.unit || null;
 
 export function newLobbyState(code) {
   return normalize({
     code,
     phase: 'lobby',
-    mode: 'party',
-    hostId: null,
-    hostName: null,
     vip: null,
     settings: { game: 'board', length: 'quick' },
     players: {},
@@ -134,7 +129,7 @@ export class GameHost {
   isHere(pid) { return !!this.presence[pid]; }
   unitHere(uid) { return (this.state.units[uid]?.members || []).some((p) => this.isHere(p)); }
   unitOf(pid) { return unitOf(this.state, pid); }
-  // Players in the game who are still connected (the host never plays).
+  // Players in the game who are still connected.
   playersHere() { return this.state.order.filter((p) => this.state.players[p]?.unit && this.isHere(p)); }
 
   // Give points to one player. They count for the player's unit (themselves, or their team).
@@ -285,12 +280,12 @@ export class GameHost {
     const s = this.state;
     const from = input.from;
     const p = s.players[from];
-    const isCtrl = from === controllerOf(s);
+    const isVip = from === s.vip;
 
     switch (input.type) {
       case 'join': {
         const name = String(input.name || '').trim().slice(0, 14);
-        if (!name || from === s.hostId) return;
+        if (!name) return;
         if (p) { p.name = name; break; }
         // Too late or too full to play: you join the audience instead.
         if (s.phase !== 'lobby' || s.order.length >= MAX_PLAYERS) { this.addWatcher(from, name); break; }
@@ -307,19 +302,6 @@ export class GameHost {
         if (!s.vip) s.vip = from;
         break;
       }
-      case 'joinHost':
-        if (s.phase !== 'lobby' || (s.hostId && s.hostId !== from)) return;
-        if (p) this.removePlayer(from);
-        s.hostId = from;
-        s.hostName = String(input.name || 'Host').trim().slice(0, 14) || 'Host';
-        s.mode = 'host';
-        break;
-      case 'leaveHost':
-        if (from !== s.hostId || s.phase !== 'lobby') return;
-        s.hostId = null;
-        s.hostName = null;
-        s.mode = 'party';
-        break;
       case 'leave':
         if (s.audience[from]) { delete s.audience[from]; break; }
         if (!p || s.phase !== 'lobby') return;
@@ -327,7 +309,6 @@ export class GameHost {
         break;
       case 'watch': {
         // "Just watch": a player in the lobby (or anyone new) moves to the audience.
-        if (from === s.hostId) return;
         if (p) {
           if (s.phase !== 'lobby') return;
           this.removePlayer(from);
@@ -351,7 +332,7 @@ export class GameHost {
         p.team = input.team;
         break;
       case 'settings': {
-        if (!isCtrl || s.phase !== 'lobby') return;
+        if (!isVip || s.phase !== 'lobby') return;
         if (input.game && MODES[input.game] && input.game !== s.settings.game) {
           s.settings.game = input.game;
           if (!MODES[input.game].lengths[s.settings.length] || MODES[input.game].lengths[s.settings.length].hidden && !this.allowTiny) {
@@ -372,12 +353,12 @@ export class GameHost {
       }
       case 'packDel': {
         const x = s.pack[input.id];
-        if (!x || s.phase !== 'lobby' || (x.by !== from && !isCtrl)) return;
+        if (!x || s.phase !== 'lobby' || (x.by !== from && !isVip)) return;
         delete s.pack[input.id];
         break;
       }
       case 'start':
-        if (!isCtrl || s.phase !== 'lobby' || s.order.length < MODES[s.settings.game].min) return;
+        if (!isVip || s.phase !== 'lobby' || s.order.length < MODES[s.settings.game].min) return;
         if (MODES[s.settings.game].needsPack && !Object.keys(s.pack).length) return;
         this.startGame();
         return;
@@ -389,15 +370,11 @@ export class GameHost {
         break;
       }
       case 'skipIntro':
-        if (!isCtrl || s.phase !== 'intro') return;
+        if (!isVip || s.phase !== 'intro') return;
         this.beginMode();
         return;
-      case 'skip':
-        if (from !== s.hostId) return;
-        this.engine.skip?.(this);
-        return;
       case 'again':
-        if (!isCtrl || s.phase !== 'end') return;
+        if (!isVip || s.phase !== 'end') return;
         this.backToLobby();
         break;
       case 'react': {

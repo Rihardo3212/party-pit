@@ -10,7 +10,7 @@
   const players = $derived(s.order.map((id) => ({ id, ...s.players[id] })));
   const mode = $derived(MODES[s.settings.game]);
   const len = $derived(lengthOf(s.settings));
-  const ctrlName = $derived(s.mode === 'host' ? s.hostName : s.players[s.vip]?.name);
+  const ctrlName = $derived(s.players[s.vip]?.name);
   const teamCount = (k) => players.filter((p) => p.team === k).length;
   const many = $derived(players.length > MAX_SOLO);
   // The address people type, without http(s):// so it reads short on the TV.
@@ -51,7 +51,7 @@
     <div class="slots" class:many>
       {#each players as p (p.id)}
         <div class="slot card pop-in">
-          {#key p.ready ? JSON.stringify(avatars[p.id]) : ''}<span class="rv" class:on={p.ready}><span class="bob" style="animation-delay:-{(p.name?.length || 1) * 0.31}s"><Avatar src={p.ready ? avatars[p.id] : null} mystery={!p.ready} color={p.color} name={p.name} size={many ? 70 : 100} crown={s.vip === p.id && s.mode === 'party'} dim={!here(p.id)} /></span></span>{/key}
+          {#key p.ready ? JSON.stringify(avatars[p.id]) : ''}<span class="rv" class:on={p.ready}><span class="bob" style="animation-delay:-{(p.name?.length || 1) * 0.31}s"><Avatar src={p.ready ? avatars[p.id] : null} mystery={!p.ready} color={p.color} name={p.name} size={many ? 70 : 100} crown={s.vip === p.id} dim={!here(p.id)} /></span></span>{/key}
           <div class="pname">{p.name}</div>
           {#if many}
             <div class="tbadge" style="--c:{p.team ? TEAMS[p.team].color : '#8a85a6'}">{p.team ? TEAMS[p.team].emoji : '?'}</div>
@@ -78,10 +78,7 @@
     {/if}
 
     <div class="status">
-      {#if s.mode === 'host'}
-        <span class="sticker">🎤 {s.hostName} is hosting</span>
-        <span class="muted">{mode.hostRole} The host starts the game.</span>
-      {:else if players.length === 0}
+      {#if players.length === 0}
         <span class="sticker">Waiting for players…</span>
         <span class="muted">First to join is the VIP 👑 and picks the game.</span>
       {:else}

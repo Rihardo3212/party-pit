@@ -79,7 +79,7 @@ function startRound(g) {
   f.id = f.list[f.round - 1];
   f.double = f.round === f.rounds && f.rounds > 1;
   const place = placeById(f.id);
-  f.answer = s.mode === 'host' ? reveal(place) : null; // only the host sees it early
+  f.answer = null; // filled in at the reveal
   f.hint = null;
   f.rush = 0;
   f.rushBy = null;
@@ -175,11 +175,6 @@ export default {
   },
   input(g, from, input) {
     if (input.type === 'pin') dropPin(g, from, input);
-  },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'pguess') startReveal(g);
-    else if (s.phase === 'preveal') next(g);
   },
   tick(g, now) {
     const s = g.state;

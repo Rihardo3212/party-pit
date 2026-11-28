@@ -158,13 +158,6 @@ export default {
     if (input.type === 'ovote') vote(g, from, String(input.pid || ''));
     if (input.type === 'oguess') spyGuess(g, from, input.text);
   },
-  skip(g) {
-    const s = g.state;
-    if (s.phase === 'oclue') startVote(g);
-    else if (s.phase === 'ovote') endVote(g);
-    else if (s.phase === 'oguess') result(g);
-    else if (s.phase === 'oresult') next(g);
-  },
   tick(g, now) {
     const s = g.state;
     const o = s.odd;
