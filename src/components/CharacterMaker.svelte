@@ -1,5 +1,5 @@
 <script>
-  // Phone: build your toy figure. Big preview on top, part tabs, picture tiles and color swatches below.
+  // Phone: build your toy figure. Big preview on top, group + part tabs, picture tiles and color swatches below.
   import { tick } from 'svelte';
   import Character from './Character.svelte';
   import PartTile from './PartTile.svelte';
@@ -13,22 +13,38 @@
   let mood = $state('happy');
   let moodT;
 
+  // Parts, grouped: 4 big group buttons, and a slim row with the parts of the open group.
   const TABS = [
-    { k: 'hd', icon: '🙂', label: 'Face', colors: [['sk', 'Skin']] },
-    { k: 'hr', icon: '💇', label: 'Hair', colors: [['hc', 'Color']] },
+    { k: 'hd', icon: '🙂', label: 'Shape', colors: [['sk', 'Skin']] },
     { k: 'ey', icon: '👀', label: 'Eyes', colors: [['ec', 'Color']] },
     { k: 'br', icon: '🤨', label: 'Brows' },
     { k: 'no', icon: '👃', label: 'Nose' },
     { k: 'mo', icon: '👄', label: 'Mouth' },
-    { k: 'fh', icon: '🧔', label: 'Beard', colors: [['hc', 'Color']] },
     { k: 'mk', icon: '✨', label: 'Marks', colors: [['xc', 'Paint']] },
-    { k: 'gl', icon: '👓', label: 'Glasses' },
+    { k: 'hr', icon: '💇', label: 'Hair', colors: [['hc', 'Color']] },
+    { k: 'fh', icon: '🧔', label: 'Beard', colors: [['hc', 'Color']] },
     { k: 'ht', icon: '🎩', label: 'Hat', colors: [['kc', 'Color']] },
+    { k: 'gl', icon: '👓', label: 'Glasses' },
     { k: 'ex', icon: '🐱', label: 'Extras', colors: [['xc', 'Color']] },
     { k: 'tp', icon: '👕', label: 'Outfit', colors: [['tc', 'Top'], ['pc', 'Pants']] },
     { k: 'ps', icon: '🕺', label: 'Pose' },
     { k: 'bg', icon: '🖼️', label: 'Backdrop' }
   ];
+  const GROUPS = [
+    { icon: '🙂', label: 'Face', parts: [0, 1, 2, 3, 4, 5] },
+    { icon: '💇', label: 'Hair', parts: [6, 7] },
+    { icon: '🎩', label: 'Gear', parts: [8, 9, 10] },
+    { icon: '👕', label: 'Style', parts: [11, 12, 13] }
+  ];
+  const group = $derived(GROUPS.findIndex((g) => g.parts.includes(tab)));
+  // each group remembers which of its parts was open last
+  const lastPart = GROUPS.map((g) => g.parts[0]);
+  function openGroup(gi) {
+    if (gi === group) return;
+    lastPart[group] = tab;
+    openTab(lastPart[gi]);
+    sfx.pop();
+  }
   // Options that can be left off: the first tile is a red "none" sign.
   const NONE = ['hr', 'br', 'fh', 'mk', 'gl', 'ht', 'ex'];
   // Smallest area a tile shows, so small parts (a mole, a nose) keep a sensible size.
@@ -121,11 +137,16 @@
     <button class="dice" aria-label="Random character" onclick={roll}>🎲</button>
   </div>
 
-  <div class="tabs" role="tablist">
-    {#each TABS as x, i}
-      <button role="tab" class="tab" class:on={tab === i} aria-selected={tab === i} onclick={() => openTab(i)}>
-        <span class="ti">{x.icon}</span><span class="tl">{x.label}</span>
+  <div class="groups" role="tablist">
+    {#each GROUPS as g, gi}
+      <button role="tab" class="grp" class:on={group === gi} aria-selected={group === gi} onclick={() => openGroup(gi)}>
+        <span class="gi">{g.icon}</span><span class="gl">{g.label}</span>
       </button>
+    {/each}
+  </div>
+  <div class="parts" role="tablist" style="--n:{GROUPS[group].parts.length}">
+    {#each GROUPS[group].parts as i (i)}
+      <button role="tab" class="part" class:on={tab === i} aria-selected={tab === i} onclick={() => openTab(i)}>{TABS[i].label}</button>
     {/each}
   </div>
 
@@ -225,17 +246,24 @@
   }
   .dice:active { transform: scale(0.88) rotate(-20deg); }
 
-  /* all 14 tabs visible: two rows of seven */
-  .tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
-  .tab {
-    display: flex; flex-direction: column; align-items: center; gap: 0;
-    min-width: 0; padding: 0.25rem 0.1rem 0.2rem; border-radius: 12px;
-    background: var(--surface-hi); color: var(--text, #fff); font-weight: 800; font-size: 0.6rem; line-height: 1.15;
-    box-shadow: 0 4px 10px -5px rgba(0, 0, 0, 0.5);
+  /* 4 big group buttons, then a slim strip with that group's parts (all visible, nothing scrolls sideways) */
+  .groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+  .grp {
+    display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0;
+    padding: 0.45rem 0.2rem; border-radius: 14px;
+    background: var(--surface-hi); color: var(--text, #fff); font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.3px;
+    box-shadow: 0 4px 10px -5px rgba(0, 0, 0, 0.5); transition: transform 0.12s;
   }
-  .tab .ti { font-size: 1.2rem; line-height: 1.15; }
-  .tab .tl { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; letter-spacing: -0.2px; }
-  .tab.on { background: var(--me); color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
+  .grp:active { transform: scale(0.94); }
+  .grp .gi { font-size: 1.25rem; line-height: 1; }
+  .grp .gl { white-space: nowrap; overflow: hidden; }
+  .grp.on { background: var(--me); color: #fff; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--me) 80%, transparent); }
+  .parts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.2rem; background: var(--surface); border-radius: 12px; padding: 0.2rem; }
+  .part {
+    min-width: 0; padding: 0.3rem 0.1rem; border-radius: 9px; white-space: nowrap; overflow: hidden;
+    font-weight: 900; font-size: 0.8rem; color: var(--text, #fff); opacity: 0.75; background: transparent;
+  }
+  .part.on { background: #fff; color: #2b2240; opacity: 1; box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.5); }
 
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
   .tile {

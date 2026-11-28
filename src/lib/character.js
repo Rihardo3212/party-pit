@@ -137,11 +137,20 @@ const GOLD = '#ffc400';
 const HEADS = [
   'M100 36C137 36 166 62 166 100C166 140 137 166 100 166C63 166 34 140 34 100C34 62 63 36 100 36Z',
   'M100 30C135 30 158 58 158 98C158 142 132 170 100 170C68 170 42 142 42 98C42 58 65 30 100 30Z',
-  'M62 36H138C156 36 166 46 166 64V134C166 155 154 166 134 166H66C46 166 34 155 34 134V64C34 46 44 36 62 36Z',
+  'M76 36H124C150 36 166 52 166 78V134C166 155 154 166 134 166H66C46 166 34 155 34 134V78C34 52 50 36 76 36Z',
   'M100 38C132 38 152 60 158 94C166 136 148 168 100 168C52 168 34 136 42 94C48 60 68 38 100 38Z',
   'M100 36C140 36 166 60 166 96C166 130 138 158 100 170C62 158 34 130 34 96C34 60 60 36 100 36Z',
   'M100 42C143 42 172 64 172 100C172 138 142 160 100 160C58 160 28 138 28 100C28 64 57 42 100 42Z'
 ];
+
+// How hair and ears fit each head: [hair width scale, hair up/down shift, ear distance from the middle]
+const HEAD_FIT = [[1, 0, 66], [0.9, -6, 58], [1.08, 1, 67], [0.92, 2, 61], [1, 0, 66], [1.09, 6, 72]];
+const hairFit = (c) => { const [sx, dy] = HEAD_FIT[c.hd] || HEAD_FIT[0]; return about(100, 100, `translate(0 ${dy}) scale(${sx} 1)`); };
+function earsSvg(c, K) {
+  const e = (HEAD_FIT[c.hd] || HEAD_FIT[0])[2];
+  const L = 100 - e, R = 100 + e, d = shade(K.skin, -0.14);
+  return `<circle cx="${L}" cy="106" r="12.5" fill="${K.skin}"/><circle cx="${R}" cy="106" r="12.5" fill="${K.skin}"/><circle cx="${L}" cy="106" r="6" fill="${d}"/><circle cx="${R}" cy="106" r="6" fill="${d}"/>`;
+}
 
 // Hair: [behind the head, over the head]
 const SHORT = 'M30 104C26 52 60 22 100 22C140 22 174 52 170 104C164 84 156 70 146 64C126 72 92 74 66 62C50 70 38 84 30 104Z';
@@ -476,7 +485,7 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
 
   const ears = c.ex === 8
     ? `<path d="M40 96L4 70L38 124Z" fill="${K.skin}"/><path d="M160 96L196 70L162 124Z" fill="${K.skin}"/>`
-    : `<circle cx="34" cy="106" r="12.5" fill="${K.skin}"/><circle cx="166" cy="106" r="12.5" fill="${K.skin}"/><circle cx="34" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/><circle cx="166" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/>`;
+    : earsSvg(c, K);
   // Hats and extras can be moved, resized and tilted too.
   const hatT = about(100, 50, `translate(0 ${-off(c, 'htY') * 3}) rotate(${off(c, 'htR') * 3.5}) scale(${grow(off(c, 'htS'), 0.05, 0.07)})`);
   const exT = about(100, c.ex === 8 ? 100 : 55, `translate(0 ${-off(c, 'exY') * 3}) rotate(${off(c, 'exR') * 3.5}) scale(${grow(off(c, 'exS'), 0.05, 0.08)})`);
@@ -489,11 +498,12 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
   const mouthT = about(100, 138, `translate(0 ${-off(c, 'moY') * 2.4}) rotate(${off(c, 'moR') * 3}) scale(${moS * grow(off(c, 'moW'), 0.06, 0.07)} ${moS})`);
   const stacheT = `translate(0 ${-off(c, 'moY') * 2.4})`;
 
-  const back = exG(extraBack(c, K)) + hairBack(c, K, id) + (c.ex === 8 ? exG(ears) : ears);
+  const hairT = hairFit(c);
+  const back = exG(extraBack(c, K)) + `<g transform="${hairT}">${hairBack(c, K, id)}</g>` + (c.ex === 8 ? exG(ears) : ears);
   const face = `<path d="${HEADS[c.hd]}" fill="url(#${id('skin')})"/>` +
     marks(c, K) + beardBack(c, K) + `<g transform="${noseT}">${nose(c, K)}</g>` +
     `<g transform="${mouthT}">${mouth(c, mood)}</g><g transform="${stacheT}">${moustache(c, K)}</g>` +
-    (HAIR[c.hr][1] ? `<path d="${HAIR[c.hr][1]}" fill="url(#${id('hair')})"${c.hr === 2 ? ' opacity="0.75"' : ''}/>` : '') +
+    (HAIR[c.hr][1] ? `<path d="${HAIR[c.hr][1]}" transform="${hairT}" fill="url(#${id('hair')})"${c.hr === 2 ? ' opacity="0.75"' : ''}/>` : '') +
     // eyes over the hair, so eyes moved up onto the forehead stay visible
     placeEye(F.L, -1) + placeEye(F.R, 1) + tear +
     brows(c, K, mood, F) + exG(extraFront(c, K)) + (c.ht ? `<g transform="${hatT}">${hat(c, K, id)}</g>` : '') + glasses(c, F);
@@ -521,7 +531,7 @@ export function partSvg(c, k, uid = 'p') {
   const defs = `<defs>${grad('skin', K.skin)}${grad('hair', K.hair)}${grad('hat', K.hat)}${grad('top', K.top, 'l')}${grad('pants', K.pants, 'l')}</defs>`;
   // face bits: a close-up on plain skin
   const skin = `<rect x="-200" y="-200" width="600" height="600" fill="${K.skin}"/>`;
-  const ears = `<circle cx="34" cy="106" r="12.5" fill="${K.skin}"/><circle cx="166" cy="106" r="12.5" fill="${K.skin}"/><circle cx="34" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/><circle cx="166" cy="106" r="6" fill="${shade(K.skin, -0.14)}"/>`;
+  const ears = earsSvg(c, K);
   const F = faceLayout(c);
   let ctx = '', part = '';
   switch (k) {
