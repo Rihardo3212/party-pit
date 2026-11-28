@@ -5,12 +5,18 @@
         ".read": true,
         ".write": true,
         ".validate": "$code.matches(/^[A-Z]{4}$/)",
-        "state": { ".validate": true },
+        "state": {
+          ".validate": true
+        },
         "avatars": {
-          "$pid": { ".validate": "newData.hasChildren() && $pid.length <= 40" }
+          "$pid": {
+            ".validate": "newData.hasChildren() && $pid.length <= 40"
+          }
         },
         "presence": {
-          "$pid": { ".validate": "newData.isBoolean() && $pid.length <= 40" }
+          "$pid": {
+            ".validate": "newData.isBoolean() && $pid.length <= 40"
+          }
         },
         "inputs": {
           "$id": {
@@ -18,21 +24,38 @@
           }
         },
         "reacts": {
-          "$id": { ".validate": "newData.hasChildren(['e', 't']) && newData.child('e').isString() && newData.child('e').val().length <= 8" }
+          "$id": {
+            ".validate": "newData.hasChildren(['e', 't']) && newData.child('e').isString() && newData.child('e').val().length <= 8"
+          }
         },
-        "doodle": { ".validate": true },
-        "sketch": { ".validate": true },
-        "chain": { ".validate": true },
-        "teamdraw": { ".validate": true },
-        "$other": { ".validate": false }
+        "doodle": {
+          ".validate": true
+        },
+        "sketch": {
+          ".validate": true
+        },
+        "chain": {
+          ".validate": true
+        },
+        "teamdraw": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
-    "roomIndex": {
-      ".indexOn": ".value",
-      ".read": "query.orderByValue == true && query.limitToFirst <= 20 && query.endAt <= now - 82800000",
-      "$code": {
+    "roomDays": {
+      "$day": {
+        ".read": "!data.exists() || data.child('end').val() < now - 86400000",
         ".write": true,
-        ".validate": "newData.isNumber() && $code.matches(/^[A-Z]{4}$/)"
+        ".validate": "$day.matches(/^[0-9]{5,6}$/)",
+        "end": {
+          ".validate": "newData.isNumber() && newData.val() > now - 3600000"
+        },
+        "$code": {
+          ".validate": "newData.isBoolean() && $code.matches(/^[A-Z]{4}$/)"
+        }
       }
     }
   }

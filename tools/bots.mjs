@@ -97,7 +97,6 @@ function memoryDb() {
       for (const w of childWatchers) if (w.p === p) w.cb(key, getAt(`${p}/${key}`));
       return Promise.resolve();
     },
-    olderThan: async (p, before, limit) => Object.entries(getAt(p) || {}).filter(([, v]) => v < before).slice(0, limit).map(([k]) => k),
     serverTime: () => clock,
     now: () => clock,
     onValue: (p, cb) => { cb(getAt(p)); return () => {}; },

@@ -31,9 +31,6 @@ async function firebaseBackend() {
     update: (p, v) => fb.update(r(p), v),
     remove: (p) => fb.remove(r(p)),
     push: (p, v) => fb.push(r(p), v),
-    // Keys of the children whose value (a number) is below `before`, oldest first.
-    olderThan: async (p, before, limit) =>
-      Object.keys((await fb.get(fb.query(r(p), fb.orderByValue(), fb.endAt(before), fb.limitToFirst(limit)))).val() || {}),
     serverTime: () => fb.serverTimestamp(),
     now: () => Date.now() + offset,
     onValue: (p, cb) => fb.onValue(r(p), (s) => cb(s.val())),
@@ -110,8 +107,6 @@ function localBackend() {
       setAt(t, `${p}/${key}`, v);
       write(t);
     },
-    olderThan: async (p, before, limit) =>
-      Object.entries(getAt(read(), p) || {}).filter(([, v]) => v < before).sort((x, y) => x[1] - y[1]).slice(0, limit).map(([k]) => k),
     serverTime: () => Date.now(),
     now: () => Date.now(),
     onValue: (p, cb) => {

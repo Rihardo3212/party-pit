@@ -45,8 +45,11 @@ export const TEAM_DRAW_TIME = 12000;
 export const INTRO_TIME = 14000; // how-to-play screen before each game
 // Database writes: at most one per SAVE_GAP ms. A burst of saves (8 phones shaking) becomes one write.
 const SAVE_GAP = 100;
-// Rooms nobody has started a game in for this long get deleted by the next new room.
-const ROOM_MAX_AGE = 24 * 3600 * 1000;
+// Old rooms: each room is listed under the day it was last used (roomDays/DAY/CODE).
+// A day's list can only be read once that day ended over a day ago (see database.rules.json),
+// so a new room deletes rooms that are at least a day old and have nobody connected.
+const DAY = 24 * 3600 * 1000;
+const CLEAN_DAYS = 14; // how many past days a new room looks back
 
 /* ---------- helpers shared with the UI ---------- */
 
@@ -249,19 +252,33 @@ export class GameHost {
     }
   }
 
-  // Each room notes when it was last used; old rooms are deleted so the database stays small.
+  // Lists this room under today (so it is cleaned up later, not while in use).
+  markUsed() {
+    const day = Math.floor(this.now() / DAY);
+    return this.db.update(`roomDays/${day}`, { end: (day + 1) * DAY, [this.code]: true });
+  }
+
+  // Deletes rooms from past days that nobody is connected to any more.
   async cleanOldRooms() {
     try {
-      await this.db.set(`roomIndex/${this.code}`, this.db.serverTime());
-      const old = await this.db.olderThan('roomIndex', this.now() - ROOM_MAX_AGE, 20);
-      for (const code of old) {
-        if (code === this.code) continue;
-        await this.db.remove(`rooms/${code}`);
-        await this.db.remove(`roomIndex/${code}`);
-      }
+      await this.markUsed();
+      const today = Math.floor(this.now() / DAY);
+      await Promise.all(Array.from({ length: CLEAN_DAYS }, (_, i) => this.cleanDay(today - 2 - i)));
     } catch (e) {
       console.warn('old room cleanup skipped', e);
     }
+  }
+
+  async cleanDay(day) {
+    const list = await this.db.get(`roomDays/${day}`);
+    if (!list) return;
+    for (const code of Object.keys(list)) {
+      if (code === 'end' || code === this.code) continue;
+      const here = await this.db.get(`rooms/${code}/presence`);
+      if (here && Object.keys(here).length) continue; // still being played: keep it
+      await this.db.remove(`rooms/${code}`);
+    }
+    await this.db.remove(`roomDays/${day}`);
   }
 
   handle(input) {
@@ -422,7 +439,7 @@ export class GameHost {
   startGame() {
     const s = this.state;
     s.teamMode = s.order.length > MAX_SOLO;
-    this.db.set(`roomIndex/${this.code}`, this.db.serverTime()).catch(() => {}); // still in use
+    this.markUsed().catch(() => {}); // still in use today
     s.units = {};
     s.unitOrder = [];
     s.results = null;
