@@ -2,6 +2,7 @@
   // World map (Leaflet, loaded only when needed).
   // mode 'pick': tap to place your pin (phone). mode 'show': everyone's pins + the answer (big screen).
   import { onMount, onDestroy } from 'svelte';
+  import { isChar, charSvg } from '../lib/character.js';
 
   let {
     mode = 'pick',
@@ -34,7 +35,7 @@
   });
   const avatarIcon = (p) => L.divIcon({
     className: 'bb-pin',
-    html: `<div class="bb-pin-body av" style="--pc:${p.color}">${p.avatar ? `<img src="${p.avatar}" alt="">` : ''}</div>`,
+    html: `<div class="bb-pin-body av" style="--pc:${p.color}">${isChar(p.avatar) ? charSvg(p.avatar, { uid: `pin${p.id}`.replace(/[^a-z0-9]/gi, ''), still: true }) : typeof p.avatar === 'string' ? `<img src="${p.avatar}" alt="">` : ''}</div>`,
     iconSize: [52, 64],
     iconAnchor: [26, 62]
   });
@@ -143,6 +144,7 @@
     display: grid; place-items: center; overflow: hidden;
     animation: bb-drop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
   }
+  :global(.bb-pin-body svg) { width: 80%; height: 80%; border-radius: 50%; transform: rotate(45deg); background: #fff; }
   :global(.bb-pin-body img) { width: 78%; height: 78%; border-radius: 50%; transform: rotate(45deg); background: #fff; object-fit: cover; }
   :global(.bb-goal) { background: none; border: none; }
   :global(.bb-goal-body) {

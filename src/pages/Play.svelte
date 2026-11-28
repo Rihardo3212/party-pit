@@ -1,9 +1,9 @@
 <script>
   // A player's phone (or the host's phone in Host mode).
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import Logo from '../components/Logo.svelte';
-  import DrawPad from '../components/DrawPad.svelte';
-  import LiveCanvas from '../components/LiveCanvas.svelte';
+  import CharacterMaker from '../components/CharacterMaker.svelte';
+  import Avatar from '../components/Avatar.svelte';
   import HostRemote from '../components/HostRemote.svelte';
   import PhoneLobby from '../views/phone/PhoneLobby.svelte';
   import BoardPhone from '../views/phone/BoardPhone.svelte';
@@ -36,6 +36,8 @@
   import { fit } from '../lib/fit.js';
   import Backdrop from '../components/Backdrop.svelte';
   import { phoneScene, slideIn } from '../lib/motion.js';
+  import { loadChar, storeChar, liveAvatars } from '../lib/character.js';
+  import { moods, trackMoods } from '../lib/moods.svelte.js';
 
   let { code: rawCode = '' } = $props();
   // svelte-ignore state_referenced_locally
@@ -44,7 +46,8 @@
   const id = myId();
   let db = $state(null);
   let s = $state(undefined); // undefined = loading, null = no room
-  let avatars = $state({});
+  let rawAvatars = $state({});
+  const avatars = $derived(liveAvatars(rawAvatars, s, moods));
   let name = $state(localStorage.getItem('bb-name') || '');
   let joining = $state(false);
   let redraw = $state(false);
@@ -57,7 +60,7 @@
     if (!code) { s = null; return; }
     db = await getDb();
     unsubs.push(db.onValue(`rooms/${code}/state`, (v) => (s = normalize(v))));
-    unsubs.push(db.onValue(`rooms/${code}/avatars`, (a) => (avatars = a || {})));
+    unsubs.push(db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {})));
     unsubs.push(db.onConnection((ok) => {
       if (!ok) return;
       db.set(`rooms/${code}/presence/${id}`, true);
@@ -107,12 +110,29 @@
     joining = true;
     send('joinHost', { name: n });
   }
-  async function saveDrawing(dataUrl) {
-    await db.set(`rooms/${code}/avatars/${id}`, dataUrl);
-    send('avatarDone');
+  // The character saved on this phone: used straight away next time (Edit changes it).
+  let saved = $state(loadChar());
+  async function saveChar(c) {
+    if (!c) return;
+    storeChar(c);
+    saved = c;
     redraw = false;
+    await db.set(`rooms/${code}/avatars/${id}`, c);
+    send('avatarDone');
     sfx.pop();
   }
+  let autoSent = false;
+  $effect(() => {
+    if (me && !me.ready && saved && !redraw && !autoSent) { autoSent = true; saveChar(saved); }
+    if (me?.ready) autoSent = false;
+  });
+
+  // Live faces on this phone too.
+  let prevS = null;
+  $effect(() => {
+    const cur = s;
+    untrack(() => { if (cur) trackMoods(prevS, cur); prevS = cur; });
+  });
 
   // Little buzz when something needs this phone
   let prevPhase = null;
@@ -192,8 +212,11 @@
         </form>
       {/if}
 
-    {:else if !me.ready || redraw}
-      <DrawPad color={me.color} onDone={saveDrawing} />
+    {:else if redraw || (!me.ready && !saved)}
+      <CharacterMaker start={saved} color={me.color} onDone={saveChar} />
+
+    {:else if !me.ready}
+      <p class="center-text">Getting ready…</p>
 
     {:else if s.phase === 'lobby'}
       <PhoneLobby {s} {id} {me} {avatars} {send} {isCtrl} onRedraw={() => (redraw = true)} />
@@ -201,12 +224,12 @@
     {:else if s.phase === 'teamdraw' && unit}
       <div class="stack center">
         <h2 style="color:{unit.color}">{unit.emoji} {unit.name}</h2>
-        <p class="muted">Draw your team picture together! ⏱ {secs(s.drawUntil)}</p>
-        <LiveCanvas {db} path={`rooms/${s.code}/teamdraw/${unit.team}`} color={unit.color} />
+        <div class="pop-in"><Avatar src={avatars[myUnit]} color={unit.color} name={unit.name} size={150} full pose="own" /></div>
+        <p class="muted">{unit.members.map((m) => s.players[m]?.name).join(' · ')}</p>
         {#if s.teamReady[myUnit]}
-          <p>✓ Your team is done. Waiting for the others…</p>
+          <p>✓ Your team is ready. Waiting for the others… ⏱ {secs(s.drawUntil)}</p>
         {:else}
-          <button class="btn green big block" onclick={() => send('teamDone')}>We're done!</button>
+          <button class="btn green big block" onclick={() => send('teamDone')}>We're ready! ⏱ {secs(s.drawUntil)}</button>
         {/if}
       </div>
 

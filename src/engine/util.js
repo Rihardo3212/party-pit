@@ -80,24 +80,3 @@ export function drawStroke(ctx, st, size) {
   for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] * k, p[i + 1] * k);
   ctx.stroke();
 }
-
-export function renderStrokes(strokes, emoji) {
-  const size = 320;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = size;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, size, size);
-  const list = Object.values(strokes || {});
-  if (!list.length) {
-    ctx.font = '170px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(emoji || '⭐', size / 2, size / 2 + 10);
-  }
-  for (const st of list) drawStroke(ctx, st, size);
-  const out = document.createElement('canvas');
-  out.width = out.height = 160;
-  out.getContext('2d').drawImage(cv, 0, 0, 160, 160);
-  return out.toDataURL('image/png');
-}

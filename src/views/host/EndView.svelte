@@ -39,6 +39,13 @@
   const drumming = $derived(t >= drumAt(s) && t < revealAt(s));
   const won = $derived(t >= revealAt(s));
   const tie = $derived(s.results.winners.length > 1);
+  // Characters on the podium: winners do their own victory pose (once the winner is revealed),
+  // the other top places clap, and last place sulks.
+  const podiumLook = (g, top) => {
+    if (top) return won ? { pose: 'own', mood: 'cheer' } : { mood: 'idle' };
+    if (g.place === groups.length && groups.length > 2) return { pose: 'sulk', mood: 'sad' };
+    return won ? { pose: 'clap', mood: 'happy' } : { mood: 'idle' };
+  };
 </script>
 
 <section class="main">
@@ -70,7 +77,7 @@
               {@const u = U(id)}
               <div class="who drop" style="animation-delay:{j * 120}ms">
                 {#if top}<div class="crown">👑</div>{/if}
-                <Avatar src={avatars[id]} color={u.color} name={u.name} size={top ? (hasAwards ? 116 : 160) : hasAwards ? 78 : 108} />
+                <Avatar src={avatars[id]} color={u.color} name={u.name} size={top ? (hasAwards ? 116 : 160) : hasAwards ? 78 : 108} full {...podiumLook(g, top)} />
                 <div class="pname">{u.name}</div>
                 {#if s.teamMode}<div class="mem muted">{u.members.map((m) => s.players[m]?.name).join(', ')}</div>{/if}
                 {#if s.settings.game === 'wedge'}<Pie wedges={u.wedges} size={top ? 64 : 46} />{/if}

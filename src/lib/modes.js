@@ -901,7 +901,7 @@ export const GROUP_LIST = GROUPS.filter((g) => modesIn(g.id).length);
 export const SETUP_STEPS = [
   { icon: '📺', label: 'Open on a big screen' },
   { icon: '📱', label: 'Scan the QR code' },
-  { icon: '🎨', label: 'Draw yourself' },
+  { icon: '🧑‍🎨', label: 'Make your character' },
   { icon: '👑', label: 'VIP picks a game' }
 ];
 export const EXTRAS = [

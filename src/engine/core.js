@@ -13,7 +13,7 @@ const MAX_AUDIENCE = 40;
 import { MODES } from '../lib/modes.js';
 import { addWin } from '../lib/wins.js';
 import { pickAwards } from '../lib/awards.js';
-import { shuffle, renderStrokes } from './util.js';
+import { shuffle } from './util.js';
 import board from './board.js';
 import wedge from './wedge.js';
 import fakeout from './fakeout.js';
@@ -39,7 +39,8 @@ import jokes, { MAX_PACK, MAX_Q, MAX_A } from './jokes.js';
 export const ENGINES = { board, wedge, fakeout, doodle, pindrop, closest, timeline, tour, scribble, oddone, whowrote, reflex, sketch, hottake, peek, hum, bomb, know, jokes, mix: tour,
   blackjack, noon: move, soda: move, egg: move, spin: move, balloon: move, reel: move, pong: move, tug: move, flip: move, maze: move, beat: move };
 setEngines(ENGINES);
-export const TEAM_DRAW_TIME = 45000;
+// 'teamdraw' phase: the teams are shown as group shots of their characters (no drawing any more).
+export const TEAM_DRAW_TIME = 12000;
 export const INTRO_TIME = 14000; // how-to-play screen before each game
 
 /* ---------- helpers shared with the UI ---------- */
@@ -372,7 +373,6 @@ export class GameHost {
       }
       s.teamReady = {};
       s.drawUntil = this.now() + TEAM_DRAW_TIME;
-      this.db.remove(this.path('teamdraw'));
       s.phase = 'teamdraw';
       this.save();
     } else {
@@ -433,21 +433,8 @@ export class GameHost {
     return teams;
   }
 
-  async finishTeamDraw() {
-    if (this.busy) return;
-    this.busy = true;
-    const s = this.state;
-    try {
-      const all = (await this.db.get(this.path('teamdraw'))) || {};
-      for (const uid of s.unitOrder) {
-        const u = s.units[uid];
-        await this.db.set(this.path(`avatars/${uid}`), renderStrokes(all[u.team]?.s, u.emoji));
-      }
-    } catch (e) {
-      console.warn('team picture failed', e);
-    }
-    this.busy = false;
-    if (s.phase === 'teamdraw') this.startIntro();
+  finishTeamDraw() {
+    if (this.state.phase === 'teamdraw') this.startIntro();
   }
 
   /* ---------- end ---------- */

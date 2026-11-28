@@ -48,7 +48,7 @@
             <Avatar src={avatars[p.id]} color={p.color} name={p.name} size={36} />
             <span>{p.name}</span>
             {#if players.length > MAX_SOLO}<span class="team" style="background:{p.team ? TEAMS[p.team].color : 'var(--surface-2)'}">{p.team ? TEAMS[p.team].emoji : '?'}</span>{/if}
-            <span class="muted r">{p.ready ? 'ready' : 'drawing…'}</span>
+            <span class="muted r">{p.ready ? 'ready' : 'making…'}</span>
           </div>
         {/each}
       {/if}
@@ -60,7 +60,7 @@
     <div class="card stack center"><h3>Explain the rules while the big screen shows them!</h3></div>
     <button class="btn green big block" onclick={() => send('skipIntro')}>Start the game ▶</button>
   {:else if s.phase === 'teamdraw'}
-    <div class="card stack center"><div class="bigemoji">🎨</div><h3>Teams are drawing their pictures…</h3></div>
+    <div class="card stack center"><div class="bigemoji">📸</div><h3>Meet the teams! The game starts in a moment…</h3></div>
 
   <!-- Brain Board -->
   {:else if s.phase === 'board'}

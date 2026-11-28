@@ -51,6 +51,8 @@
   import { lewis, setLewisOn, hush } from '../lib/presenter.svelte.js';
   import { lewisReact, lewisHurry } from '../lib/presenter-cues.js';
   import { fit } from '../lib/fit.js';
+  import { liveAvatars } from '../lib/character.js';
+  import { moods, trackMoods } from '../lib/moods.svelte.js';
 
   let { arg = '', watch = '' } = $props();
   // svelte-ignore state_referenced_locally
@@ -59,7 +61,8 @@
 
   let s = $state(null);
   let presence = $state({});
-  let avatars = $state({});
+  let rawAvatars = $state({});
+  const avatars = $derived(liveAvatars(rawAvatars, s, moods));
   let qr = $state('');
   let url = $state('');
   let now = $state(Date.now());
@@ -98,7 +101,7 @@
       },
       onReact: (r) => { fx.react(r.e, r.color); sfx.react(); }
     });
-    unsubAvatars = db.onValue(`rooms/${code}/avatars`, (a) => (avatars = a || {}));
+    unsubAvatars = db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {}));
     await host.start(!!resume);
     if (allowTiny && host.state.phase === 'lobby') { host.state.settings.length = 'tiny'; host.save(); }
   }
@@ -120,7 +123,7 @@
         s = st;
       }),
       db.onValue(`rooms/${code}/presence`, (pr) => (presence = { ...(pr || {}) })),
-      db.onValue(`rooms/${code}/avatars`, (a) => (avatars = a || {})),
+      db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {})),
       db.onChildAdded(`rooms/${code}/reacts`, (_k, r) => {
         if (r && r.t > opened - 2000 && r.t > Date.now() - 4000) { fx.react(r.e, r.color); sfx.react(); }
       })
@@ -199,6 +202,7 @@
       phaseEffects(a, b);
     }
     stepEffects(a, b);
+    trackMoods(a, b);
     lewisReact(a, b);
   }
 
@@ -674,7 +678,7 @@
   {:else if s.phase === 'lobby'}
     <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} />
   {:else if s.phase === 'teamdraw'}
-    <TeamDrawView {s} {avatars} {db} {now} />
+    <TeamDrawView {s} {avatars} {now} />
   {:else if s.phase === 'intro'}
     <IntroView {s} {now} />
   {:else if s.phase === 'end' && s.results}

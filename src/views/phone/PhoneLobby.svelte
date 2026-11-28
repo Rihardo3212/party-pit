@@ -18,13 +18,13 @@
       <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={64} crown={s.vip === id && s.mode === 'party'} /></div>
       <div class="mtxt">
         <h3>You're in, {me.name}!</h3>
-        <button class="btn ghost small" onclick={onRedraw}>✏️ Redraw</button>
+        <button class="btn ghost small" onclick={onRedraw}>✏️ Edit me</button>
       </div>
     </div>
   {:else}
     <div class="pop-in"><Avatar src={avatars[id]} color={me.color} name={me.name} size={120} crown={s.vip === id && s.mode === 'party'} /></div>
     <h2>You're in, {me.name}!</h2>
-    <button class="btn ghost small" onclick={onRedraw}>✏️ Redraw</button>
+    <button class="btn ghost small" onclick={onRedraw}>✏️ Edit me</button>
   {/if}
 
   {#if n > MAX_SOLO}

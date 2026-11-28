@@ -51,12 +51,12 @@
     <div class="slots" class:many>
       {#each players as p (p.id)}
         <div class="slot card pop-in">
-          <span class="bob" style="animation-delay:-{(p.name?.length || 1) * 0.31}s"><Avatar src={avatars[p.id]} color={p.color} name={p.name} size={many ? 70 : 100} crown={s.vip === p.id && s.mode === 'party'} dim={!here(p.id)} /></span>
+          {#key p.ready ? JSON.stringify(avatars[p.id]) : ''}<span class="rv" class:on={p.ready}><span class="bob" style="animation-delay:-{(p.name?.length || 1) * 0.31}s"><Avatar src={p.ready ? avatars[p.id] : null} mystery={!p.ready} color={p.color} name={p.name} size={many ? 70 : 100} crown={s.vip === p.id && s.mode === 'party'} dim={!here(p.id)} /></span></span>{/key}
           <div class="pname">{p.name}</div>
           {#if many}
             <div class="tbadge" style="--c:{p.team ? TEAMS[p.team].color : '#8a85a6'}">{p.team ? TEAMS[p.team].emoji : '?'}</div>
           {:else}
-            <div class="pstate">{p.ready ? 'Ready!' : 'drawing…'}</div>
+            <div class="pstate">{p.ready ? 'Ready!' : 'making…'}</div>
           {/if}
         </div>
       {/each}
@@ -102,6 +102,11 @@
 </section>
 
 <style>
+  /* a character pops in when its player presses "That's me!" */
+  .rv { display: inline-block; }
+  .rv.on { animation: rv 0.75s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+  @keyframes rv { from { transform: scale(0.3) rotate(-16deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .rv.on { animation: none; } }
   .packn { margin: 0.6rem 0 0; font-size: 1.3rem; font-weight: 800; }
   .lobby {
     flex: 1; display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 2.2rem;

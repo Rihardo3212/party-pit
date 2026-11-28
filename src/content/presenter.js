@@ -29,9 +29,9 @@ export const LINES = {
     "Another contestant! Lovely stuff."
   ],
   teamDraw: [
-    "Team time! Grab your phones and draw your team picture. Together. Nicely.",
-    "Right, teams! Draw your mascot. No pressure, it only represents you forever.",
-    "Artists, assemble! Draw your team picture. Quickly now!"
+    "Team time! Look at you lot. What a handsome bunch. Mostly.",
+    "Right, teams! Say cheese for the team photo. Lovely. Framed forever.",
+    "Here are your teams! Get to know your teammates. Briefly. We have trivia to do."
   ],
   welcome: [
     "Good evening, and welcome to Party Pit! Where friendships go to be tested. Lovingly.",
