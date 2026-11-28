@@ -32,7 +32,7 @@
       {:else if group?.length}
         <div class="group" style="--n:{group.length}">
           {#each group as c, i}
-            <div class="gm" style="z-index:{10 - Math.abs(i - (group.length - 1) / 2) * 2}"><Character c={c} mood={m} /></div>
+            <div class="gm" style="z-index:{10 - Math.abs(i - (group.length - 1) / 2) * 2}"><Character c={c} mood={m} nobg /></div>
           {/each}
         </div>
       {:else if group}

@@ -1,12 +1,13 @@
 <script>
   // A player's toy figure, drawn live so it can blink, react and pose.
   // full = whole body (podium, team shots); otherwise head and shoulders.
+  // nobg = leave out the backdrop (team group shots, where backdrops would cover each other).
   import { charSvg } from '../lib/character.js';
 
-  let { c, mood = 'idle', pose = null, full = false, still = false } = $props();
+  let { c, mood = 'idle', pose = null, full = false, still = false, nobg = false } = $props();
   const pid = $props.id();
   const uid = 'ch' + pid.replace(/[^a-z0-9]/gi, '');
-  const svg = $derived(charSvg(c, { mood, pose, full, uid, still }));
+  const svg = $derived(charSvg(c, { mood, pose, full, uid, still, nobg }));
 </script>
 
 <div class="char" class:full>{@html svg}</div>

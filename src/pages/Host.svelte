@@ -808,7 +808,8 @@
     content: ''; position: absolute; left: -12px; bottom: 6px; width: 22px; height: 18px;
     background: #fff; clip-path: polygon(100% 0, 0 100%, 100% 70%);
   }
-  .round .says { bottom: 58px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
+  /* With the score cards showing, the bubble floats above them (they are ~120px tall). */
+  .round .says { bottom: 128px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }
 </style>

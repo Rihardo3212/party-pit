@@ -474,7 +474,7 @@ function background(c, id) {
 const TALL = (c) => [3, 4, 7, 9].includes(c.ht) || [2, 5, 6, 7].includes(c.ex) || [3, 9].includes(c.hr);
 
 // mood: idle | happy | cheer | sad | shock. pose: a POSES name (or clap/sulk); only used with full.
-export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c', still = false } = {}) {
+export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c', still = false, nobg = false } = {}) {
   c = cleanChar(c) || randomChar();
   const K = {
     skin: SKINS[c.sk], hair: HAIR_COLORS[c.hc], eye: EYE_COLORS[c.ec], hat: COLORS[c.kc],
@@ -518,7 +518,7 @@ export function charSvg(c, { mood = 'idle', pose = null, full = false, uid = 'c'
   const delay = -((uid.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) % 50) / 10);
   const head = (inner) => `<g transform="${tilt}"><g class="bbc-head">${inner}</g></g>`;
   return `<svg class="bbc m-${mood} p-${P}${still ? ' still' : ''}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" style="--bd:${delay}s" aria-hidden="true">${defs}` +
-    (full ? `<ellipse cx="100" cy="312" rx="58" ry="9" fill="#000" opacity="0.22"/>` : background(c, id)) +
+    (full ? `<ellipse cx="100" cy="312" rx="58" ry="9" fill="#000" opacity="0.22"/>` : nobg ? '' : background(c, id)) +
     `<g class="bbc-all">${head(back)}${body(c, K, id, P)}${head(face)}</g></svg>`;
 }
 
