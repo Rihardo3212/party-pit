@@ -90,7 +90,8 @@
     padding: 0.3rem 2.5rem 1rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
-  .frame { position: relative; width: min(100%, 860px); aspect-ratio: 16 / 9; border-radius: 26px; overflow: hidden; background: #000; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
+  /* The photo takes the height the header, options and timer leave (16:9), so short screens keep normal-size text. */
+  .frame { position: relative; width: min(100%, 860px, max(460px, calc((var(--stageh, 800px) - 290px) * 16 / 9))); aspect-ratio: 16 / 9; border-radius: 26px; overflow: hidden; background: #000; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
   canvas { width: 100%; height: 100%; display: block; }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 4rem; }
   .cap {

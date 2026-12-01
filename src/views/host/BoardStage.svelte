@@ -178,7 +178,7 @@
   /* The question console is wider than the shared one, so big screens use their room. */
   .console { max-width: 1320px; }
   .qwrap { width: 100%; max-width: 1260px; }
-  .qtext { font-size: clamp(2rem, min(calc(3.6 * var(--vw)), calc(5.4 * var(--vh))), 3.8rem); line-height: 1.15; padding: 2rem 2.2rem; text-align: center; }
+  .qtext { font-size: clamp(2rem, min(calc(3.6 * var(--vw)), calc(5.4 * var(--vh))), 3.8rem); line-height: 1.15; padding: clamp(1rem, calc(2.6 * var(--vh)), 2rem) 2.2rem; text-align: center; }
   .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 1260px; }
   .opt.big { font-size: clamp(1.5rem, calc(3.1 * var(--vh)), 2.15rem); }
   .by { margin-left: auto; }
@@ -208,7 +208,7 @@
   @keyframes glow { from { box-shadow: 0 0 0 0 var(--c); } to { box-shadow: 0 0 34px 12px var(--c); } }
 
   .final-title {
-    font-size: clamp(3rem, calc(7 * var(--vw)), 6.2rem); color: var(--sun);
+    font-size: clamp(3rem, min(calc(7 * var(--vw)), calc(9 * var(--vh))), 6.2rem); color: var(--sun);
     text-shadow: 0 3px 0 #ff8a00, 0 6px 0 #d96800, 0 10px 30px -8px rgba(224, 33, 58, 0.6), 0 0 40px rgba(255, 196, 0, 0.5);
   }
   .final-cat { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }

@@ -5,7 +5,9 @@
 
 import { firebaseConfig } from '../firebase-config.js';
 
-export const isLocal = !firebaseConfig || !firebaseConfig.databaseURL;
+// In dev, adding ?local to the address (before the #) forces local test mode, e.g. to view saved states.
+const forceLocal = typeof location !== 'undefined' && import.meta.env?.DEV && new URLSearchParams(location.search).has('local');
+export const isLocal = !firebaseConfig || !firebaseConfig.databaseURL || forceLocal;
 
 let backendPromise = null;
 export function getDb() {

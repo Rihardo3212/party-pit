@@ -93,7 +93,8 @@
   .choosing h1 { font-size: 3rem; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
   .choosing .sticker { font-size: 1.6rem; }
   .stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr); gap: 2rem; width: 100%; align-items: start; }
-  .canvas-side { width: 100%; max-width: 640px; justify-self: center; }
+  /* Square drawing: as tall as the stage allows (less the title row), up to 640px. */
+  .canvas-side { width: 100%; max-width: min(640px, max(320px, calc(var(--stageh, 760px) - 110px))); justify-self: center; }
   .info { display: flex; flex-direction: column; gap: 1rem; }
   .artist { display: flex; align-items: center; gap: 0.8rem; color: var(--ink); padding: 0.8rem 1rem; }
   .aname { font-family: var(--font-display); font-size: 1.6rem; }

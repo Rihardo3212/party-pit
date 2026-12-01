@@ -264,9 +264,11 @@
   /* Toy Island */
   .island {
     position: relative; container-type: inline-size; aspect-ratio: var(--ar);
-    width: min(100%, 1500px, calc(min(calc(74 * var(--vh)), 800px) * 1.6)); flex: 0 1 auto;
+    /* Height: the stage height, less the sea drawn 10% above and below the island (so / 1.2). */
+    --ih: min(calc((var(--stageh, calc(70 * var(--vh))) - 1.2rem) / 1.2), 800px);
+    width: min(100%, 1500px, calc(var(--ih) * 1.6)); flex: 0 1 auto;
   }
-  .island.shaped { width: min(60%, calc(min(calc(74 * var(--vh)), 800px) * 1.15)); }
+  .island.shaped { width: min(60%, calc(var(--ih) * 1.15)); }
   .map { position: absolute; overflow: visible; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45)); }
   .wave { fill: none; stroke: #bdf3ff; stroke-width: 0.8; stroke-linecap: round; opacity: 0.6; animation: wave 3.5s ease-in-out infinite; }
   @keyframes wave { 50% { transform: translateX(3px); opacity: 0.2; } }

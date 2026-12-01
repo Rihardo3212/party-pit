@@ -130,7 +130,7 @@
   .landed.dim { background: none; box-shadow: none; opacity: 0.85; }
   .qhead { display: flex; gap: 0.7rem; align-items: center; font-size: 1.45rem; }
   .qwrap { width: 100%; max-width: 1260px; }
-  .qtext { font-size: clamp(2rem, min(calc(3.6 * var(--vw)), calc(5.4 * var(--vh))), 3.8rem); line-height: 1.15; padding: 1.9rem 2.2rem; text-align: center; }
+  .qtext { font-size: clamp(2rem, min(calc(3.6 * var(--vw)), calc(5.4 * var(--vh))), 3.8rem); line-height: 1.15; padding: clamp(1rem, calc(2.6 * var(--vh)), 2rem) 2.2rem; text-align: center; }
   .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 1260px; }
   .opt.big { font-size: clamp(1.5rem, calc(3.1 * var(--vh)), 2.15rem); }
   .pickers { margin-left: auto; display: flex; gap: 0.25rem; }

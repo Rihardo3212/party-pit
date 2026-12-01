@@ -644,6 +644,7 @@
   // screens, so the question keeps its height. Lobby, intro and end give him the full corner.
   const compact = $derived(round || !!s?.phase.startsWith('final'));
   let winH = $state(1080);
+  let stageH = $state(0);
   const lewisSize = $derived(compact ? (winH < 900 ? 112 : 140) : 172);
 </script>
 
@@ -674,7 +675,8 @@
     </div>
   </header>
 
-  <div class="fit-box" use:fit={{ min: 0.45 }}><div class="fit-in">
+  <!-- --stageh = the height left for the game between the header and the dock, for screens that size to it. -->
+  <div class="fit-box" use:fit={{ min: 0.45 }} bind:clientHeight={stageH} style:--stageh={stageH ? `${stageH}px` : null}><div class="fit-in">
   {#key hostScene(s)}<div class="scene" in:sceneIn>
   {#if lost}
     <div class="center"><div class="lost"><h2>No room {cleanCode(watch)} right now</h2><p class="muted">Check the code on the big screen. This page updates by itself once the room is open.</p><a class="btn" href="#/">Home</a></div></div>

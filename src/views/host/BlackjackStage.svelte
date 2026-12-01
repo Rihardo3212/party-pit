@@ -111,6 +111,7 @@
   .out.win, .out.blackjack { background: #16a34a; }
   .out.push { background: #ca8a04; }
   .out.lose, .out.bust { background: #b91c1c; }
-  @media (max-height: 760px) { .bot { font-size: 3.6rem; } .felt { padding: 1rem; gap: 0.8rem; } }
+  /* Laptop-height screens: a smaller dealer and tighter table, so 8 team players fit without shrinking. */
+  @media (max-height: 880px) { .bot { font-size: 3.6rem; } .felt { padding: 1rem 1.4rem 1.4rem; gap: 0.8rem; } .seats { gap: 0.7rem; } .seat { padding: 0.45rem 0.7rem; gap: 0.3rem; } }
   @media (prefers-reduced-motion: reduce) { .bot.think { animation: none; } }
 </style>
