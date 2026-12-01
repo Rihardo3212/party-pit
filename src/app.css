@@ -256,8 +256,10 @@ button.opt:active:not(:disabled) { transform: scale(0.97); }
 }
 .console > .tab {
   position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%);
-  display: flex; gap: 0.6rem; align-items: center; font-size: 1.35rem; white-space: nowrap;
+  display: flex; gap: 0.6rem; align-items: center; font-size: 1.45rem; white-space: nowrap;
 }
+/* The tab sticks out half its height above the console: leave room so the screen edge never cuts it. */
+.console:has(> .tab) { margin-top: 1.6rem; }
 .console .opt { box-shadow: none; }
 .console .options { width: 100%; }
 

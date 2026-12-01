@@ -106,17 +106,17 @@
     padding: 0.3rem 2.5rem 1rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
-  .qwrap { width: 100%; max-width: 1150px; }
-  .qtext { font-size: clamp(1.9rem, calc(3.2 * var(--vw)), 3rem); line-height: 1.2; padding: 1.9rem 2.2rem; text-align: center; }
+  .qwrap { width: 100%; max-width: 1260px; }
+  .qtext { font-size: clamp(1.9rem, min(calc(3.4 * var(--vw)), calc(5 * var(--vh))), 3.5rem); line-height: 1.2; padding: 1.9rem 2.2rem; text-align: center; }
   .blank {
     display: inline-block; min-width: 3.5em; color: var(--purple);
     border-bottom: 0.1em dashed var(--purple); padding: 0 0.2em; margin: 0 0.1em;
   }
   .blank.filled { border-bottom-style: solid; animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
   .sticker.big { font-size: 1.9rem; }
-  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; width: 100%; max-width: 1150px; }
-  .options.many .opt.big { font-size: 1.3rem; }
-  .opt.big { font-size: 1.55rem; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; width: 100%; max-width: 1260px; }
+  .options.many .opt.big { font-size: clamp(1.3rem, calc(2.5 * var(--vh)), 1.75rem); }
+  .opt.big { font-size: clamp(1.5rem, calc(3.1 * var(--vh)), 2.15rem); }
   .locks { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
   .lock { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; opacity: 0.5; transition: all 0.2s; }
   .lock.on { opacity: 1; transform: translateY(-4px); }

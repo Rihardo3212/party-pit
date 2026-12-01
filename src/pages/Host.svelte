@@ -640,7 +640,14 @@
   const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalReveal']);
   const round = $derived(!!s && !OWN_CARDS.has(s.phase)); // score bar showing
   const showLewis = $derived(lewis.on && !!s); // Lewis is on screen
+  // During play (rounds and the final) Lewis is smaller, and smaller still on short (laptop)
+  // screens, so the question keeps its height. Lobby, intro and end give him the full corner.
+  const compact = $derived(round || !!s?.phase.startsWith('final'));
+  let winH = $state(1080);
+  const lewisSize = $derived(compact ? (winH < 900 ? 112 : 140) : 172);
 </script>
+
+<svelte:window bind:innerHeight={winH} />
 
 <div class="screen" class:stage>
   <Backdrop {stage} />
@@ -729,10 +736,10 @@
 
   <!-- Bottom dock: Lewis has his own corner, the scores (or footer) sit in the middle,
        so neither ever covers the game above. -->
-  <div class="dock" class:host={showLewis} class:round>
+  <div class="dock" class:host={showLewis} class:round class:compact>
     {#if showLewis}
       <div class="presenter" class:quiet={!lewis.speaking}>
-        <Lewis level={lewis.level} talking={lewis.speaking} size={round ? 140 : 172} />
+        <Lewis level={lewis.level} talking={lewis.speaking} size={lewisSize} />
       </div>
     {/if}
     <div class="mid">
@@ -785,10 +792,10 @@
     padding: 0 14px;
   }
   .dock.host { --lw: 184px; }
-  .dock.host.round { --lw: 152px; }
+  .dock.host.compact { --lw: 152px; }
   .mid { grid-column: 2; min-width: 0; display: flex; justify-content: center; align-items: end; min-height: 2.6rem; }
   .dock.host .mid { min-height: 180px; }
-  .dock.host.round .mid { min-height: 0; }
+  .dock.host.compact .mid { min-height: 0; }
   .presenter {
     grid-column: 1; grid-row: 1; padding-bottom: 8px; pointer-events: none;
     transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s;
@@ -808,8 +815,8 @@
     content: ''; position: absolute; left: -12px; bottom: 6px; width: 22px; height: 18px;
     background: #fff; clip-path: polygon(100% 0, 0 100%, 100% 70%);
   }
-  /* With the score cards showing, the bubble floats above them (they are ~120px tall). */
-  .round .says { bottom: 128px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
+  /* With the score cards showing, the bubble floats above them (they are ~95px tall). */
+  .round .says { bottom: 108px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }
 </style>

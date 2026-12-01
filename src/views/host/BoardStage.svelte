@@ -175,10 +175,12 @@
   .turn { padding: 7px 1.6rem 7px 7px; border-radius: 23px; }
   .turn h2 { font-size: 1.8rem; }
   .qhead { display: flex; gap: 0.7rem; align-items: center; font-size: 1.5rem; }
-  .qwrap { width: 100%; max-width: 1150px; }
-  .qtext { font-size: clamp(2rem, calc(3.5 * var(--vw)), 3.3rem); line-height: 1.15; padding: 2rem 2.2rem; text-align: center; }
-  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 1150px; }
-  .opt.big { font-size: 1.6rem; }
+  /* The question console is wider than the shared one, so big screens use their room. */
+  .console { max-width: 1320px; }
+  .qwrap { width: 100%; max-width: 1260px; }
+  .qtext { font-size: clamp(2rem, min(calc(3.6 * var(--vw)), calc(5.4 * var(--vh))), 3.8rem); line-height: 1.15; padding: 2rem 2.2rem; text-align: center; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 1260px; }
+  .opt.big { font-size: clamp(1.5rem, calc(3.1 * var(--vh)), 2.15rem); }
   .by { margin-left: auto; }
   .answer-reveal {
     font-family: var(--font-display); font-size: 2.5rem; color: #fff;
