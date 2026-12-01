@@ -56,7 +56,8 @@
 </div>
 
 <style>
-  .merow { display: flex; align-items: center; gap: 0.9rem; text-align: left; }
+  /* padding-top: the VIP crown sits above the avatar; without room the screen's top edge cuts it off. */
+  .merow { display: flex; align-items: center; gap: 0.9rem; text-align: left; padding-top: 1rem; }
   .mtxt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
   .mtxt h3 { font-size: 1.3rem; }
   .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
