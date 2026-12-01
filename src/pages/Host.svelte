@@ -641,8 +641,9 @@
   const round = $derived(!!s && !OWN_CARDS.has(s.phase)); // score bar showing
   const showLewis = $derived(lewis.on && !!s); // Lewis is on screen
   // During play (rounds and the final) Lewis is smaller, and smaller still on short (laptop)
-  // screens, so the question keeps its height. Lobby, intro and end give him the full corner.
-  const compact = $derived(round || !!s?.phase.startsWith('final'));
+  // screens, so the question keeps its height (and the end screen its tall podium).
+  // Lobby and intro give him the full corner.
+  const compact = $derived(round || !!s?.phase.startsWith('final') || s?.phase === 'end');
   let winH = $state(1080);
   let stageH = $state(0);
   const lewisSize = $derived(compact ? (winH < 900 ? 112 : 140) : 172);
