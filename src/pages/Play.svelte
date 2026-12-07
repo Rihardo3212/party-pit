@@ -30,6 +30,7 @@
   import TimelinePhone from '../views/phone/TimelinePhone.svelte';
   import EndPhone from '../views/phone/EndPhone.svelte';
   import StepFlow from '../components/StepFlow.svelte';
+  import { myTurn } from '../lib/turn.js';
   import { MODES } from '../lib/modes.js';
   import { getDb } from '../lib/db.js';
   import { myId, cleanCode, MAX_PLAYERS } from '../lib/room.js';
@@ -60,6 +61,10 @@
   let now = $state(Date.now());
   let clock;
   const unsubs = [];
+  // Lost the connection (Wi-Fi dropped): after a short grace, say so instead of looking frozen.
+  let online = true;
+  let offTimer;
+  let showOffline = $state(false);
 
   onMount(async () => {
     if (!code) { s = null; return; }
@@ -67,7 +72,10 @@
     unsubs.push(db.onValue(`rooms/${code}/state`, (v) => (s = normalize(v))));
     unsubs.push(db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {})));
     unsubs.push(db.onConnection((ok) => {
-      if (!ok) return;
+      online = ok;
+      clearTimeout(offTimer);
+      if (!ok) { offTimer = setTimeout(() => (showOffline = !online), 2500); return; }
+      showOffline = false;
       db.set(`rooms/${code}/presence/${id}`, true);
       db.removeOnDisconnect(`rooms/${code}/presence/${id}`);
     }));
@@ -138,12 +146,47 @@
     if (s.phase !== prevPhase) {
       if (s.phase === 'answer' && s.current?.buzzer === id) navigator.vibrate?.([80, 40, 80]);
       if (s.phase === 'reveal' && s.current?.result === 'correct' && s.current?.winner === myUnit) { sfx.correct(); navigator.vibrate?.([40, 30, 40, 30, 120]); }
-      if (s.phase === 'board' && s.turn === myUnit) navigator.vibrate?.(100);
       if (['finalBet', 'wq', 'lie', 'pick', 'pguess', 'cguess', 'tguess', 'mchoose', 'lclue', 't5pick', 'hlq', 'sdbet', 'sdq', 'sdback', 'sdfq', 'scwrite', 'scdraw', 'scdesc', 'scvote', 'oclue', 'ovote', 'wwrite', 'wguess', 'rready', 'mdraw', 'hrate', 'xplay', 'uplay', 'jplay', 'kwrite', 'kguess', 'bjbet', 'bjplay'].includes(s.phase)) navigator.vibrate?.([60, 40, 60]);
-      if (s.phase === 'dchoose' && s.doodle?.drawer === id) navigator.vibrate?.([100, 50, 100]);
       if (s.phase === 'wreveal' && s.wedge?.winner === myUnit) sfx.correct();
     }
     prevPhase = s.phase;
+  });
+
+  // "You're up!" banner (plus a sound and a buzz) when this phone has to pick or draw.
+  const turn = $derived(myTurn(s, id, myUnit));
+  let upMsg = $state(null);
+  let upTimer;
+  let prevTurn = null;
+  $effect(() => {
+    const t = turn;
+    untrack(() => {
+      if (t && !prevTurn) {
+        upMsg = t;
+        sfx.open();
+        navigator.vibrate?.([100, 50, 100]);
+        clearTimeout(upTimer);
+        upTimer = setTimeout(() => (upMsg = null), 2600);
+      }
+      if (!t) upMsg = null;
+      prevTurn = t;
+    });
+  });
+
+  // A happy buzz when my points go up, a long one when they go down (any game).
+  // Scores are zeroed when a new game starts, so a drop to 0 or a new game number is skipped.
+  let prevPts = null;
+  let prevGame = null;
+  $effect(() => {
+    const pts = unit?.score ?? null;
+    const g = s?.game ?? null;
+    untrack(() => {
+      if (pts != null && prevPts != null && g === prevGame && pts !== 0) {
+        if (pts > prevPts) navigator.vibrate?.([30, 30, 60]);
+        else if (pts < prevPts) navigator.vibrate?.(250);
+      }
+      prevPts = pts;
+      prevGame = g;
+    });
   });
 
   function goCode(e) {
@@ -293,6 +336,13 @@
     </div>{/key}
   </div></main>
 
+  {#if upMsg}
+    <div class="upnudge" role="status"><b>🫵 You're up!</b><span>{upMsg}</span></div>
+  {/if}
+  {#if showOffline}
+    <div class="offline" role="status">📡 Reconnecting…<small>Check your Wi-Fi. The game keeps going.</small></div>
+  {/if}
+
   <!-- Result screens wait for the VIP: they tap Next when everyone is done talking. -->
   {#if isVip && me?.ready && s?.wait && s.wait.phase === s.phase}
     <div class="nextbar pop-in">
@@ -314,6 +364,21 @@
   .mscore { font-family: var(--font-display); background: var(--me); color: #fff; border-radius: 999px; padding: 0.05rem 0.75rem 0.12rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
   .fit-in { padding: 0.4rem 1.1rem max(1rem, env(safe-area-inset-bottom)); justify-content: center; }
   .nextbar { position: relative; z-index: 2; flex-shrink: 0; padding: 0.3rem 1.1rem max(0.8rem, env(safe-area-inset-bottom)); text-align: center; }
+
+  .upnudge, .offline {
+    position: absolute; left: 50%; top: 4.2rem; z-index: 20; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.05rem; pointer-events: none;
+    border-radius: 22px; padding: 0.55rem 1.4rem 0.65rem; text-align: center; width: max-content; max-width: 90%;
+    box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6);
+    animation: nudge-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+  }
+  .upnudge { background: var(--sun); color: #3a2400; }
+  .upnudge b { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; }
+  .upnudge span { font-weight: 900; font-size: 0.95rem; }
+  .offline { background: var(--red); color: #fff; font-family: var(--font-display); font-size: 1.3rem; }
+  .offline small { font-family: var(--font-body); font-weight: 800; font-size: 0.8rem; opacity: 0.9; }
+  @keyframes nudge-in { from { transform: translateX(-50%) translateY(-30px) scale(0.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .upnudge, .offline { animation: none; } }
 
   .code { letter-spacing: 0.4em; text-transform: uppercase; }
 </style>

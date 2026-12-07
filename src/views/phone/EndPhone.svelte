@@ -22,6 +22,7 @@
   <div class="bigemoji bounce">{won ? '🏆' : place === 2 ? '🥈' : place === 3 ? '🥉' : '🙃'}</div>
   <h2>{won ? (s.teamMode ? 'Your team wins!' : 'You win!') : `#${place}`}</h2>
   <p class="muted">{unit?.score ?? 0} points</p>
+  {#if s.night?.games >= 2}<p class="tonight">🏆 {s.night.wins?.[myId] || 0} of {s.night.games} won tonight</p>{/if}
   {#each mine as a (a.key)}
     <div class="badge card" style="--mc:{a.color}"><span class="icon-tile" style="--sz:36px">{a.icon}</span> {a.name}</div>
   {/each}
@@ -38,6 +39,7 @@
 {/if}
 
 <style>
+  .tonight { margin: 0; font-weight: 900; color: var(--sun); }
   .again { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; max-width: 320px; }
   .badge { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.45rem 1rem 0.45rem 0.55rem; font-family: var(--font-display); font-size: 1.2rem; color: var(--mc); }
 </style>

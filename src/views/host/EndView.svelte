@@ -12,6 +12,10 @@
   let { s, avatars } = $props();
   const U = (id) => (id && s.units[id] ? { id, ...s.units[id] } : null);
   const ctrlName = $derived(s.players[s.vip]?.name);
+  // Tonight's wins (from the 2nd game on), most first; players still in the room only.
+  const night = $derived(s.night?.games >= 2
+    ? s.order.map((id) => ({ id, name: s.players[id]?.name, n: s.night.wins?.[id] || 0 })).sort((a, b) => b.n - a.n)
+    : []);
   const hasAwards = $derived((s.results.awards || []).length > 0);
 
   const groups = $derived(placeGroups(s));
@@ -59,7 +63,7 @@
   const side = $derived(hasAwards && box.w >= 1000); // awards beside the podium, or under it
   const k = $derived.by(() => {
     // Fixed parts (mode sticker, title, hint, chips, awards below) + the winner's column at scale 1.
-    const extraH = (runners.length ? 70 : 0) + (hasAwards && !side ? 130 : 0);
+    const extraH = (runners.length ? 70 : 0) + (hasAwards && !side ? 130 : 0) + (night.length ? 36 : 0);
     const kH = (box.h - 165 - extraH) / (494 + (s.teamMode ? 18 : 0));
     const at1 = podium.reduce((a, g) => a + colWidth(g, 1), 0);
     const kW = (box.w - (side ? 350 : 0) - 70) / at1;
@@ -195,12 +199,23 @@
       </div>
     {/if}
   </div>
+  {#if night.length}
+    <p class="tonight hint" class:on={t >= AWARDS_AT(s)}>
+      <b>Tonight</b> <span class="muted">({s.night.games} games)</span>
+      {#each night as p, i (p.id)}<span class="nw" class:lead={i === 0 && p.n > 0}>{i === 0 && p.n > 0 ? '👑 ' : ''}{p.name} <b>×{p.n}</b></span>{/each}
+    </p>
+  {/if}
   <p class="muted hint" class:on={t >= AWARDS_AT(s)}>{ctrlName} can start a new round from their phone.</p>
 </section>
 
 <style>
   .main { flex: 1; position: relative; display: flex; flex-direction: column; gap: 0.3rem; align-items: center; justify-content: center; text-align: center; padding: 0.3rem 1.5rem; }
   .modename { font-size: 1.15rem; }
+  .tonight { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.6rem; font-size: 1.05rem; }
+  .nw { background: var(--surface); border-radius: 999px; padding: 0.1rem 0.7rem; font-weight: 800; }
+  .nw b { color: var(--sun); font-family: var(--font-display); font-weight: 400; }
+  .nw.lead { background: var(--sun); color: #3a2400; }
+  .nw.lead b { color: #3a2400; }
   .head { min-height: 4.6rem; display: grid; place-items: center; position: relative; z-index: 3; }
   .soon { font-size: clamp(1.8rem, calc(3.4 * var(--vw)), 2.8rem); color: var(--muted); margin: 0; }
   .drum-line { font-size: clamp(2.2rem, calc(4.5 * var(--vw)), 3.6rem); display: flex; align-items: center; gap: 0.6rem; margin: 0; animation: throb 0.3s ease-in-out infinite alternate; }

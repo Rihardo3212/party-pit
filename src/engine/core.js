@@ -70,6 +70,9 @@ export function normalize(s) {
   s.stats = s.stats || {}; // award stats this game: { key: { who: value } }
   s.streak = s.streak || {}; // right answers in a row per unit (trivia modes): { unitId: n }
   s.pack = s.pack || {}; // Inside Jokes questions written in the lobby: { id: { q, a, by } }
+  // This room's night so far: games played and games won per player (a team win counts for each member).
+  s.night = { games: 0, ...(s.night || {}) };
+  s.night.wins = s.night.wins || {};
   s.audience = s.audience || {}; // watchers (late joiners or "Just watch"): { id: { name, fan } }
   for (const a of Object.values(s.audience)) a.fan = a.fan ?? null;
   for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil', 'wait']) s[k] = s[k] ?? null;
@@ -591,6 +594,8 @@ export class GameHost {
     try { awards = pickAwards(s.stats); } catch (e) { console.warn('awards failed', e); }
     s.results = { ranked, winners, places, awards };
     winners.forEach((u) => addWin(s.units[u].name));
+    s.night.games += 1;
+    for (const u of winners) for (const m of s.units[u].members) s.night.wins[m] = (s.night.wins[m] || 0) + 1;
     s.phase = 'end';
     this.save();
   }
