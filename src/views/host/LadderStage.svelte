@@ -101,8 +101,8 @@
     display: flex; align-items: center; gap: 0.9rem; background: rgba(255, 255, 255, 0.07); border-radius: 22px;
     padding: 0.55rem 1rem 0.55rem 0.55rem; min-height: 3.6rem; transition: transform 0.3s, background 0.3s, opacity 0.3s;
   }
-  .rung.open { background: #fff; color: var(--paper-ink); box-shadow: 0 5px 0 var(--paper-edge); }
-  .rung.now { transform: scale(1.03); box-shadow: 0 0 0 4px var(--sun), 0 5px 0 4px var(--sun-dark); }
+  .rung.open { background: #fff; color: var(--paper-ink); box-shadow: none; }
+  .rung.now { transform: scale(1.03); box-shadow: 0 0 0 4px var(--sun); }
   .rung.dim { opacity: 0.45; }
   .rp {
     flex: none; min-width: 4.6rem; text-align: center; font-family: var(--font-display); font-size: 1.5rem; color: #fff;

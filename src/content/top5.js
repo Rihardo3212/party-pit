@@ -47,7 +47,13 @@ export const TOP5 = [
   { id: 'chesspieces', icon: '♟️', q: 'The 5 kinds of chess piece that are not pawns', top: ['King', 'Queen', 'Rook', 'Bishop', 'Knight'], w: ['Jester', 'Prince', 'Soldier', 'Archer', 'Dragon'], order: false },
   { id: 'nobel', icon: '🏅', q: 'The 5 original Nobel Prizes from 1901', top: ['Physics', 'Chemistry', 'Medicine', 'Literature', 'Peace'], w: ['Economics', 'Mathematics', 'Music', 'Art', 'Engineering'], order: false },
   { id: 'tastes', icon: '👅', q: 'The 5 basic tastes', top: ['Sweet', 'Sour', 'Salty', 'Bitter', 'Umami'], w: ['Spicy', 'Fatty', 'Minty', 'Smoky', 'Metallic'], order: false },
-  { id: 'continents', icon: '🌍', q: 'The 5 biggest continents by area', top: ['Asia', 'Africa', 'North America', 'South America', 'Antarctica'], w: ['Europe', 'Australia', 'Greenland', 'Arabia', 'Siberia'] }
+  { id: 'continents', icon: '🌍', q: 'The 5 biggest continents by area', top: ['Asia', 'Africa', 'North America', 'South America', 'Antarctica'], w: ['Europe', 'Australia', 'Greenland', 'Arabia', 'Siberia'] },
+  { id: 'uspeople', icon: '🦅', q: 'The 5 US states with the most people', top: ['California', 'Texas', 'Florida', 'New York', 'Pennsylvania'], w: ['Illinois', 'Ohio', 'Georgia', 'North Carolina', 'Michigan'] },
+  { id: 'ausstates', icon: '🦘', q: 'The 5 biggest Australian states and territories by area', top: ['Western Australia', 'Queensland', 'Northern Territory', 'South Australia', 'New South Wales'], w: ['Victoria', 'Tasmania', 'Australian Capital Territory', 'Sydney', 'New Zealand'] },
+  { id: 'bond', icon: '🍸', q: 'The first 5 actors to play James Bond in the official films', top: ['Sean Connery', 'George Lazenby', 'Roger Moore', 'Timothy Dalton', 'Pierce Brosnan'], w: ['Daniel Craig', 'Idris Elba', 'Hugh Jackman', 'Christian Bale', 'Tom Hardy'] },
+  { id: 'bones', icon: '🦴', q: 'The 5 longest bones in the human body', order: false, top: ['Femur', 'Tibia', 'Fibula', 'Humerus', 'Ulna'], w: ['Radius', 'Collarbone', 'Kneecap', 'Hip bone', 'Breastbone'] },
+  { id: 'bigfive', icon: '🦁', q: "Africa's 'Big Five' safari animals", order: false, top: ['Lion', 'Leopard', 'Elephant', 'Rhino', 'Buffalo'], w: ['Giraffe', 'Hippo', 'Cheetah', 'Zebra', 'Gorilla'] },
+  { id: 'vowels', icon: '🔤', q: 'The 5 vowels of the English alphabet', order: false, top: ['A', 'E', 'I', 'O', 'U'], w: ['Y', 'W', 'H', 'R', 'S'] },
 ];
 
 export const top5ById = (id) => TOP5.find((x) => x.id === id) || null;

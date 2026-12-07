@@ -18,7 +18,7 @@
   .card-x {
     width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.12); background: #fffdf7; color: #1f2937;
     display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
-    box-shadow: 0 5px 0 var(--edge); font-family: var(--font-display); line-height: 1;
+    box-shadow: none; font-family: var(--font-display); line-height: 1;
     animation: deal 0.35s cubic-bezier(0.2, 1.4, 0.5, 1) both;
   }
   .card-x.red { color: #dc2626; }

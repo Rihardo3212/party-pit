@@ -120,7 +120,7 @@
     padding: 8px;
     border-radius: 30px;
     background: var(--c);
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640), 0 14px 26px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 14px 26px rgba(0, 0, 0, 0.3);
   }
   canvas {
     display: block;
@@ -131,8 +131,8 @@
   .ro canvas { width: 100%; }
   .fill .frame { width: 100%; }
   .colors { display: flex; gap: 0.45rem; flex-wrap: wrap; justify-content: center; padding: 0.55rem 0.8rem; border-radius: 999px; }
-  .swatch { width: min(32px, calc(7.4 * var(--vw))); height: min(32px, calc(7.4 * var(--vw))); border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.7); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); transition: transform 0.1s; }
-  .swatch.on { transform: scale(1.22) translateY(-2px); box-shadow: 0 0 0 3px var(--ring), 0 4px 0 rgba(0, 0, 0, 0.3); }
+  .swatch { width: min(32px, calc(7.4 * var(--vw))); height: min(32px, calc(7.4 * var(--vw))); border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.7); box-shadow: none; transition: transform 0.1s; }
+  .swatch.on { transform: scale(1.22) translateY(-2px); box-shadow: 0 0 0 3px var(--ring); }
   .tools { display: flex; gap: 0.5rem; align-items: center; }
   .icon-btn.on { box-shadow: 0 0 0 3px var(--ring), 0 6px 16px -6px rgba(0, 0, 0, 0.5); }
   .dot { background: var(--ink); border-radius: 50%; display: block; }

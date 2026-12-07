@@ -169,7 +169,7 @@
   .sub {
     margin-top: 0.7rem; font-family: var(--font-display); font-size: 2.1rem; color: var(--paper-ink);
     background: #fff; padding: 0.1em 0.9em; border-radius: 16px;
-    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: none;
   }
   @keyframes stamp {
     0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(3); opacity: 0; }

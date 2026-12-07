@@ -26,7 +26,10 @@
     <div class="badge card" style="--mc:{a.color}"><span class="icon-tile" style="--sz:36px">{a.icon}</span> {a.name}</div>
   {/each}
   {#if isVip}
-    <button class="btn green big" onclick={() => send('again')}>Play again</button>
+    <div class="again">
+      <button class="btn green big block" onclick={() => send('rematch')}>🔁 Rematch</button>
+      <button class="btn ghost block" onclick={() => send('again')}>Pick another game</button>
+    </div>
   {:else}
     <p class="muted">Waiting for {s.players[s.vip]?.name}…</p>
   {/if}
@@ -35,5 +38,6 @@
 {/if}
 
 <style>
+  .again { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; max-width: 320px; }
   .badge { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.45rem 1rem 0.45rem 0.55rem; font-family: var(--font-display); font-size: 1.2rem; color: var(--mc); }
 </style>

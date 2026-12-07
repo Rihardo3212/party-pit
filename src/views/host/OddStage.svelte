@@ -110,7 +110,7 @@
   .clue.spy .bubble { background: #8b5cf6; color: #fff; }
   .bubble {
     font-family: var(--font-display); font-size: clamp(1.4rem, calc(2.2 * var(--vw)), 2.1rem); background: var(--surface-hi); border-radius: 18px;
-    padding: 0.35rem 1rem; max-width: 260px; text-align: center; word-break: break-word; box-shadow: 0 5px 0 var(--edge);
+    padding: 0.35rem 1rem; max-width: 260px; text-align: center; word-break: break-word; box-shadow: none;
   }
   .cn2 { font-weight: 900; }
   .mark, .votes { display: flex; gap: 0.15rem; min-height: 24px; }

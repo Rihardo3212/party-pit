@@ -93,7 +93,7 @@
   .unit { font-weight: 900; font-size: 1.1rem; max-width: 40%; }
   .answer {
     font-family: var(--font-display); font-size: 2.4rem; color: #fff; background: var(--green); border-radius: 20px;
-    padding: 0.1rem 1.1rem 0.25rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640);
+    padding: 0.1rem 1.1rem 0.25rem; box-shadow: none;
   }
   .yours { font-weight: 900; font-size: 1.2rem; margin: 0; }
   .dbl {

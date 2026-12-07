@@ -28,7 +28,7 @@
   {/if}
 
   {#if n > MAX_SOLO}
-    <div class="card stack wide">
+    <div class="stack wide">
       <h3>Pick your team</h3>
       <div class="teams">
         {#each TEAM_KEYS as k}

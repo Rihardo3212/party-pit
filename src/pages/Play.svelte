@@ -5,6 +5,7 @@
   import CharacterMaker from '../components/CharacterMaker.svelte';
   import Avatar from '../components/Avatar.svelte';
   import PhoneLobby from '../views/phone/PhoneLobby.svelte';
+  import PhoneTips from '../views/phone/PhoneTips.svelte';
   import BoardPhone from '../views/phone/BoardPhone.svelte';
   import WedgePhone from '../views/phone/WedgePhone.svelte';
   import FakePhone from '../views/phone/FakePhone.svelte';
@@ -52,6 +53,9 @@
   let name = $state(localStorage.getItem('bb-name') || '');
   let joining = $state(false);
   let redraw = $state(false);
+  // First time on this phone: a short "how your phone works" screen in the lobby (once).
+  let tipsSeen = $state(!!localStorage.getItem('bb-tips'));
+  const doneTips = () => { localStorage.setItem('bb-tips', '1'); tipsSeen = true; };
   let codeInput = $state('');
   let now = $state(Date.now());
   let clock;
@@ -203,6 +207,9 @@
 
     {:else if !me.ready}
       <p class="center-text">Getting ready…</p>
+
+    {:else if s.phase === 'lobby' && !tipsSeen}
+      <PhoneTips onDone={doneTips} />
 
     {:else if s.phase === 'lobby'}
       <PhoneLobby {s} {id} {me} {avatars} {send} {isVip} onRedraw={() => (redraw = true)} />

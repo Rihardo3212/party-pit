@@ -97,13 +97,13 @@
     position: relative;
     display: flex; align-items: center; gap: 0.75rem; color: #fff;
     background: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 5px 0 rgba(8, 2, 36, 0.35);
+    box-shadow: none;
     /* Rounded rectangle whose corners follow the avatar's (30% of 60px + the padding), so the
        square avatar sits inside the card instead of poking out of a round pill. */
     border-radius: 26px; padding: 8px 1.4rem 10px 8px;
     transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1), box-shadow 0.25s, opacity 0.25s;
   }
-  .sc.busy { transform: translateY(-8px) scale(1.05); background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 4px var(--c), 0 0 26px var(--c), 0 5px 0 rgba(8, 2, 36, 0.35); }
+  .sc.busy { transform: translateY(-8px) scale(1.05); background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 4px var(--c), 0 0 26px var(--c); }
   .sc.out { opacity: 0.4; }
   .bob { display: inline-block; animation: bob 2.6s ease-in-out infinite; }
   @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
@@ -112,7 +112,7 @@
   .spts.neg { color: #ff8a94; }
   .fire {
     position: absolute; top: -14px; right: 6px; background: #f97316; color: #fff; font-family: var(--font-display);
-    font-size: 1rem; border-radius: 999px; padding: 0 0.5rem 0.05rem; box-shadow: 0 4px 0 color-mix(in srgb, #f97316 60%, #1a0640);
+    font-size: 1rem; border-radius: 999px; padding: 0 0.5rem 0.05rem; box-shadow: none;
   }
   .crown { position: absolute; top: -21px; left: 9px; font-size: 1.7rem; transform: rotate(-14deg); animation: crown 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
   @keyframes crown { from { transform: translateY(-20px) rotate(-40deg) scale(0.3); opacity: 0; } }

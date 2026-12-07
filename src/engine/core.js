@@ -451,6 +451,10 @@ export class GameHost {
         if (!isVip || s.phase !== 'end') return;
         this.backToLobby();
         break;
+      case 'rematch':
+        if (!isVip || s.phase !== 'end') return;
+        this.rematch();
+        return;
       case 'react': {
         if (!REACTIONS.includes(input.e)) return;
         const t = Date.now();
@@ -589,6 +593,28 @@ export class GameHost {
     winners.forEach((u) => addWin(s.units[u].name));
     s.phase = 'end';
     this.save();
+  }
+
+  // Same game, same length, same teams: straight to the intro (no lobby, no "Meet the teams").
+  // If players left or joined since, start normally instead so the units get rebuilt.
+  rematch() {
+    const s = this.state;
+    const members = s.unitOrder.flatMap((u) => s.units[u]?.members || []);
+    const same = s.unitOrder.length > 0 && members.length === s.order.length && members.every((m) => s.players[m]);
+    this.engine.stop?.(this);
+    this.engine.reset(s);
+    s.results = null;
+    s.turn = null;
+    s.wait = null;
+    s.teamReady = {};
+    if (!same) {
+      s.order.forEach((pid) => (s.players[pid].unit = null));
+      this.startGame();
+      return;
+    }
+    this.markUsed().catch(() => {});
+    s.unitOrder.forEach((u) => { s.units[u].score = 0; s.units[u].wedges = {}; });
+    this.startIntro();
   }
 
   backToLobby() {

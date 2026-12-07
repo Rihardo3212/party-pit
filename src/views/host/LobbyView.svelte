@@ -105,12 +105,12 @@
   }
   .join { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 1.4rem 1.4rem 1.2rem; }
   .join h2 { font-size: 1.6rem; }
-  .qrwrap { background: #fff; padding: 12px; border-radius: 22px; box-shadow: 0 6px 0 var(--paper-edge); }
+  .qrwrap { background: #fff; padding: 12px; border-radius: 22px; box-shadow: none; }
   .qr { width: 100%; max-width: 220px; display: block; }
   .bigcode {
     font-family: var(--font-display); font-size: 4.2rem; letter-spacing: 0.14em; line-height: 1; color: #fff;
     background: var(--red); border-radius: 22px; padding: 0.08em 0.3em 0.14em 0.44em;
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #1a0640);
+    box-shadow: none;
   }
   .site { margin: 0; font-size: 1rem; color: var(--muted); overflow-wrap: anywhere; }
   .remote { font-size: 0.8rem; opacity: 0.8; }
@@ -122,7 +122,7 @@
   .tag { margin: 0.35rem 0 0; color: var(--muted); font-size: 1.35rem; }
   .lenchip {
     display: inline-block; vertical-align: middle; margin-left: 0.4rem; color: #fff; font-family: var(--font-display); font-size: 1.1rem;
-    padding: 0.25em 0.9em 0.3em; border-radius: 999px; background: var(--surface-hi); box-shadow: 0 4px 0 var(--edge);
+    padding: 0.25em 0.9em 0.3em; border-radius: 999px; background: var(--surface-hi); box-shadow: none;
   }
   .packn { margin: -1rem 0 0; font-size: 1.3rem; font-weight: 800; }
 

@@ -102,7 +102,7 @@
   .word {
     font-family: var(--font-display); font-size: 3.2rem; text-align: center; color: #fff;
     background: var(--green); border-radius: 26px; padding: 0.2rem 1rem 0.3rem;
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640); text-transform: uppercase;
+    box-shadow: none; text-transform: uppercase;
   }
   .tw { display: flex; align-items: center; gap: 1rem; }
   .secs-big { font-family: var(--font-display); font-size: 1.8rem; min-width: 2.5rem; }

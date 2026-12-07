@@ -89,7 +89,7 @@
   .board { display: flex; gap: 1.5rem; width: 100%; align-items: stretch; justify-content: center; }
   .ranks { display: flex; flex-direction: column; gap: 0.45rem; min-width: 300px; }
   .rank { display: flex; align-items: center; gap: 0.7rem; background: rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 0.4rem 0.9rem 0.4rem 0.4rem; flex: 1; }
-  .rank.on { background: var(--green); color: #fff; box-shadow: 0 6px 0 var(--green-dark); }
+  .rank.on { background: var(--green); color: #fff; box-shadow: none; }
   .rank.on .rn { background: #fff; color: var(--green-dark); }
   .rn { font-family: var(--font-display); font-size: 1.5rem; background: rgba(0, 0, 0, 0.25); color: #fff; border-radius: 12px; min-width: 3rem; text-align: center; padding: 0.1rem 0.4rem; }
   .rt { font-family: var(--font-display); font-size: 1.45rem; }
@@ -100,11 +100,11 @@
     position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 3.6rem;
     background: #fff; color: var(--paper-ink); border-radius: 18px; padding: 0.45rem 0.9rem; font-weight: 900;
     font-size: clamp(1.05rem, calc(1.5 * var(--vw)), 1.45rem); line-height: 1.15; transition: background 0.3s, color 0.3s, opacity 0.4s, transform 0.3s;
-    box-shadow: 0 5px 0 var(--paper-edge);
+    box-shadow: none;
   }
   .tile.right { background: var(--green); color: #fff; transform: scale(1.03); }
   .tile.fake { opacity: 0.35; text-decoration: line-through; }
-  .badge { position: absolute; top: -10px; left: -8px; background: #fff; color: var(--green-dark); box-shadow: 0 3px 0 var(--green-dark); font-family: var(--font-display); border-radius: 99px; padding: 0 0.5rem; font-size: 1rem; }
+  .badge { position: absolute; top: -10px; left: -8px; background: #fff; color: var(--green-dark); box-shadow: none; font-family: var(--font-display); border-radius: 99px; padding: 0 0.5rem; font-size: 1rem; }
   .cnt { position: absolute; bottom: -10px; right: -6px; background: var(--paper-ink); color: #fff; border-radius: 99px; padding: 0 0.45rem; font-size: 0.85rem; text-decoration: none; }
   .locks { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; }
   .lock { display: flex; flex-direction: column; align-items: center; opacity: 0.5; transition: all 0.2s; }

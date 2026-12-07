@@ -165,7 +165,7 @@
   .qhead { display: flex; gap: 0.7rem; align-items: center; font-size: 1.4rem; }
   .landed {
     font-family: var(--font-display); font-size: 2.6rem; color: #fff; background: var(--c); border-radius: 999px; padding: 0.1em 0.9em 0.18em;
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: none; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   }
   .landed.big { font-size: 3.4rem; }
   .landed.dim { background: none; box-shadow: none; opacity: 0.85; }
@@ -175,7 +175,7 @@
   .cats { display: flex; gap: 1rem; }
   .catc {
     display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 220px; padding: 1rem; border-radius: 24px;
-    background: var(--mc); color: #fff; font-family: var(--font-display); font-size: 1.6rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
+    background: var(--mc); color: #fff; font-family: var(--font-display); font-size: 1.6rem; box-shadow: none;
   }
   .ci { font-size: 3rem; }
   .bets { display: flex; gap: 1rem; }

@@ -219,9 +219,23 @@ async function play(game, scenario) {
   await advance(20000); // the end screen's reveal
   await snap();
   if (host.state.phase !== 'end') return { result: `FAILED: stuck in "${host.state.phase}" after ${mins} min`, saves, writes: db.writes - writes0 };
-  send(vip, 'again');
-  await advance(300);
-  const back = host.state.phase === 'lobby' ? '' : ` (but "again" left it in ${host.state.phase})`;
+  // Solo runs test "Pick another game" (back to the lobby), team runs test "Rematch" (same teams, straight to the intro).
+  let back = '';
+  if (scenario === 'teams') {
+    const units = JSON.stringify(host.state.unitOrder);
+    send(vip, 'rematch');
+    await advance(300);
+    if (host.state.phase !== 'intro') back = ` (but "rematch" left it in ${host.state.phase})`;
+    else if (JSON.stringify(host.state.unitOrder) !== units) back = ' (but "rematch" changed the teams)';
+    else {
+      for (let i = 0; i < 80; i++) { try { host.tick(); } catch (e) { problem('tick after rematch', e); break; } await advance(250); }
+      if (host.state.phase === 'intro' || host.state.phase === 'end') back = ` (but after "rematch" it is still in ${host.state.phase})`;
+    }
+  } else {
+    send(vip, 'again');
+    await advance(300);
+    if (host.state.phase !== 'lobby') back = ` (but "again" left it in ${host.state.phase})`;
+  }
   host.stop();
   return { result: `ok, ${mins} min${back}`, saves, writes: db.writes - writes0, checks };
 }

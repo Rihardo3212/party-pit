@@ -63,7 +63,7 @@
 <style>
   .clue {
     margin: 0; background: #fff; color: var(--paper-ink); border-radius: 20px; padding: 0.8rem 1rem; font-weight: 800; font-size: 1.15rem;
-    text-align: center; box-shadow: 0 5px 0 var(--paper-edge);
+    text-align: center; box-shadow: none;
   }
   .tip { margin: 0; font-size: 0.85rem; }
   .opt { width: 100%; font-size: 1.1rem; }

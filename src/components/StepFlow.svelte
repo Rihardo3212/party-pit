@@ -20,19 +20,17 @@
   .step {
     position: relative; flex: 1; max-width: 250px;
     display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center;
-    background: var(--surface); border-radius: 26px; padding: 1.6rem 1rem 1.3rem;
-    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55);
+    background: var(--line-bg); border: 3px solid color-mix(in srgb, var(--mc) 75%, transparent); border-radius: 26px; padding: 1.6rem 1rem 1.3rem;
   }
   .num {
     position: absolute; top: -12px; left: -8px; width: 38px; height: 38px; border-radius: 50%;
     display: grid; place-items: center; font-family: var(--font-display); font-size: 1.2rem;
-    background: #fff; color: var(--paper-ink); box-shadow: 0 5px 0 var(--paper-edge);
+    background: #fff; color: var(--paper-ink);
   }
   .step .icon-tile { --sz: 96px; }
   .label { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; color: var(--ink); }
   .tag {
     font-family: var(--font-display); color: #fff; background: var(--green); border-radius: 999px; padding: 0.1em 0.8em;
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640);
   }
   .arrow { align-self: center; font-size: 2rem; color: var(--muted); }
 
@@ -52,7 +50,7 @@
 
   /* mini: one tight row of icons for the TV lobby card */
   .mini { gap: 0.5rem; }
-  .mini .step { padding: 1rem 0.6rem 0.8rem; border-radius: 20px; gap: 0.45rem; background: rgba(255, 255, 255, 0.06); box-shadow: none; }
+  .mini .step { padding: 1rem 0.6rem 0.8rem; border-radius: 20px; gap: 0.45rem; }
   .mini .num { width: 28px; height: 28px; font-size: 0.95rem; top: -8px; left: -6px; }
   .mini .step .icon-tile { --sz: 58px; }
   .mini .label { font-size: 1.05rem; }
