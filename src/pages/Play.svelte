@@ -287,13 +287,9 @@
   </div></main>
 
   <!-- Result screens wait for the VIP: they tap Next when everyone is done talking. -->
-  {#if me?.ready && s?.wait && s.wait.phase === s.phase}
+  {#if isVip && me?.ready && s?.wait && s.wait.phase === s.phase}
     <div class="nextbar pop-in">
-      {#if isVip}
-        <button class="btn green big block" disabled={now - s.wait.from < 1500} onclick={() => { sfx.pick(); send('next'); }}>Next ▶</button>
-      {:else}
-        <p class="muted">💬 Talk it over! <b>{s.players[s.vip]?.name || 'The VIP'}</b> taps Next.</p>
-      {/if}
+      <button class="btn green big block" disabled={now - s.wait.from < 1500} onclick={() => { sfx.pick(); send('next'); }}>Next ▶</button>
     </div>
   {/if}
 </div>
@@ -311,6 +307,6 @@
   .mscore { font-family: var(--font-display); background: var(--me); color: #fff; border-radius: 999px; padding: 0.05rem 0.75rem 0.12rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
   .fit-in { padding: 0.4rem 1.1rem max(1rem, env(safe-area-inset-bottom)); justify-content: center; }
   .nextbar { position: relative; z-index: 2; flex-shrink: 0; padding: 0.3rem 1.1rem max(0.8rem, env(safe-area-inset-bottom)); text-align: center; }
-  .nextbar p { margin: 0; }
+
   .code { letter-spacing: 0.4em; text-transform: uppercase; }
 </style>
