@@ -1,6 +1,8 @@
 <script>
   // The big screen: runs the game engine and shows the room.
   // With `watch` set (#/watch/CODE) it only mirrors another big screen's room, for friends playing remotely.
+  import { wipe } from '../lib/wipe.svelte.js';
+  import { tv } from '../lib/tv.svelte.js';
   import { onMount, onDestroy } from 'svelte';
   import QRCode from 'qrcode';
   import Logo from '../components/Logo.svelte';
@@ -625,17 +627,20 @@
     unlockAudio();
   }
 
-  // TV scale: the layout is made for a 1920×1080 screen. Bigger screens (a 4K TV with no
-  // display scaling) zoom everything up so it fills the TV instead of looking tiny.
+  // TV scale: the layout is made for a 1280×720 screen. Bigger screens (a 1080p TV is 1.5×,
+  // a 4K TV 3×) zoom everything up evenly, so it fills the TV and looks the same everywhere.
+  // Smaller screens stay at 1 and lib/fit.js shrinks what doesn't fit.
   $effect(() => {
     const root = document.documentElement;
     const set = () => {
-      const z = Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080));
-      root.style.setProperty('--tvz', String(Math.round(z * 100) / 100));
+      const z = Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720));
+      const zr = Math.round(z * 100) / 100;
+      tv.z = zr;
+      root.style.setProperty('--tvz', String(zr));
     };
     set();
     addEventListener('resize', set);
-    return () => { removeEventListener('resize', set); root.style.removeProperty('--tvz'); };
+    return () => { removeEventListener('resize', set); root.style.removeProperty('--tvz'); tv.z = 1; };
   });
 
   const here = (pid) => isLocal || !!presence[pid];
@@ -651,7 +656,7 @@
   const compact = $derived(round || !!s?.phase.startsWith('final') || s?.phase === 'end');
   let winH = $state(1080);
   let stageH = $state(0);
-  const lewisSize = $derived(compact ? (winH < 900 ? 112 : 140) : 172);
+  const lewisSize = $derived(compact ? (winH / tv.z < 900 ? 112 : 140) : 172);
 </script>
 
 <svelte:window bind:innerHeight={winH} />
@@ -682,7 +687,7 @@
   </header>
 
   <!-- --stageh = the height left for the game between the header and the dock, for screens that size to it. -->
-  <div class="fit-box" use:fit={{ min: 0.45 }} bind:clientHeight={stageH} style:--stageh={stageH ? `${stageH}px` : null}><div class="fit-in">
+  <div class="fit-box" class:wiping={wipe.hide} use:fit={{ min: 0.45 }} bind:clientHeight={stageH} style:--stageh={stageH ? `${stageH}px` : null}><div class="fit-in">
   {#key hostScene(s)}<div class="scene" in:sceneIn>
   {#if lost}
     <div class="center"><div class="lost"><h2>No room {cleanCode(watch)} right now</h2><p class="muted">Check the code on the big screen. This page updates by itself once the room is open.</p><a class="btn" href="#/">Home</a></div></div>
@@ -772,12 +777,7 @@
   .screen { zoom: var(--tvz); height: calc(100 * var(--vh)); height: calc(100 * var(--dvh)); display: flex; flex-direction: column; position: relative; overflow: hidden; }
 
   /* Game-show stage for questions and rounds */
-  .screen.stage {
-    background:
-      radial-gradient(ellipse at 50% 120%, rgba(255, 59, 79, 0.35) 0%, transparent 45%),
-      radial-gradient(ellipse at 50% 110%, #5b2bd6 0%, #2a1468 38%, #120a33 72%, #08051a 100%);
-    color: #fff;
-  }
+  .screen.stage { color: #fff; }
   .scene { flex: 1 0 auto; display: flex; flex-direction: column; }
 
   header { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.5rem 0.6rem; position: relative; z-index: 2; flex-wrap: wrap; }
@@ -788,12 +788,15 @@
   .right { margin-left: auto; display: flex; gap: 0.55rem; align-items: center; }
   .center { flex: 1; display: grid; place-items: center; }
   .lost { text-align: center; display: grid; gap: 0.8rem; justify-items: center; }
+  .fit-box.wiping { visibility: hidden; }
   .fit-box { overflow: hidden; } /* nobody scrolls a TV: content is zoomed to fit instead */
   .stage .pill { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
   .stage header .mode, .stage header :global(.crowd) { display: none; }
   .stage header .icon-btn { opacity: 0.3; transition: opacity 0.3s; }
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible { opacity: 1; }
-  .stage header .code { font-size: 1rem; }
+  .stage header .code { font-size: 1rem; background: none; color: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; padding: 0; }
+  .stage header .code b { color: rgba(255, 255, 255, 0.8); }
+  .stage header .home { opacity: 0.6; }
   .stage .footer { color: rgba(255, 255, 255, 0.6); }
 
   /* Bottom dock: [Lewis] [scores / subtitle / footer] [same width spacer], so the middle stays centred. */

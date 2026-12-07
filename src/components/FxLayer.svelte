@@ -112,7 +112,7 @@
       if (e.type === 'calm') for (const p of parts) if (p.life > 30 && p.fade === undefined) p.fade = 1;
       if (e.type === 'stamp') {
         const id = ++uid;
-        stamps = [{ id, ...e, rot: (Math.random() * 14 - 7).toFixed(1) }]; // newest stamp replaces the old one
+        stamps = [{ id, ...e, rot: 0 }]; // newest stamp replaces the old one
         setTimeout(() => (stamps = stamps.filter((s) => s.id !== id)), 1500);
       }
       if (e.type === 'react') {
@@ -168,7 +168,7 @@
   }
   .sub {
     margin-top: 0.7rem; font-family: var(--font-display); font-size: 2.1rem; color: var(--paper-ink);
-    background: #fff; padding: 0.1em 0.9em; border-radius: 16px; transform: rotate(2deg);
+    background: #fff; padding: 0.1em 0.9em; border-radius: 16px;
     box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
   }
   @keyframes stamp {

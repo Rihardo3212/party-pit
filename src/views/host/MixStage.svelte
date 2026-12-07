@@ -54,7 +54,7 @@
             <div class="pt">{mode.tagline}</div>
           </div>
         </div>
-        <div class="steps"><StepFlow steps={mode.steps} color={mode.color} size="small" animate /></div>
+        <div class="steps"><StepFlow steps={mode.steps} color={mode.color} animate /></div>
         <div class="tw"><Timer until={x.until} total={T.pick} {now} /><span class="secs-big">{secs(x.until)}</span></div>
 
       {:else if s.phase === 'mscore'}

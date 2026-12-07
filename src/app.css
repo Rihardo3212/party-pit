@@ -188,10 +188,8 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   font-family: var(--font-display);
   border-radius: 14px;
   padding: 0.25em 0.8em;
-  transform: rotate(-2.5deg);
   box-shadow: 0 5px 0 var(--paper-edge), 0 12px 22px -10px rgba(8, 2, 36, 0.7);
 }
-.sticker.tilt-r { transform: rotate(2deg); }
 
 .pill {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -264,8 +262,6 @@ button.opt:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px
   display: flex; flex-direction: column; align-items: center; gap: 1rem;
   padding: 2.3rem 1.6rem 1.3rem;
   border-radius: 40px;
-  background: rgba(16, 5, 58, 0.3);
-  border: 2px solid rgba(255, 255, 255, 0.06);
 }
 .console > .tab {
   position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%);
@@ -345,5 +341,4 @@ input.field:focus { border-color: var(--ring); }
   font-size: calc(var(--sz) * 0.55);
   background: var(--mc, var(--red));
   box-shadow: 0 calc(var(--sz) * 0.08) 0 color-mix(in srgb, var(--mc, var(--red)) 60%, #1a0640);
-  transform: rotate(-5deg);
 }

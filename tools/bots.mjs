@@ -3,6 +3,8 @@
 //   npm run bots                 all modes: solo (3 players) and teams (6)
 //   npm run bots -- board peek   only these modes
 //   npm run bots -- --seed 7     another random run (same seed = same run)
+//   npm run bots -- --snap DIR   also save the room at the first moment of every phase (solo runs)
+//                                as DIR/<game>-<phase>.json, for looking at every screen in the browser
 //
 // Bots press random buttons (any input a mode understands, with random values), so this finds
 // crashes and games that never end, not wrong scores. It uses a fake clock (a 15-minute game
@@ -12,6 +14,8 @@
 const args = process.argv.slice(2);
 const seedAt = args.indexOf('--seed');
 const SEED = seedAt >= 0 ? Number(args.splice(seedAt, 2)[1]) || 1 : 1;
+const snapAt = args.indexOf('--snap');
+const SNAP = snapAt >= 0 ? args.splice(snapAt, 2)[1] : null;
 let seed = SEED;
 const only = args;
 
@@ -169,6 +173,19 @@ async function play(game, scenario) {
   });
   if (mode.needsPack) for (const id of ids) send(id, 'packAdd', { q: `Question from ${id}?`, a: `Answer ${id}` });
   const vip = ids[0];
+  const seen = new Set();
+  const snap = async () => {
+    if (!SNAP || scenario !== 'solo') return;
+    const st = host.state;
+    const key = st.settings?.sub ? `${st.settings.sub}.${st.phase}` : st.phase;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const { mkdirSync, writeFileSync } = await import('node:fs');
+    mkdirSync(SNAP, { recursive: true });
+    const room = JSON.parse(JSON.stringify(db.getAt(`rooms/${code}`)));
+    room.state = JSON.parse(JSON.stringify(st));
+    writeFileSync(`${SNAP}/${game}-${key}.json`, JSON.stringify({ game, phase: key, clock, ids, room }));
+  };
   const length = mode.lengths.tiny ? 'tiny' : 'quick';
   send(vip, 'settings', { game, length, pace: pick(['quick', 'normal', 'relaxed']) });
   send(vip, 'start');
@@ -176,6 +193,7 @@ async function play(game, scenario) {
   if (host.state.phase === 'lobby') return { result: 'FAILED: did not start' };
   for (const id of ids) send(id, 'teamDone');
   await advance(50);
+  await snap();
   send(vip, 'skipIntro');
 
   const limit = clock + 60 * 60 * 1000; // an hour of game time at most
@@ -188,6 +206,7 @@ async function play(game, scenario) {
     for (const id of ids) if (Math.random() < 0.3) send(id, pick(GAME_INPUTS), payload(host.state));
     try { host.tick(); } catch (e) { problem(`tick in ${host.state.phase}`, e); await advance(1000); }
     await advance(250);
+    await snap();
     if (!host.writing) {
       checks++;
       const stored = db.getAt(`rooms/${code}/state`);
@@ -197,6 +216,8 @@ async function play(game, scenario) {
     if (problems.length > 50) break;
   }
   const mins = Math.round((clock - (limit - 3600000)) / 60000);
+  await advance(20000); // the end screen's reveal
+  await snap();
   if (host.state.phase !== 'end') return { result: `FAILED: stuck in "${host.state.phase}" after ${mins} min`, saves, writes: db.writes - writes0 };
   send(vip, 'again');
   await advance(300);

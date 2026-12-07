@@ -6,17 +6,25 @@
   import { MODES } from '../lib/modes.js';
   import { reduced } from '../lib/motion.js';
   import { sfx } from '../lib/sound.js';
+  import { wipe } from '../lib/wipe.svelte.js';
 
   let { s } = $props();
 
   let show = $state(null); // { kind, id, color, icon, title, sub, big }
   let seq = 0;
   let timer = null;
+  let coverTimer = null;
 
   function play(x) {
     if (reduced()) return;
     clearTimeout(timer);
     show = { ...x, id: ++seq };
+    if (x.kind === 'wipe') {
+      // Keep the new screen hidden until the first band covers it (34% of the wipe).
+      clearTimeout(coverTimer);
+      wipe.hide = true;
+      coverTimer = setTimeout(() => (wipe.hide = false), x.big ? 520 : 370);
+    }
     timer = setTimeout(() => (show = null), x.kind === 'curtain' ? 2900 : x.big ? 1500 : 1050);
     try { sfx.whoosh(); } catch { /* sound is optional */ }
   }
@@ -33,7 +41,8 @@
   }
 
   let prev = null;
-  $effect(() => {
+  // .pre: runs before the new state is drawn, so the next screen is hidden in the same frame.
+  $effect.pre(() => {
     const st = s;
     if (!st) return;
     const now = { phase: st.phase, sub: st.settings.sub || null, game: st.settings.game, round: roundOf(st), mixRound: st.mix?.round || 0 };

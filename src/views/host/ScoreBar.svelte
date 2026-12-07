@@ -1,5 +1,6 @@
 <script>
   // Score cards along the bottom: they count up, race into score order, and +points fly up from them.
+  import { tv } from '../../lib/tv.svelte.js';
   import { untrack } from 'svelte';
   import { flip } from 'svelte/animate';
   import { backOut } from 'svelte/easing';
@@ -50,7 +51,7 @@
   let natW = $state(0);
   let natH = $state(0);
   let winH = $state(1080);
-  const kh = $derived(Math.max(0.9, Math.min(1, winH / 1080)));
+  const kh = $derived(Math.max(0.9, Math.min(1, winH / tv.z / 1080)));
   const kw = $derived(avail && natW ? avail / natW : 1);
   const k = $derived(Math.max(0.6, Math.min(kh, kw)));
 </script>

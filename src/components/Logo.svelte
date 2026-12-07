@@ -16,7 +16,6 @@
     font-family: var(--font-display);
     font-size: min(calc(3.4rem * var(--s)), calc(9.6 * var(--vw)));
     line-height: 1;
-    transform: rotate(-4deg);
     user-select: none;
   }
   .w {

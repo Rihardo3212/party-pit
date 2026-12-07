@@ -98,7 +98,7 @@
   .ecard {
     width: 220px; min-height: 200px; background: #fff; color: var(--paper-ink); border-radius: 24px; padding: 1rem 0.9rem;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
-    box-shadow: var(--paper-lift); transform: rotate(var(--tilt, 0deg));
+    box-shadow: var(--paper-lift);
   }
   .em { font-size: 3.4rem; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.15)); }
   .et { font-weight: 900; font-size: 1.2rem; line-height: 1.2; }
