@@ -35,7 +35,7 @@ function startRound(g) {
   h.results = {};
   h.hot = null;
   h.gained = {};
-  h.until = g.now() + (h.round === 1 ? T.intro : 0) + T.rate;
+  h.until = g.now() + (h.round === 1 ? T.intro : 0) + g.pace(T.rate);
   s.phase = 'hrate';
   g.save();
 }
@@ -133,6 +133,6 @@ export default {
     const h = s.hot;
     if (!h) return;
     if (s.phase === 'hrate' && now >= h.until) reveal(g);
-    else if (s.phase === 'hreveal' && now >= h.until) next(g);
+    else if (s.phase === 'hreveal' && g.resultDone(h.until)) next(g);
   }
 };

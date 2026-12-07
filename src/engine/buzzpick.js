@@ -17,6 +17,7 @@ import { shuffle } from './util.js';
 export const PTS = { max: 1000, min: 200 };
 export const pointsAt = (elapsed, play) => Math.round(PTS.max - (PTS.max - PTS.min) * Math.min(1, Math.max(0, elapsed / play)));
 const SETTLE = 250; // compare buzz times this long after the first buzz
+const STREAK = { step: 100, from: 2, cap: 300 }; // the same unit wins 2+ rounds in a row
 
 // Up to 3 wrong options from a pool of names, never the answer, no repeats.
 export function optionsWith(answer, pool) {
@@ -46,6 +47,8 @@ export function makeBuzzPick(cfg) {
     r.result = null;
     r.winner = null;
     r.pts = 0;
+    r.bonus = 0;
+    r.by = null;
     r.gained = {};
     r.elapsed = 0;
     Object.assign(r, cfg.extra?.(it, r.round, r.rounds) || {});
@@ -80,7 +83,7 @@ export function makeBuzzPick(cfg) {
     r.buzzer = first.id;
     r.buzzUnit = first.uid;
     r.elapsed = Math.min(T.play, Math.max(0, first.ts - r.startAt));
-    r.until = g.now() + T.answer;
+    r.until = g.now() + g.pace(T.answer);
     s.phase = PH.answer;
     save(g);
   }
@@ -95,6 +98,7 @@ export function makeBuzzPick(cfg) {
       r.chosen = i;
       r.pts = pointsAt(r.elapsed, T.play);
       r.winner = r.buzzUnit;
+      r.by = from;
       r.gained = {};
       g.award(from, r.pts, r.gained);
       g.stat(from, 'right');
@@ -130,6 +134,11 @@ export function makeBuzzPick(cfg) {
     r.answer = it.answer;
     r.correctIndex = r.options.indexOf(it.answer);
     r.result = result;
+    // Streaks: the unit that won keeps its streak going, everyone else's ends.
+    for (const u of s.unitOrder) {
+      const bonus = g.streak(u, result === 'right' && u === r.winner, STREAK);
+      if (bonus && r.by) { r.bonus = bonus; g.award(r.by, bonus, r.gained); }
+    }
     r.until = g.now() + T.reveal;
     s.phase = PH.reveal;
     save(g);
@@ -155,6 +164,8 @@ export function makeBuzzPick(cfg) {
         for (const k of ['answer', 'correctIndex', 'buzzer', 'buzzUnit', 'chosen', 'result', 'winner']) r[k] = r[k] ?? null;
         r.elapsed = r.elapsed || 0;
         r.pts = r.pts || 0;
+        r.bonus = r.bonus || 0;
+        r.by = r.by ?? null;
         cfg.normalize?.(r);
       }
     },
@@ -176,7 +187,7 @@ export function makeBuzzPick(cfg) {
       if (!r) return;
       if (s.phase === PH.play && now >= r.until && !g.mem.buzzTimer) { r.elapsed = T.play; reveal(g, 'nobody'); }
       else if (s.phase === PH.answer && now >= r.until) wrong(g);
-      else if (s.phase === PH.reveal && now >= r.until) next(g);
+      else if (s.phase === PH.reveal && g.resultDone(r.until)) next(g);
     }
   };
 }

@@ -57,7 +57,7 @@ function startRound(g) {
   l.best = {};
   l.gained = {};
   l.startAt = g.now() + T.intro;
-  l.until = l.startAt + T.perCard * l.size;
+  l.until = l.startAt + g.pace(T.perCard * l.size);
   s.phase = 'tguess';
   g.save();
 }
@@ -81,7 +81,7 @@ function startReveal(g) {
   const answer = l.cards.map((c) => c.id).sort((a, b) => eventById(a).y - eventById(b).y);
   l.answer = answer;
   l.years = Object.fromEntries(l.cards.map((c) => [c.id, eventById(c.id).y]));
-  const total = T.perCard * l.size;
+  const total = l.until - l.startAt;
   const byPlayer = {};
   for (const [pid, order] of Object.entries(l.orders)) {
     // A card counts as right when it sits in the same spot as in the real order.
@@ -132,6 +132,6 @@ export default {
     const l = s.line;
     if (!l) return;
     if (s.phase === 'tguess' && now >= l.until) startReveal(g);
-    else if (s.phase === 'treveal' && now >= l.nextAt) next(g);
+    else if (s.phase === 'treveal' && g.resultDone(l.nextAt)) next(g);
   }
 };

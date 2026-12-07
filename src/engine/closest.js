@@ -1,5 +1,6 @@
 // Closest Call: a number question, everyone guesses on their phone, closest guess wins the most.
 // In teams, every player guesses and the team scores with its best guess. The last question counts double.
+// Double or nothing: a player can bet on their guess. 500+ points are doubled, less scores 0.
 import { NUMERIC } from '../content/numeric.js';
 import { CLOSEST } from '../content/closest.js';
 import { lengthOf } from '../lib/modes.js';
@@ -7,6 +8,7 @@ import { shuffle } from './util.js';
 
 export const T = { guess: 30000, intro: 2500, reveal: 9000 };
 export const MAX_POINTS = 1000;
+export const DBL_MIN = 500;
 
 // Every question: Wedge Rush's number questions plus Closest Call's own. unit '' = a year.
 export const QUESTIONS = [
@@ -73,10 +75,11 @@ function startRound(g) {
   c.double = c.round === c.rounds && c.rounds > 1;
   c.answer = null; // filled in at the reveal
   c.guesses = {};
+  c.dbl = {};
   c.results = {};
   c.best = {};
   c.gained = {};
-  c.until = g.now() + T.intro + T.guess;
+  c.until = g.now() + T.intro + g.pace(T.guess);
   s.phase = 'cguess';
   g.save();
 }
@@ -88,6 +91,7 @@ function guess(g, from, input) {
   const n = Number(input.n);
   if (!Number.isFinite(n) || Math.abs(n) > 1e12) return;
   c.guesses[from] = Math.round(n * 1000) / 1000;
+  if (input.dbl) c.dbl[from] = true;
   if (!waitingOn(g).length) startReveal(g);
   else g.save();
 }
@@ -101,8 +105,14 @@ function startReveal(g) {
   const byPlayer = {};
   for (const [pid, n] of Object.entries(c.guesses)) {
     const r = score(n, q);
-    c.results[pid] = { pts: r.pts * mult, spot: r.spot };
-    byPlayer[pid] = r.pts * mult;
+    let pts = r.pts * mult;
+    const dbl = !!c.dbl[pid];
+    if (dbl) {
+      pts = r.pts >= DBL_MIN ? pts * 2 : 0;
+      if (pts) g.stat(pid, 'allin');
+    }
+    c.results[pid] = { pts, spot: r.spot, dbl, bust: dbl && !pts };
+    byPlayer[pid] = pts;
   }
   g.statTop(byPlayer, 'close');
   const best = g.awardBest(byPlayer, c.gained);
@@ -123,7 +133,7 @@ export default {
     s.close = s.close ?? null;
     if (s.close) {
       const c = s.close;
-      for (const k of ['guesses', 'results', 'best', 'gained']) c[k] = c[k] || {};
+      for (const k of ['guesses', 'dbl', 'results', 'best', 'gained']) c[k] = c[k] || {};
       c.list = c.list || [];
       c.answer = c.answer ?? null;
       c.unit = c.unit || '';
@@ -146,6 +156,6 @@ export default {
     const c = s.close;
     if (!c) return;
     if (s.phase === 'cguess' && now >= c.until) startReveal(g);
-    else if (s.phase === 'creveal' && now >= c.nextAt) next(g);
+    else if (s.phase === 'creveal' && g.resultDone(c.nextAt)) next(g);
   }
 };

@@ -79,7 +79,7 @@ function nextQuestion(g) {
   k.correct = options.indexOf(real);
   k.picks = {};
   k.gained = {};
-  k.until = g.now() + T.guess;
+  k.until = g.now() + g.pace(T.guess);
   s.phase = 'kguess';
   g.save();
 }
@@ -141,7 +141,7 @@ export default {
     const s = g.state;
     const len = lengthOf(s.settings);
     s.know = {
-      prompts: choose(len.rounds), max: len.qs || 8, idx: -1, until: g.now() + T.intro + T.write,
+      prompts: choose(len.rounds), max: len.qs || 8, idx: -1, until: g.now() + T.intro + g.pace(T.write),
       answers: {}, picks: {}, gained: {}, queue: [], options: [], subject: null, slot: 0, correct: 0
     };
     s.phase = 'kwrite';
@@ -154,9 +154,10 @@ export default {
   tick(g, now) {
     const s = g.state;
     const k = s.know;
-    if (!k || !k.until || now < k.until) return;
+    if (!k || !k.until) return;
+    if (s.phase === 'kreveal') { if (g.resultDone(k.until)) next(g); return; }
+    if (now < k.until) return;
     if (s.phase === 'kwrite') startGuessing(g);
     else if (s.phase === 'kguess') reveal(g);
-    else if (s.phase === 'kreveal') next(g);
   }
 };

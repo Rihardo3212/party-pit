@@ -114,9 +114,10 @@ const { GameHost, normalize } = await import('../src/engine/core.js');
 const { MODES } = await import('../src/lib/modes.js');
 const { TEAM_KEYS } = await import('../src/lib/room.js');
 
-const GAME_INPUTS = ['answer', 'bet', 'bjact', 'bjbet', 'buzz', 'bvote', 'bword', 'cguess', 'dChoose', 'finalAnswer', 'finalBet',
+const GAME_INPUTS = ['answer', 'bet', 'bjact', 'bjbet', 'buzz', 'cguess', 'dChoose', 'finalAnswer', 'finalBet',
   'finalDone', 'fpick', 'guess', 'hcrowd', 'hvote', 'kpick', 'kwrite', 'lie', 'mc', 'mdone', 'num', 'oclue', 'oguess', 'ovote',
-  'pick', 'pin', 'rres', 'scstep', 'scvote', 'titem', 'torder', 'troll', 'vprog', 'vres', 'vswing', 'wAnswer', 'wguess', 'wwrite',
+  'pick', 'pin', 'rres', 'scstep', 'scvote', 'torder', 'wAnswer', 'wguess', 'wwrite',
+  'mchoose', 'lpick', 't5lock', 'hlpick', 'sdcat', 'sdbet', 'sdans', 'sdback', 'next',
   'react', 'cheer'];
 const WORDS = ['paris', 'banana', 'yes', 'no', '42', 'the moon', 'cat', 'red', ''];
 
@@ -126,14 +127,17 @@ const int = (n) => Math.floor(Math.random() * n);
 function payload(s) {
   const pids = Object.keys(s.players);
   return {
-    i: int(6), n: int(12), k: int(4), v: int(100), p: int(101), r: int(4), c: int(4), w: int(4),
+    i: int(6), n: int(12), k: int(4), v: int(100), p: int(101), r: int(4), w: int(4),
+    c: s.phase === 'sdchoose' ? pick([...(s.sd?.options || []), 'nope']) : int(4),
     text: pick(WORDS), a: pick(WORDS), q: pick(WORDS), guess: pick(WORDS), label: pick(WORDS), x: pick(['', '🍳']),
     ok: Math.random() < 0.5, foul: Math.random() < 0.1, miss: Math.random() < 0.3, alt: Math.random() < 0.5,
     pid: pick(pids), uid: pick(s.unitOrder.length ? s.unitOrder : pids), id: pick(Object.keys(s.pack).concat('x')),
     move: pick(['hit', 'stand', 'double', 'up', 'down', 'left', 'right']), e: '😂',
     rate: int(11), bet: pick([0, 100, 200, 300, 5000]), amount: int(3000), score: int(1000) - 1,
     lat: Math.random() * 160 - 80, lng: Math.random() * 340 - 170, at: clock - int(5000),
-    order: [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5)
+    order: [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5),
+    m: pick([...(s.mix?.options || []), 'closest', 'nope']), 
+    picks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, int(7)), done: Math.random() < 0.7, dbl: Math.random() < 0.3
   };
 }
 
@@ -166,7 +170,7 @@ async function play(game, scenario) {
   if (mode.needsPack) for (const id of ids) send(id, 'packAdd', { q: `Question from ${id}?`, a: `Answer ${id}` });
   const vip = ids[0];
   const length = mode.lengths.tiny ? 'tiny' : 'quick';
-  send(vip, 'settings', { game, length });
+  send(vip, 'settings', { game, length, pace: pick(['quick', 'normal', 'relaxed']) });
   send(vip, 'start');
   await advance(50);
   if (host.state.phase === 'lobby') return { result: 'FAILED: did not start' };

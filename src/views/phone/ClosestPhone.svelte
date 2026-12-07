@@ -1,6 +1,6 @@
 <script>
   import ReactBar from '../../components/ReactBar.svelte';
-  import { formatNum, questionById } from '../../engine/closest.js';
+  import { DBL_MIN, formatNum, questionById } from '../../engine/closest.js';
   import { sfx } from '../../lib/sound.js';
 
   let { s, id, myUnit, send, now, react } = $props();
@@ -12,11 +12,12 @@
   const locked = $derived(mine !== undefined);
   const fmt = (n) => formatNum(n, q);
   let num = $state('');
+  let dbl = $state(false);
   let sent = false;
 
   // New question = empty box.
   let lastRound = null;
-  $effect(() => { if (c && c.round !== lastRound) { lastRound = c.round; num = ''; sent = false; } });
+  $effect(() => { if (c && c.round !== lastRound) { lastRound = c.round; num = ''; dbl = false; sent = false; } });
 
   const value = $derived.by(() => {
     const t = String(num).trim().replace(/[\s']/g, '');
@@ -33,7 +34,7 @@
     sent = true;
     sfx.pop();
     navigator.vibrate?.([40, 30, 80]);
-    send('cguess', { n: value });
+    send('cguess', { n: value, dbl });
   }
   // Out of time with a number typed? Send it for them.
   $effect(() => { if (s.phase === 'cguess' && value !== null && !locked && c.until - now < 1200) lock(); });
@@ -46,8 +47,9 @@
   {#if s.phase === 'cguess'}
     {#if locked}
       <div class="stack center pop-in">
-        <div class="bigemoji">🔒</div>
+        <div class="bigemoji">{c.dbl?.[id] ? '🎲' : '🔒'}</div>
         <h2>Locked in: {fmt(mine)}{c.unit ? ` ${c.unit}` : ''}</h2>
+        {#if c.dbl?.[id]}<p class="muted">Double or nothing! Fingers crossed…</p>{/if}
         <p class="muted">Waiting for the others… {secs(c.until)}</p>
         <ReactBar onReact={react} />
       </div>
@@ -59,6 +61,10 @@
           <input class="field big" inputmode={c.year ? 'numeric' : 'decimal'} placeholder={c.year ? 'Year' : 'Your guess'} autocomplete="off" bind:value={num} />
           {#if c.unit}<span class="unit">{c.unit}</span>{/if}
         </div>
+        <button type="button" class="dbl" class:on={dbl} onclick={() => { dbl = !dbl; sfx.tick(); }}>
+          <span class="dx">🎲</span>
+          <span><b>Double or nothing {dbl ? 'ON' : 'off'}</b><small>{DBL_MIN}+ points = ×2, less = 0</small></span>
+        </button>
         <button class="btn blue big block" disabled={value === null}>🔒 Lock guess</button>
       </form>
     {/if}
@@ -69,6 +75,7 @@
       <div class="answer">{fmt(c.answer)}{c.unit ? ` ${c.unit}` : ''}</div>
       {#if mine !== undefined && res}
         <p class="yours">You said {fmt(mine)}{res.spot ? ' 🎯 Spot on!' : ''}</p>
+        {#if res.dbl}<p class="dres" class:bust={res.bust}>{res.bust ? '💥 Bust! Double or nothing gave 0' : '🎲 Doubled!'}</p>{/if}
         {#if counted}<p class="pts">+{res.pts}</p>{:else}<p class="muted">{res.pts >= (c.gained[myUnit] || 0) ? "Tied with a teammate, theirs counted." : "A teammate was closer."}</p>{/if}
       {:else}
         <p class="muted">No guess this time.</p>
@@ -89,5 +96,16 @@
     padding: 0.1rem 1.1rem 0.25rem; box-shadow: 0 10px 26px -6px color-mix(in srgb, var(--green) 70%, transparent);
   }
   .yours { font-weight: 900; font-size: 1.2rem; margin: 0; }
+  .dbl {
+    display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; border: none; border-radius: 18px; padding: 0.55rem 0.9rem;
+    background: var(--surface-hi); color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
+  }
+  .dbl:active { transform: scale(0.97); }
+  .dbl.on { background: #8b5cf6; color: #fff; box-shadow: 0 10px 22px -10px #8b5cf6; }
+  .dbl b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; }
+  .dbl small { display: block; font-weight: 800; opacity: 0.85; }
+  .dx { font-size: 1.9rem; }
+  .dres { margin: 0; font-weight: 900; color: #a78bfa; }
+  .dres.bust { color: var(--red); }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
 </style>

@@ -15,7 +15,12 @@
   import DoodleStage from '../views/host/DoodleStage.svelte';
   import PinStage from '../views/host/PinStage.svelte';
   import ClosestStage from '../views/host/ClosestStage.svelte';
-  import TourStage from '../views/host/TourStage.svelte';
+  import MixStage from '../views/host/MixStage.svelte';
+  import LadderStage from '../views/host/LadderStage.svelte';
+  import Top5Stage from '../views/host/Top5Stage.svelte';
+  import HiloStage from '../views/host/HiloStage.svelte';
+  import ShowdownStage from '../views/host/ShowdownStage.svelte';
+  import { T as TOP5_T } from '../engine/top5.js';
   import ScribbleStage from '../views/host/ScribbleStage.svelte';
   import OddStage from '../views/host/OddStage.svelte';
   import WhoStage from '../views/host/WhoStage.svelte';
@@ -25,10 +30,8 @@
   import HotStage from '../views/host/HotStage.svelte';
   import PeekStage from '../views/host/PeekStage.svelte';
   import HumStage from '../views/host/HumStage.svelte';
-  import BombStage from '../views/host/BombStage.svelte';
   import KnowStage from '../views/host/KnowStage.svelte';
   import JokesStage from '../views/host/JokesStage.svelte';
-  import MoveStage from '../views/host/MoveStage.svelte';
   import BlackjackStage from '../views/host/BlackjackStage.svelte';
   import Backdrop from '../components/Backdrop.svelte';
   import TransitionLayer from '../components/TransitionLayer.svelte';
@@ -39,7 +42,7 @@
   import { newRoomCode, joinUrl, cleanCode } from '../lib/room.js';
   import { GameHost, normalize } from '../engine/core.js';
   import { MODES } from '../lib/modes.js';
-  import { TOUR_PHASES } from '../engine/tour.js';
+  import { MIX_PHASES } from '../engine/mix.js';
   import { WEDGES } from '../content/wedges.js';
   import { topWins } from '../lib/wins.js';
   import { AWARDS_AT, AWARD_GAP, placeGroups, placeAt, drumAt, revealAt } from '../lib/awards.js';
@@ -162,23 +165,23 @@
     pguess: 'think', preveal: 'think',
     cguess: 'think', creveal: 'think',
     tguess: 'think', treveal: 'think',
-    troll: 'board', tmove: 'board', tpick: 'board', tscore: 'board',
+    mchoose: 'board', mpick: 'board', mscore: 'board',
     scwrite: 'chill', scdraw: 'chill', scdesc: 'chill', scshow: 'chill', scvote: 'chill',
     oclue: 'sneaky', ovote: 'sneaky', oguess: 'sneaky', oresult: 'sneaky',
     wwrite: 'sneaky', wguess: 'sneaky', wshow: 'sneaky',
     rready: 'board', rgo: 'think', rresult: 'board',
     mlook: 'think', mdraw: 'chill', mreveal: 'chill',
-    hrate: 'sneaky', hreveal: 'sneaky', bplay: 'think', bboom: 'think', kwrite: 'chill', kguess: 'sneaky', kreveal: 'sneaky',
+    hrate: 'sneaky', hreveal: 'sneaky', kwrite: 'chill', kguess: 'sneaky', kreveal: 'sneaky',
     xplay: 'think', xanswer: 'think', xreveal: 'think',
     jplay: 'sneaky', janswer: 'sneaky', jreveal: 'sneaky',
-    vready: 'board', vgo: 'think', vresult: 'board',
-    bjbet: 'sneaky', bjplay: 'sneaky', bjdealer: 'sneaky', bjresult: 'sneaky'
+    bjbet: 'sneaky', bjplay: 'sneaky', bjdealer: 'sneaky', bjresult: 'sneaky',
+    lclue: 'think', lreveal: 'think', t5pick: 'think', t5reveal: 'board', hlq: 'think', hlreveal: 'think',
+    sdspin: 'board', sdchoose: 'board', sdbet: 'board', sdq: 'think', sdreveal: 'think',
+    sdback: 'final', sdfq: 'final', sdfreveal: 'final', sdfwin: 'final'
   };
   // Phases where the background music stops (Hum Hunt plays its own tune).
   const SILENT = new Set(['uplay', 'uanswer', 'ureveal']);
-  // Move games that listen (mic) or play their own beat: no music while playing.
-  const quietGo = (x) => x?.phase === 'vgo' && ['balloon', 'beat', 'noon'].includes(x.move?.game);
-  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'troll', 'tmove', 'tpick', 'tscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'tpick', 'tscore', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'bplay', 'bboom', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'vready', 'vgo', 'vresult', 'bjbet', 'bjplay', 'bjdealer', 'bjresult']);
+  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'mchoose', 'mpick', 'mscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'bjbet', 'bjplay', 'bjdealer', 'bjresult', 'lclue', 'lreveal', 't5pick', 't5reveal', 'hlq', 'hlreveal', 'sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin']);
   const count = (o) => Object.keys(o || {}).length;
 
   function react(a, b) {
@@ -195,7 +198,7 @@
     // Leftover confetti must not rain over the next question (fresh confetti for this moment stays).
     if (a.phase !== b.phase && b.phase !== 'end') fx.calm();
     if (a.phase !== b.phase) {
-      if (SILENT.has(b.phase) || quietGo(b)) stopMusic();
+      if (SILENT.has(b.phase)) stopMusic();
       else if (b.phase !== 'end' && MUSIC_FOR[b.phase]) playMusic(MUSIC_FOR[b.phase]);
       if (a.phase === 'intro') { sfx.fanfare(); fx.stamp("LET'S PARTY!", MODES[b.settings.game].color, MODES[b.settings.game].name); }
       phaseEffects(a, b);
@@ -236,6 +239,41 @@
         break;
       case 'finalQ': case 'wq': case 'pick': case 'ddraw': sfx.ding(); break;
       case 'finalReveal': sfx.drumroll(2); break;
+      // Clue Ladder, Top 5, Higher or Lower, Showdown
+      case 'lclue': case 'hlq': case 'sdq': sfx.open(); break;
+      case 't5pick': case 'sdspin': case 'sdbet': sfx.whoosh(); break;
+      case 'sdchoose': sfx.whoosh(); fx.stamp('YOUR PICK!', '#e11d48', b.units[b.sd?.chooser]?.name || ''); break;
+      case 'lreveal': case 'hlreveal': case 'sdreveal': {
+        const pts = b.ladder?.unitPts || b.hilo?.unitPts || {};
+        const won = b.phase === 'sdreveal' ? Object.values(b.sd?.results || {}).some((r) => r.right) : Object.values(pts).some((r) => r.pts > 0);
+        if (won) { sfx.correct(); fx.confetti(b.phase === 'hlreveal' ? 35 : 70, ['#22c55e', '#ffc400', '#ffffff']); }
+        else sfx.wrong();
+        break;
+      }
+      case 't5reveal': {
+        const steps = b.top5?.ordered ? 5 : 1;
+        sfx.drumroll(0.6);
+        for (let i = 0; i < steps; i++) setTimeout(() => (i === steps - 1 ? sfx.fanfare() : sfx.reveal()), 300 + i * TOP5_T.step);
+        break;
+      }
+      case 'sdback':
+        sfx.fanfare();
+        fx.stamp('THE FINAL!', '#e11d48', [b.sd?.final?.a, b.sd?.final?.b].map((u) => b.units[u]?.name).join(' vs '));
+        break;
+      case 'sdfq': sfx.ding(); break;
+      case 'sdfreveal':
+        if (b.sd?.final?.point) { sfx.correct(); fx.stamp('⭐ STAR!', '#ffc400', b.units[b.sd.final.point]?.name || ''); }
+        else sfx.wrong();
+        break;
+      case 'sdfwin': {
+        sfx.bigDrumroll(1.2);
+        setTimeout(() => {
+          sfx.fanfare(); sfx.applause(2);
+          fx.confetti(160, ['#e11d48', '#ffc400', '#ffffff']);
+          fx.stamp('CHAMPION!', '#e11d48', b.units[b.sd?.final?.winner]?.name || '');
+        }, 1300);
+        break;
+      }
       case 'spin': case 'lie': case 'dchoose': case 'pguess': case 'cguess': case 'tguess': sfx.whoosh(); break;
       case 'scwrite': case 'scdesc': sfx.whoosh(); break;
       case 'scdraw': sfx.ding(); break;
@@ -277,12 +315,6 @@
         if (knew) { sfx.correct(); fx.confetti(40, ['#8b5cf6', '#ffffff']); } else sfx.sadTrombone();
         break;
       }
-      case 'bboom': {
-        sfx.boom();
-        fx.stamp('BOOM!', '#f97316', b.players[b.bomb?.boom]?.name || '');
-        fx.confetti(50, ['#f97316', '#3a3a3a', '#ffc400']);
-        break;
-      }
       case 'xanswer': case 'uanswer': case 'janswer': {
         const r = b.phase === 'xanswer' ? b.peek : b.phase === 'janswer' ? b.jokes : b.hum;
         sfx.buzz(Math.max(0, b.unitOrder.indexOf(r?.buzzUnit)));
@@ -295,7 +327,10 @@
       }
       case 'xreveal': case 'ureveal': case 'jreveal': {
         const r = b.phase === 'xreveal' ? b.peek : b.phase === 'jreveal' ? b.jokes : b.hum;
-        if (r?.result === 'right') { sfx.correct(); fx.confetti(60, [b.units[r.winner]?.color || '#22c55e', '#ffffff']); }
+        if (r?.result === 'right') {
+          sfx.correct(); fx.confetti(60, [b.units[r.winner]?.color || '#22c55e', '#ffffff']);
+          if (r.bonus) setTimeout(() => fx.stamp(`🔥 ${b.streak?.[r.winner] || ''} IN A ROW!`, '#f97316', `+${r.bonus} streak bonus`), 700);
+        }
         else { if (['xanswer', 'uanswer', 'janswer'].includes(a.phase)) sfx.wrong(); else sfx.sadTrombone(); }
         break;
       }
@@ -306,21 +341,11 @@
         break;
       }
       case 'rgo': if (b.reflex.game !== 'green') sfx.open(); break;
-      case 'vready': sfx.whoosh(); break;
       case 'bjplay': sfx.whoosh(); break;
       case 'bjresult': {
         const bj = b.bj;
         const win = Object.entries(bj.points).filter(([, p]) => p > 0).length;
         if (win) { sfx.correct(); fx.confetti(40, ['#15803d', '#ffc400', '#ffffff']); } else sfx.sadTrombone();
-        break;
-      }
-      case 'vgo': if (b.move.game !== 'noon') { sfx.open(); fx.stamp('GO!', MODES[b.move.game]?.color || '#f97316'); } break;
-      case 'vresult': {
-        const v = b.move;
-        const win = Object.entries(v.points).filter(([, p]) => p === 1000).map(([pid]) => b.players[pid]?.name);
-        const col = MODES[v.game]?.color || '#f97316';
-        if (win.length) { sfx.correct(); fx.stamp('WINNER!', col, win.join(' & ')); fx.confetti(70, [col, '#ffc400', '#ffffff']); }
-        else sfx.sadTrombone();
         break;
       }
       case 'rresult': {
@@ -447,33 +472,17 @@
   }
 
   function stepEffects(a, b) {
-    // Party Tour board (phase changes and each move).
-    if (b.tour && TOUR_PHASES.includes(b.phase)) {
-      const t = b.tour;
-      const moved = b.phase === 'tmove' && (a.phase !== 'tmove' || a.tour?.moveIdx !== t.moveIdx);
-      if (b.phase === 'troll' && a.phase !== 'troll') sfx.whoosh();
-      if (b.phase === 'troll' && a.phase === 'troll' && count(t.rolls) > count(a.tour?.rolls)) sfx.bloop();
-      if (moved) {
-        const ev = t.events[t.moveOrder[t.moveIdx]];
-        sfx.pop();
-        if (ev?.lap) setTimeout(() => sfx.rise(), 200);
-        if (ev?.kind === 'bonus') setTimeout(() => { sfx.correct(); fx.confetti(30, ['#ffc400', '#ffffff']); }, 350);
-        if (ev?.kind === 'trap') setTimeout(() => (ev.shield ? sfx.ding() : sfx.sadTrombone()), 350);
-        if (ev?.item) setTimeout(() => sfx.join(), 350);
-      }
-      // An item was used (Party Tour)
-      if (b.phase === 'troll' && t.flash && t.flash.at !== a.tour?.flash?.at) {
-        sfx.pick();
-        if (t.flash.k === 'steal' && !t.flash.blocked) setTimeout(() => sfx.correct(), 250);
-        if (t.flash.blocked) setTimeout(() => sfx.stamp(), 250);
-      }
-      if (b.phase === 'tpick' && a.phase !== 'tpick' && t.mode) {
+    // Party Mix: the next game is picked, and the results of each mini game.
+    if (b.mix && MIX_PHASES.includes(b.phase)) {
+      const x = b.mix;
+      if (b.phase === 'mchoose' && a.phase !== 'mchoose') sfx.whoosh();
+      if (b.phase === 'mpick' && a.phase !== 'mpick' && x.mode) {
         sfx.drumroll(0.8);
-        setTimeout(() => { sfx.fanfare(); fx.stamp(MODES[t.mode].name.toUpperCase(), MODES[t.mode].color, 'Next game!'); }, 800);
+        setTimeout(() => { sfx.fanfare(); fx.stamp(MODES[x.mode].name.toUpperCase(), MODES[x.mode].color, 'Next game!'); }, 800);
       }
-      if (b.phase === 'tscore' && a.phase !== 'tscore') {
-        const top = Object.keys(t.place).filter((u) => t.place[u] === 500).map((u) => b.units[u]?.name);
-        if (top.length) { sfx.correct(); fx.stamp('ROUND WON!', '#22c55e', top.join(' & ')); }
+      if (b.phase === 'mscore' && a.phase !== 'mscore') {
+        const top = Object.keys(x.place).filter((u) => x.place[u] === 500).map((u) => b.units[u]?.name);
+        if (top.length) { sfx.correct(); fx.stamp('GAME WON!', '#22c55e', top.join(' & ')); }
         else sfx.stamp();
       }
     }
@@ -530,13 +539,6 @@
     if (b.who && a.who && ['wwrite', 'wguess'].includes(b.phase) && (count(b.who.answers) > count(a.who.answers) || count(b.who.guesses) > count(a.who.guesses))) sfx.bloop();
     // Hot Take
     if (b.hot && a.hot && b.phase === 'hrate' && count(b.hot.votes) > count(a.hot.votes)) sfx.bloop();
-    // Bomb Pass: a whoosh when the bomb moves, a pop when a vote comes in
-    if (b.bomb && a.bomb && b.phase === 'bplay') {
-      if (b.bomb.passes > a.bomb.passes) sfx.whoosh();
-      else if (b.bomb.vote && !a.bomb.vote) sfx.ding();
-      else if (b.bomb.flash && b.bomb.flash.at !== a.bomb.flash?.at) sfx.wrong();
-      else if (b.bomb.vote && a.bomb.vote && count(b.bomb.vote.yes) + count(b.bomb.vote.no) > count(a.bomb.vote.yes) + count(a.bomb.vote.no)) sfx.bloop();
-    }
     // Who Knows Who
     if (b.know && a.know && ['kwrite', 'kguess'].includes(b.phase) && (count(b.know.answers) > count(a.know.answers) || count(b.know.picks) > count(a.know.picks))) sfx.bloop();
     // Reflex Rumble
@@ -566,7 +568,7 @@
       case 'ddraw': return s.doodle?.until;
       case 'pguess': return s.pin?.until;
       case 'cguess': return s.close?.until;
-      case 'troll': return s.tour?.until;
+      case 'mchoose': return s.mix?.until;
       case 'scwrite': return s.chain?.until;
       case 'scdraw': return s.chain?.until;
       case 'scdesc': return s.chain?.until;
@@ -577,7 +579,6 @@
       case 'wwrite': return s.who?.until;
       case 'wguess': return s.who?.until;
       case 'rready': return s.reflex?.readyUntil;
-      case 'vready': return s.move?.readyUntil;
       case 'bjbet': case 'bjplay': return s.bj?.until;
       case 'mdraw': return s.sketch?.until;
       case 'tguess': return s.line?.until;
@@ -586,6 +587,10 @@
       case 'xanswer': return s.peek?.until;
       case 'uanswer': return s.hum?.until;
       case 'janswer': return s.jokes?.until;
+      case 'lclue': return s.ladder?.until;
+      case 't5pick': return s.top5?.until;
+      case 'hlq': return s.hilo?.until;
+      case 'sdchoose': case 'sdbet': case 'sdq': case 'sdback': case 'sdfq': return s.sd?.until;
       default: return null;
     }
   }
@@ -635,7 +640,7 @@
 
   const here = (pid) => isLocal || !!presence[pid];
   const stage = $derived(!!s && STAGE.has(s.phase));
-  const game = $derived(s?.settings.sub || s?.settings.game); // Party Tour: the running mini game
+  const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
   const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalReveal']);
   const round = $derived(!!s && !OWN_CARDS.has(s.phase)); // score bar showing
@@ -664,6 +669,12 @@
       <CrowdChip {s} />
     {/if}
     <div class="right">
+      <!-- Result screens wait: the VIP taps Next on their phone (or someone clicks here). -->
+      {#if s?.wait && s.wait.phase === s.phase}
+        <button class="nextchip pop-in" disabled={watching || now - s.wait.from < 1500} onclick={() => host?.handle({ type: 'next', from: s.vip })} title="Next">
+          💬 Talk it over! <b>{s.players[s.vip]?.name || 'The VIP'}</b> taps Next <span class="nx">▶</span>
+        </button>
+      {/if}
       {#if !soundOn}
         <button class="btn sun small" onclick={enableSound}>🔊 Turn on sound</button>
       {/if}
@@ -711,8 +722,8 @@
     <OddStage {s} {avatars} {now} />
   {:else if game === 'scribble'}
     <ScribbleStage {s} {avatars} {now} {db} />
-  {:else if game === 'tour' || game === 'mix'}
-    <TourStage {s} {avatars} {now} />
+  {:else if game === 'mix'}
+    <MixStage {s} {avatars} {now} />
   {:else if game === 'closest'}
     <ClosestStage {s} {avatars} {now} />
   {:else if game === 'timeline'}
@@ -723,16 +734,20 @@
     <PeekStage {s} {avatars} {now} />
   {:else if game === 'hum'}
     <HumStage {s} {avatars} {now} />
-  {:else if game === 'bomb'}
-    <BombStage {s} {avatars} {now} />
   {:else if game === 'know'}
     <KnowStage {s} {avatars} {now} />
   {:else if game === 'jokes'}
     <JokesStage {s} {avatars} {now} />
-  {:else if MODES[game]?.move}
-    <MoveStage {s} {avatars} {now} />
   {:else if game === 'blackjack'}
     <BlackjackStage {s} {avatars} {now} />
+  {:else if game === 'ladder'}
+    <LadderStage {s} {avatars} {now} />
+  {:else if game === 'top5'}
+    <Top5Stage {s} {avatars} {now} />
+  {:else if game === 'hilo'}
+    <HiloStage {s} {avatars} {now} />
+  {:else if game === 'showdown'}
+    <ShowdownStage {s} {avatars} {now} />
   {/if}
   </div>{/key}
   </div></div>
@@ -785,6 +800,15 @@
   .stage header .icon-btn { opacity: 0.3; transition: opacity 0.3s; }
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible { opacity: 1; }
   .stage header .code { font-size: 1rem; }
+  .nextchip {
+    display: flex; align-items: center; gap: 0.45rem; border: none; cursor: pointer; font: inherit; font-weight: 800; font-size: 1.1rem;
+    background: var(--surface-hi); color: var(--ink); border-radius: 999px; padding: 0.45rem 0.6rem 0.45rem 1.1rem;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  }
+  .nextchip b { color: var(--sun); }
+  .nx { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--green); color: #fff; font-size: 0.9rem; }
+  .nextchip:disabled { cursor: default; }
+  .nextchip:disabled .nx { opacity: 0.4; }
   .stage .footer { color: rgba(255, 255, 255, 0.6); }
 
   /* Bottom dock: [Lewis] [scores / subtitle / footer] [same width spacer], so the middle stays centred. */

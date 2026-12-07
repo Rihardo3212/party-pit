@@ -10,7 +10,7 @@
 
 import { PLAYER_COLORS, MAX_SOLO, MAX_PLAYERS, TEAMS, TEAM_KEYS, REACTIONS } from '../lib/room.js';
 const MAX_AUDIENCE = 40;
-import { MODES } from '../lib/modes.js';
+import { MODES, PACE } from '../lib/modes.js';
 import { addWin } from '../lib/wins.js';
 import { pickAwards } from '../lib/awards.js';
 import { shuffle } from './util.js';
@@ -21,7 +21,7 @@ import fakeout from './fakeout.js';
 import doodle from './doodle.js';
 import pindrop from './pindrop.js';
 import closest from './closest.js';
-import tour, { setEngines } from './tour.js';
+import mix, { setEngines } from './mix.js';
 import scribble from './scribble.js';
 import oddone from './oddone.js';
 import whowrote from './whowrote.js';
@@ -31,20 +31,25 @@ import timeline from './timeline.js';
 import hottake from './hottake.js';
 import peek from './peek.js';
 import hum from './hum.js';
-import bomb from './bomb.js';
 import know from './know.js';
-import move from './move.js';
 import blackjack from './blackjack.js';
 import jokes, { MAX_PACK, MAX_Q, MAX_A } from './jokes.js';
 
-export const ENGINES = { board, wedge, fakeout, doodle, pindrop, closest, timeline, tour, scribble, oddone, whowrote, reflex, sketch, hottake, peek, hum, bomb, know, jokes, mix: tour,
-  blackjack, noon: move, soda: move, egg: move, spin: move, balloon: move, reel: move, pong: move, tug: move, flip: move, maze: move, beat: move };
+import ladder from './ladder.js';
+import top5 from './top5.js';
+import hilo from './hilo.js';
+import showdown from './showdown.js';
+
+export const ENGINES = { board, wedge, fakeout, doodle, pindrop, closest, timeline, mix, scribble, oddone, whowrote, reflex, sketch, hottake, peek, hum, know, jokes,
+  blackjack, ladder, top5, hilo, showdown };
 setEngines(ENGINES);
 // 'teamdraw' phase: the teams are shown as group shots of their characters (no drawing any more).
 export const TEAM_DRAW_TIME = 12000;
 export const INTRO_TIME = 14000; // how-to-play screen before each game
-// Database writes: at most one per SAVE_GAP ms. A burst of saves (8 phones shaking) becomes one write.
+// Database writes: at most one per SAVE_GAP ms. A burst of saves (8 phones answering) becomes one write.
 const SAVE_GAP = 100;
+// Result screens wait for the VIP's Next tap, but move on by themselves after this long.
+export const WAIT_MAX = { normal: 60000, relaxed: 90000 };
 // Old rooms: each room is listed under the day it was last used (roomDays/DAY/CODE).
 // A day's list can only be read once that day ended over a day ago (see database.rules.json),
 // so a new room deletes rooms that are at least a day old and have nobody connected.
@@ -57,16 +62,17 @@ export function normalize(s) {
   if (!s) return s;
   s.players = s.players || {};
   s.order = s.order || [];
-  s.settings = { game: 'board', length: 'quick', ...(s.settings || {}) };
+  s.settings = { game: 'board', length: 'quick', pace: 'normal', ...(s.settings || {}) };
   s.units = s.units || {};
   s.unitOrder = s.unitOrder || [];
   s.teamReady = s.teamReady || {};
   s.pscore = s.pscore || {}; // points per player this game (social modes show them)
   s.stats = s.stats || {}; // award stats this game: { key: { who: value } }
+  s.streak = s.streak || {}; // right answers in a row per unit (trivia modes): { unitId: n }
   s.pack = s.pack || {}; // Inside Jokes questions written in the lobby: { id: { q, a, by } }
   s.audience = s.audience || {}; // watchers (late joiners or "Just watch"): { id: { name, fan } }
   for (const a of Object.values(s.audience)) a.fan = a.fan ?? null;
-  for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil']) s[k] = s[k] ?? null;
+  for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil', 'wait']) s[k] = s[k] ?? null;
   s.teamMode = !!s.teamMode;
   for (const u of Object.values(s.units)) {
     u.members = u.members || [];
@@ -89,7 +95,7 @@ export function newLobbyState(code) {
     code,
     phase: 'lobby',
     vip: null,
-    settings: { game: 'board', length: 'quick' },
+    settings: { game: 'board', length: 'quick', pace: 'normal' },
     players: {},
     order: [],
     teamMode: false,
@@ -160,6 +166,27 @@ export class GameHost {
     return best;
   }
 
+  // "Team average": everyone plays, each unit gets the average of its players' points, rounded to 10.
+  // results: { pid: { pts, right } } for the players who answered. Players who neither answered nor
+  // are still here don't count. Returns { unitId: { pts, right } } (right = most of the unit was right)
+  // without adding anything: the engine adds the points (and any streak bonus) itself.
+  unitAverages(results) {
+    const s = this.state;
+    const by = {};
+    for (const pid of Object.keys(s.players)) {
+      const uid = this.unitOf(pid);
+      const r = results[pid];
+      if (!uid || !s.units[uid] || (!r && !this.isHere(pid))) continue;
+      (by[uid] = by[uid] || []).push(r || { pts: 0, right: false });
+    }
+    const out = {};
+    for (const [uid, list] of Object.entries(by)) {
+      const hits = list.filter((r) => r.right).length;
+      out[uid] = { pts: Math.round(list.reduce((a, r) => a + (r.pts || 0), 0) / list.length / 10) * 10, right: hits > 0 && hits * 2 >= list.length };
+    }
+    return out;
+  }
+
   // Award stats (see lib/awards.js). who = player id or unit id.
   stat(who, key, n = 1) {
     if (!who || !n) return;
@@ -172,6 +199,24 @@ export class GameHost {
     const st = (this.state.stats[key] = this.state.stats[key] || {});
     st[who] = Math.min(st[who] ?? Infinity, Math.max(0, Math.round(v)));
   }
+  // Keeps the highest value, e.g. the longest streak.
+  statMax(who, key, v) {
+    if (!who || typeof v !== 'number' || !isFinite(v)) return;
+    const st = (this.state.stats[key] = this.state.stats[key] || {});
+    st[who] = Math.max(st[who] ?? 0, Math.round(v));
+  }
+
+  // Right answers in a row, per unit. right: true / false. Returns the streak bonus for this answer:
+  // from the `from`-th right answer in a row on, `step` more each time (up to `cap`).
+  streak(uid, right, { step = 100, from = 3, cap = 300 } = {}) {
+    if (!uid) return 0;
+    const st = this.state.streak;
+    st[uid] = right ? (st[uid] || 0) + 1 : 0;
+    if (!right) { delete st[uid]; return 0; }
+    this.statMax(uid, 'streak', st[uid]);
+    return st[uid] >= from ? Math.min(cap, step * (st[uid] - from + 1)) : 0;
+  }
+
   // One point for whoever had the top value this round (all of them on a tie). byWho: { who: number }.
   statTop(byWho, key, low = false) {
     const vals = Object.values(byWho).filter((v) => typeof v === 'number');
@@ -179,6 +224,26 @@ export class GameHost {
     const top = low ? Math.min(...vals) : Math.max(...vals);
     if (!low && top <= 0) return;
     for (const [who, v] of Object.entries(byWho)) if (v === top) this.stat(who, key);
+  }
+
+  // Answer timers stretched by the pace the VIP picked in the lobby (Quick / Normal / Relaxed).
+  pace(ms) { return Math.round(ms * (PACE[this.state.settings.pace]?.x || 1)); }
+
+  // A result screen that would end at `at`: true once the game may move on.
+  // Quick pace moves on at `at` (or earlier on the VIP's Next tap). Normal / Relaxed wait for the
+  // VIP's Next tap (WAIT_MAX at most). Engines call this from tick() while the result is shown.
+  resultDone(at) {
+    const s = this.state;
+    const now = this.now();
+    if (!s.wait || s.wait.at !== at || s.wait.phase !== s.phase) {
+      s.wait = { at, phase: s.phase, from: now, next: false };
+      this.save();
+      return false;
+    }
+    if (s.wait.next) return true;
+    const pace = s.settings.pace;
+    if (!WAIT_MAX[pace]) return now >= at;
+    return now >= Math.max(at, s.wait.from + WAIT_MAX[pace]);
   }
 
   get engine() { return ENGINES[this.state?.settings.game] || board; }
@@ -341,6 +406,7 @@ export class GameHost {
         }
         const len = MODES[s.settings.game].lengths[input.length];
         if (len && (!len.hidden || this.allowTiny)) s.settings.length = input.length;
+        if (PACE[input.pace]) s.settings.pace = input.pace;
         break;
       }
       case 'packAdd': {
@@ -372,6 +438,12 @@ export class GameHost {
       case 'skipIntro':
         if (!isVip || s.phase !== 'intro') return;
         this.beginMode();
+        return;
+      case 'next':
+        // The VIP moves on from a result screen (phone button, or the host screen's button).
+        if (!isVip || !s.wait || s.wait.phase !== s.phase) return;
+        s.wait.next = true;
+        this.tick();
         return;
       case 'again':
         if (!isVip || s.phase !== 'end') return;
@@ -456,6 +528,7 @@ export class GameHost {
     s.unitOrder.forEach((u) => { s.units[u].score = 0; s.units[u].wedges = {}; });
     s.pscore = {};
     s.stats = {};
+    s.streak = {};
     s.game += 1;
     this.mem = {};
     this.engine.start(this);
@@ -527,6 +600,7 @@ export class GameHost {
     s.teamReady = {};
     s.results = null;
     s.turn = null;
+    s.wait = null;
     s.order.forEach((pid) => (s.players[pid].unit = null));
   }
 
@@ -544,5 +618,7 @@ export class GameHost {
     }
     if (s.phase === 'lobby' || s.phase === 'end') return;
     this.engine.tick(this, now);
+    // The result screen is over: no more Next button.
+    if (s.wait && s.wait.phase !== s.phase) { s.wait = null; this.save(); }
   }
 }

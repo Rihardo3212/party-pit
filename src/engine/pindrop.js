@@ -88,8 +88,8 @@ function startRound(g) {
   f.best = {};
   f.gained = {};
   const start = g.now();
-  f.until = start + T.intro + T.guess;
-  f.hintAt = start + T.intro + T.guess / 2;
+  f.until = start + T.intro + g.pace(T.guess);
+  f.hintAt = start + T.intro + g.pace(T.guess) / 2;
   s.phase = 'pguess';
   g.save();
 }
@@ -184,6 +184,6 @@ export default {
       // The hint only helps when nobody has a clue yet.
       if (!f.hint && now >= f.hintAt && !Object.keys(f.pins).length) { f.hint = placeById(f.id).hint; g.save(); }
       if (now >= f.until) startReveal(g);
-    } else if (s.phase === 'preveal' && now >= f.nextAt) next(g);
+    } else if (s.phase === 'preveal' && g.resultDone(f.nextAt)) next(g);
   }
 };

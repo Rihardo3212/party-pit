@@ -1,6 +1,6 @@
 <script>
-  // Game mode + length picker and the Start button (VIP phone or host phone).
-  import { MODES, GROUP_LIST, modesIn } from '../lib/modes.js';
+  // Game mode, length and pace pickers and the Start button (VIP phone or host phone).
+  import { MODES, GROUP_LIST, modesIn, PACE } from '../lib/modes.js';
   import { MAX_SOLO } from '../lib/room.js';
   import { sfx } from '../lib/sound.js';
 
@@ -41,6 +41,12 @@
     {/each}
   </div>
   {#if lengths.find(([k]) => k === s.settings.length)}<p class="ldetail">{lengths.find(([k]) => k === s.settings.length)[1].detail}</p>{/if}
+  <div class="lengths pace" aria-label="Pace">
+    {#each Object.entries(PACE) as [key, p]}
+      <button class="len" class:on={(s.settings.pace || 'normal') === key} onclick={() => { sfx.pop(); send('settings', { pace: key }); }}><span class="pi">{p.icon}</span>{p.label}</button>
+    {/each}
+  </div>
+  <p class="ldetail">{PACE[s.settings.pace || 'normal']?.detail}</p>
   {#if n < mode.min}
     <p class="warn">{mode.name} needs at least {mode.min} players.</p>
   {:else if mode.needsPack && !Object.keys(s.pack || {}).length}
@@ -85,6 +91,8 @@
   .lengths { display: flex; gap: 0.3rem; background: var(--well); padding: 0.3rem; border-radius: 16px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25); }
   .len { flex: 1; padding: 0.5rem; border-radius: 12px; font-family: var(--font-display); font-size: 1.1rem; color: var(--muted); }
   .len.on { background: var(--surface-hi); color: inherit; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5); }
+  .pace .len { font-size: 0.95rem; }
+  .pi { margin-right: 0.25rem; }
   .ldetail { margin: -0.35rem 0 0; font-size: 0.8rem; color: var(--muted); }
   .warn { color: var(--sun); margin: 0; font-weight: 900; }
 

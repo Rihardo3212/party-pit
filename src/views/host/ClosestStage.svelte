@@ -72,7 +72,7 @@
         {#each players as p (p.id)}
           <div class="lock" class:on={c.guesses[p.id] !== undefined}>
             <Avatar src={avatars[p.id]} color={colorOf(p)} name={p.name} size={54} />
-            <span>{c.guesses[p.id] !== undefined ? '🔒' : '🤔'}</span>
+            <span>{c.guesses[p.id] !== undefined ? (c.dbl?.[p.id] ? '🎲' : '🔒') : '🤔'}</span>
           </div>
         {/each}
       </div>
@@ -101,8 +101,8 @@
             <span class="rank">{i + 1}</span>
             <Avatar src={avatars[r.id]} color={colorOf(r)} name={r.name} size={36} />
             <span class="rn">{r.name}</span>
-            <span class="rg">{fmt(r.n)}{r.spot ? ' 🎯' : ''}</span>
-            <span class="rp">{r.best ? `+${r.pts}` : ''}</span>
+            <span class="rg">{fmt(r.n)}{r.spot ? ' 🎯' : ''}{r.dbl ? (r.bust ? ' 💥' : ' 🎲') : ''}</span>
+            <span class="rp">{r.best ? (r.bust ? 'Bust!' : `+${r.pts}`) : ''}</span>
           </div>
         {:else}
           <p class="nobody">Nobody guessed! It was <b>{fmt(c.answer)}{unitText}</b>.</p>

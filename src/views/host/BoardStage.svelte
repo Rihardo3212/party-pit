@@ -22,6 +22,7 @@
       <div class="turn pill pop-in">
         <Avatar src={avatars[t.id]} color={t.color} name={t.name} size={54} />
         <h2><span style="color:{t.color}">{t.name}</span> {s.teamMode ? 'pick' : 'picks'} the next question</h2>
+        {#if s.board.comeback}<span class="cb">🆘 Comeback pick!</span>{/if}
       </div>
     {/if}
     {#key s.game}
@@ -174,6 +175,7 @@
   .q { justify-content: center; }
   .turn { padding: 7px 1.6rem 7px 7px; border-radius: 23px; }
   .turn h2 { font-size: 1.8rem; }
+  .cb { background: #f97316; color: #fff; border-radius: 99px; padding: 0.15rem 0.8rem; font-weight: 900; margin-left: 0.4rem; }
   .qhead { display: flex; gap: 0.7rem; align-items: center; font-size: 1.5rem; }
   /* The question console is wider than the shared one, so big screens use their room. */
   .console { max-width: 1320px; }

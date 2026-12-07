@@ -21,13 +21,13 @@
     try { sfx.whoosh(); } catch { /* sound is optional */ }
   }
 
-  // The round counter of the mode on screen (or of the Party Tour board).
+  // The round counter of the mode on screen (or of Party Mix between mini games).
   function roundOf(st) {
     const sub = st.settings.sub;
     const game = sub || st.settings.game;
-    if (!sub && (game === 'tour' || game === 'mix')) return st.tour?.round || 0;
+    if (!sub && game === 'mix') return st.mix?.round || 0;
     for (const v of Object.values(st)) {
-      if (v && typeof v === 'object' && !Array.isArray(v) && v !== st.tour && typeof v.round === 'number' && typeof v.rounds === 'number') return v.round;
+      if (v && typeof v === 'object' && !Array.isArray(v) && v !== st.mix && typeof v.round === 'number' && typeof v.rounds === 'number') return v.round;
     }
     return 0;
   }
@@ -36,7 +36,7 @@
   $effect(() => {
     const st = s;
     if (!st) return;
-    const now = { phase: st.phase, sub: st.settings.sub || null, game: st.settings.game, round: roundOf(st), tourRound: st.tour?.round || 0 };
+    const now = { phase: st.phase, sub: st.settings.sub || null, game: st.settings.game, round: roundOf(st), mixRound: st.mix?.round || 0 };
     untrack(() => {
       const a = prev;
       prev = now;
@@ -51,17 +51,17 @@
         return;
       }
       if (['lobby', 'teamdraw', 'intro', 'end'].includes(now.phase)) return;
-      // A Party Tour / Quick Party mini game begins.
+      // A Party Mix mini game begins.
       if (now.sub && now.sub !== a.sub) {
         const m = MODES[now.sub];
         if (m) play({ kind: 'wipe', big: true, color: m.color, icon: m.icon, title: m.name, sub: 'Mini game!' });
         return;
       }
-      // Back on the Party Tour board for a new round.
-      if (!now.sub && a.sub && (now.game === 'tour' || now.game === 'mix')) return;
-      if (!now.sub && (now.game === 'tour' || now.game === 'mix') && now.tourRound > a.tourRound && now.tourRound > 1) {
+      // Back to Party Mix for the next game.
+      if (!now.sub && a.sub && now.game === 'mix') return;
+      if (!now.sub && now.game === 'mix' && now.mixRound > a.mixRound && now.mixRound > 1) {
         const m = MODES[now.game];
-        play({ kind: 'wipe', color: m.color, icon: m.icon, title: `${now.game === 'mix' ? 'Game' : 'Round'} ${now.tourRound}` });
+        play({ kind: 'wipe', color: m.color, icon: m.icon, title: `Game ${now.mixRound}` });
         return;
       }
       // A new round inside a mode.

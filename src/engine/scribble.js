@@ -44,7 +44,7 @@ function nextStep(g, extra = 0) {
   c.done = {};
   if (c.step >= c.len) { startShow(g); return; }
   const kind = kindOf(c.step);
-  c.until = g.now() + extra + T[kind];
+  c.until = g.now() + extra + g.pace(T[kind]);
   s.phase = PHASE_OF[kind];
   g.save();
 }
@@ -104,7 +104,7 @@ function advanceShow(g) {
   }
   c.votes = {};
   c.tallied = false;
-  c.until = g.now() + T.vote;
+  c.until = g.now() + g.pace(T.vote);
   s.phase = 'scvote';
   g.save();
 }

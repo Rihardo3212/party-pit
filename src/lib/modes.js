@@ -1,33 +1,6 @@
 // Game modes: names, descriptions and lengths, used by the lobby and the How to play page.
 
 export const MODES = {
-  tour: {
-    id: 'tour',
-    group: 'mix',
-    steps: [
-      { icon: '🎲', label: 'Everyone rolls the dice' },
-      { icon: '🗺️', label: 'Move around the board' },
-      { icon: '👑', label: "The chooser's space picks a mini game" },
-      { icon: '🏆', label: 'Win mini games', tag: '+500' }
-    ],
-    name: 'Party Tour',
-    icon: '🗺️',
-    color: '#22c55e',
-    tagline: 'A board game of mini games.',
-    how: [
-      'Everyone rolls the dice on their phone at the same time, and the pieces move around the board.',
-      "Each round one player (or team) is the chooser: the space they land on picks the next mini game.",
-      'Mini games are short rounds of the other modes. 1st place gets +500, 2nd +300, 3rd +200, 4th +100.',
-      '⭐ spaces give +300, 💀 spaces take 200, 🎁 gives an item, 🛒 sells one, and passing START gives +400.',
-      'Boards change every game: loops, a figure eight, or a spiral with a 🌟 goal (+500) in the middle. Most points at the end wins!'
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '6 rounds · ~18 min', rounds: 6 },
-      full: { label: 'Full', detail: '12 rounds · ~40 min', rounds: 12 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
-    }
-  },
   board: {
     id: 'board',
     group: 'trivia',
@@ -44,7 +17,7 @@ export const MODES = {
     how: [
       'The player (or team) in control picks a category and points.',
       'Buzz first when the buzzer lights up, then answer.',
-      'Right = win the points and pick next. Wrong = lose them.',
+      'Right = win the points and pick next. Wrong = lose them. If nobody gets it, last place picks.',
       'Ends with a final round: bet your points on one last question.'
     ],
     min: 1,
@@ -52,7 +25,7 @@ export const MODES = {
       quick: { label: 'Quick', detail: '4 × 4 board + final · ~15 min', cats: 4, rows: 4 },
       full: { label: 'Full', detail: '6 × 5 board + final · ~30 min', cats: 6, rows: 5 },
       tiny: { label: 'Tiny', detail: 'test board', cats: 2, rows: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', cats: 2, rows: 2, noFinal: true, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', cats: 2, rows: 2, noFinal: true, hidden: true }
     }
   },
   wedge: {
@@ -72,14 +45,15 @@ export const MODES = {
       'The wheel spins and lands on a category.',
       'Everyone answers on their phone at the same time.',
       'The best answer from someone still missing that wedge wins it.',
-      'Fill your pie first to win. Some rounds are "closest number wins".'
+      'Fill your pie first to win. Some rounds are "closest number wins".',
+      '2+ wedges behind? 🆘 Comeback: your right answer wins the wedge, even if you were slower.'
     ],
     min: 1,
     lengths: {
       quick: { label: 'Quick', detail: 'First to 4 wedges · ~10 min', need: 4 },
       full: { label: 'Full', detail: 'Collect all 6 wedges · ~20 min', need: 6 },
       tiny: { label: 'Tiny', detail: 'test', need: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', need: 99, max: 3, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', need: 99, max: 3, hidden: true }
     }
   },
   fakeout: {
@@ -103,8 +77,9 @@ export const MODES = {
     ],
     min: 2,
     lengths: {
-      quick: { label: 'Quick', detail: '5 facts · ~10 min', rounds: 5 },
-      full: { label: 'Full', detail: '8 facts · ~18 min', rounds: 8 },
+      quick: { label: 'Quick', detail: '6 facts · ~12 min', rounds: 6 },
+      full: { label: 'Full', detail: '10 facts · ~22 min', rounds: 10 },
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true }
     }
   },
@@ -156,10 +131,10 @@ export const MODES = {
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '5 photos · ~8 min', mix: [2, 2, 1] },
-      full: { label: 'Full', detail: '10 photos · ~15 min', mix: [3, 4, 3] },
+      quick: { label: 'Quick', detail: '6 photos · ~10 min', mix: [2, 3, 1] },
+      full: { label: 'Full', detail: '12 photos · ~20 min', mix: [4, 5, 3] },
       tiny: { label: 'Tiny', detail: 'test', mix: [1, 0, 0], hidden: true },
-      tour: { label: 'Tour', detail: 'tour', mix: [1, 1, 0], hidden: true }
+      mix: { label: 'Mix', detail: 'mix', mix: [1, 1, 0], hidden: true }
     }
   },
   closest: {
@@ -169,7 +144,7 @@ export const MODES = {
       { icon: '🔢', label: 'A number question' },
       { icon: '📱', label: 'Everyone types a guess' },
       { icon: '🎯', label: 'Closer = more points', tag: 'up to 1000' },
-      { icon: '⚡', label: 'Last question counts double' }
+      { icon: '🎲', label: 'Double or nothing?', tag: 'risky' }
     ],
     name: 'Closest Call',
     icon: '🎯',
@@ -179,14 +154,15 @@ export const MODES = {
       'A question with a number for an answer appears: a year, a height, a count…',
       'Everyone types their best guess on their phone.',
       'The closer your guess, the more points (up to 1000). Spot on = bonus stamp!',
+      'Feeling sure? Turn on 🎲 Double or nothing: 500+ points are doubled, less scores 0.',
       'In teams, everyone guesses and the best guess counts. The last question is worth double.'
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '6 questions · ~6 min', rounds: 6 },
-      full: { label: 'Full', detail: '10 questions · ~10 min', rounds: 10 },
+      quick: { label: 'Quick', detail: '8 questions · ~8 min', rounds: 8 },
+      full: { label: 'Full', detail: '14 questions · ~15 min', rounds: 14 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 3, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 3, hidden: true }
     }
   },
   timeline: {
@@ -210,10 +186,10 @@ export const MODES = {
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '6 rounds · ~6 min', rounds: 6 },
-      full: { label: 'Full', detail: '10 rounds · ~10 min', rounds: 10 },
+      quick: { label: 'Quick', detail: '8 rounds · ~8 min', rounds: 8 },
+      full: { label: 'Full', detail: '12 rounds · ~14 min', rounds: 12 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 2, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true }
     }
   },
   sketch: {
@@ -240,7 +216,7 @@ export const MODES = {
       quick: { label: 'Quick', detail: '5 drawings · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 drawings · ~8 min', rounds: 8 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 2, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true }
     }
   },
   reflex: {
@@ -267,7 +243,7 @@ export const MODES = {
       quick: { label: 'Quick', detail: '8 games · ~4 min', rounds: 8 },
       full: { label: 'Full', detail: '15 games · ~8 min', rounds: 15 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 4, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 3, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 3, hidden: true }
     }
   },
   oddone: {
@@ -294,7 +270,7 @@ export const MODES = {
       quick: { label: 'Quick', detail: '4 rounds · ~8 min', rounds: 4 },
       full: { label: 'Full', detail: '7 rounds · ~14 min', rounds: 7 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 1, hidden: true }
     }
   },
   scribble: {
@@ -346,6 +322,7 @@ export const MODES = {
     lengths: {
       quick: { label: 'Quick', detail: '4 prompts · ~10 min', rounds: 4 },
       full: { label: 'Full', detail: '7 prompts · ~18 min', rounds: 7 },
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true }
     }
   },
@@ -370,10 +347,10 @@ export const MODES = {
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '6 photos · ~4 min', rounds: 6 },
-      full: { label: 'Full', detail: '10 photos · ~7 min', rounds: 10 },
+      quick: { label: 'Quick', detail: '8 photos · ~6 min', rounds: 8 },
+      full: { label: 'Full', detail: '14 photos · ~10 min', rounds: 14 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 3, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 3, hidden: true }
     }
   },
   hum: {
@@ -397,10 +374,10 @@ export const MODES = {
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '6 tunes · ~4 min', rounds: 6 },
-      full: { label: 'Full', detail: '10 tunes · ~7 min', rounds: 10 },
+      quick: { label: 'Quick', detail: '8 tunes · ~6 min', rounds: 8 },
+      full: { label: 'Full', detail: '14 tunes · ~10 min', rounds: 14 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 3, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 3, hidden: true }
     }
   },
   hottake: {
@@ -424,10 +401,10 @@ export const MODES = {
     ],
     min: 3,
     lengths: {
-      quick: { label: 'Quick', detail: '5 takes · ~5 min', rounds: 5 },
-      full: { label: 'Full', detail: '8 takes · ~8 min', rounds: 8 },
+      quick: { label: 'Quick', detail: '6 takes · ~7 min', rounds: 6 },
+      full: { label: 'Full', detail: '10 takes · ~12 min', rounds: 10 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 2, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true }
     }
   },
   blackjack: {
@@ -454,59 +431,34 @@ export const MODES = {
       quick: { label: 'Quick', detail: '5 hands · ~5 min', rounds: 5 },
       full: { label: 'Full', detail: '8 hands · ~8 min', rounds: 8 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 2, hidden: true }
-    }
-  },
-  bomb: {
-    id: 'bomb',
-    group: 'action',
-    steps: [
-      { icon: '📋', label: 'A category appears' },
-      { icon: '💣', label: 'Holding the bomb? Type a word' },
-      { icon: '💨', label: 'It passes to the next player' },
-      { icon: '💥', label: 'Holding it at the boom?', tag: '−300' }
-    ],
-    name: 'Bomb Pass',
-    icon: '💣',
-    color: '#f97316',
-    tagline: 'Think fast. Pass the bomb!',
-    how: [
-      'A category appears, like "Fruits". One player holds a ticking bomb.',
-      'Type a word that fits to pass it on. No repeats!',
-      'Odd words go to a quick thumbs up or down vote (the fuse pauses).',
-      'Nobody knows when it blows. Holding it at the boom: −300. Everyone else: +200 (in teams: +200 for each other team).'
-    ],
-    min: 3,
-    lengths: {
-      quick: { label: 'Quick', detail: '5 bombs · ~5 min', rounds: 5 },
-      full: { label: 'Full', detail: '8 bombs · ~8 min', rounds: 8 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true }
     }
   },
   mix: {
     id: 'mix',
     group: 'mix',
     steps: [
-      { icon: '🎰', label: 'A random mini game' },
+      { icon: '🎰', label: 'A mini game starts' },
       { icon: '⚡', label: 'Play a short round' },
       { icon: '🏆', label: 'Win it', tag: '+500' },
-      { icon: '🔁', label: 'Next surprise!' }
+      { icon: '🫵', label: 'Last place picks the next one' }
     ],
-    name: 'Quick Party',
+    name: 'Party Mix',
     icon: '🎉',
     color: '#ff4fa3',
-    tagline: 'Surprise mini games, back to back.',
+    tagline: 'A bit of every game, back to back.',
     how: [
-      'No board, no waiting: a random mini game starts right away.',
-      'Each one is a short round of another mode. You never get the same one twice in a row.',
-      '1st place gets +500, 2nd +300, 3rd +200, 4th +100.',
-      'Most points after the last game wins!'
+      'A chain of mini games: short rounds of all the other games, trivia, drawing, bluffing and more.',
+      'You never play the same one twice in a row.',
+      '1st place in a mini game gets +500, 2nd +300, 3rd +200, 4th +100.',
+      'Whoever is in last place picks the next game out of three. Most points after the last game wins!'
     ],
     min: 1,
     lengths: {
-      quick: { label: 'Quick', detail: '3 games · ~9 min', rounds: 3 },
-      full: { label: 'Full', detail: '6 games · ~18 min', rounds: 6 },
+      quick: { label: '4', detail: '4 games · ~20 min', rounds: 4 },
+      full: { label: '6', detail: '6 games · ~30 min', rounds: 6 },
+      long: { label: '8', detail: '8 games · ~40 min', rounds: 8 },
+      epic: { label: '10', detail: '10 games · ~50 min', rounds: 10 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
     }
   },
@@ -537,292 +489,6 @@ export const MODES = {
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
     }
   },
-  noon: {
-    id: 'noon',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🔫', label: "Holster your phone" },
-      { icon: '⏳', label: "Wait for it…" },
-      { icon: '💥', label: "DRAW! Raise it and fire", tag: '+1000' }
-    ],
-    name: "High Noon",
-    icon: '🤠',
-    color: '#e8833a',
-    tagline: "Fastest draw in the room.",
-    how: [
-      "Hold your phone pointing down by your hip, like a holster.",
-      "When the big screen shouts DRAW!, raise your phone and tap to fire.",
-      "Fastest shot wins. Fire too early and you lose the round!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  soda: {
-    id: 'soda',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🥤', label: "Grip your phone" },
-      { icon: '📳', label: "Shake shake shake!" },
-      { icon: '💦', label: "Most fizz wins", tag: '+1000' }
-    ],
-    name: "Soda Shake",
-    icon: '🥤',
-    color: '#22c55e',
-    tagline: "Shake it till it fizzes over.",
-    how: [
-      "Hold your phone tight (really tight).",
-      "Shake it like a soda can for 10 seconds. Watch your can fizz up on the big screen.",
-      "The most fizz wins!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  egg: {
-    id: 'egg',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🥄', label: "Hold your phone flat" },
-      { icon: '🚶', label: "Do what the TV says" },
-      { icon: '🍳', label: "Tilt or bump = crack!" }
-    ],
-    name: "Egg Run",
-    icon: '🥚',
-    color: '#facc15',
-    tagline: "Don't crack the egg!",
-    how: [
-      "Hold your phone flat like a spoon with an egg on it.",
-      "Do the tasks on the big screen: walk to the door, turn around, crouch…",
-      "Tilt it or jolt it and your egg cracks. Last egg standing wins!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '2 rounds · ~3 min', rounds: 2 },
-      full: { label: 'Full', detail: '4 rounds · ~5 min', rounds: 4 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  spin: {
-    id: 'spin',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '📱', label: "Hold your phone out" },
-      { icon: '🌀', label: "Spin on the spot!" },
-      { icon: '🔢', label: "Most turns wins", tag: '+1000' }
-    ],
-    name: "Spin Cycle",
-    icon: '🌀',
-    color: '#06b6d4',
-    tagline: "Round and round you go.",
-    how: [
-      "Hold your phone out in front of you.",
-      "Spin around on the spot for 10 seconds. Mind the furniture!",
-      "Most full turns wins."
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  balloon: {
-    id: 'balloon',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🎤', label: "Allow the microphone" },
-      { icon: '💨', label: "Blow into the phone" },
-      { icon: '💥', label: "First to pop wins", tag: '+1000' }
-    ],
-    name: "Balloon Blow",
-    icon: '🎈',
-    color: '#ec4899',
-    tagline: "Huff, puff and POP!",
-    how: [
-      "Hold the bottom of your phone (where the microphone is) near your mouth.",
-      "Blow to pump up your balloon. Keep going!",
-      "First balloon to pop wins. No mic? Tap to pump instead."
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  reel: {
-    id: 'reel',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🎣', label: "Flick to cast" },
-      { icon: '🔄', label: "Wind in circles to reel" },
-      { icon: '⚠️', label: "Ease off when it tugs!" }
-    ],
-    name: "Reel It In",
-    icon: '🎣',
-    color: '#0ea5e9',
-    tagline: "The big one is out there.",
-    how: [
-      "Flick your phone forward to cast. A harder flick casts further.",
-      "Then wind your phone in circles to reel the fish in.",
-      "When your phone says TUG!, stop reeling or the line snaps. First to land a fish wins!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  pong: {
-    id: 'pong',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🏓', label: "Hold your phone like a paddle" },
-      { icon: '👀', label: "Watch the ball on the TV" },
-      { icon: '💥', label: "Swing just in time!" }
-    ],
-    name: "Ping Pong Rally",
-    icon: '🏓',
-    color: '#f43f5e',
-    tagline: "Swing when the ball arrives!",
-    how: [
-      "The ball flies between players on the big screen.",
-      "When it comes to you, swing your phone just as it arrives (or tap SWING).",
-      "Too early or too late and you are out. Last player standing wins!"
-    ],
-    min: 2,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  tug: {
-    id: 'tug',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🤝', label: "Two sides" },
-      { icon: '💪', label: "Yank your phone back again and again" },
-      { icon: '🏆', label: "Pull them over the line", tag: '+1000' }
-    ],
-    name: "Tug of War",
-    icon: '🪢',
-    color: '#a16207',
-    tagline: "Pull! Pull! PULL!",
-    how: [
-      "Players are split into two sides (alone? You pull against Lewis).",
-      "Grip your phone and yank it towards you, again and again.",
-      "Pull the rope all the way to your side to win!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  flip: {
-    id: 'flip',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '🍳', label: "Hold your phone like a pan" },
-      { icon: '⬆️', label: "Flick up to flip" },
-      { icon: '🥞', label: "Hold flat to catch!" }
-    ],
-    name: "Pancake Flip",
-    icon: '🥞',
-    color: '#f59e0b',
-    tagline: "Flip it high, catch it flat.",
-    how: [
-      "Hold your phone flat like a frying pan.",
-      "Flick it up to toss the pancake. Harder = higher.",
-      "Hold the pan flat when it comes down to catch it. 3 flips, highest total wins!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '2 rounds · ~3 min', rounds: 2 },
-      full: { label: 'Full', detail: '4 rounds · ~5 min', rounds: 4 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  maze: {
-    id: 'maze',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '📱', label: "Hold your phone flat" },
-      { icon: '↔️', label: "Tilt to roll the ball" },
-      { icon: '🏁', label: "First out wins", tag: '+1000' }
-    ],
-    name: "Tilt Maze",
-    icon: '🧭',
-    color: '#8b5cf6',
-    tagline: "Roll the ball to the exit.",
-    how: [
-      "A maze appears on your phone. Everyone gets the same one.",
-      "Tilt your phone to roll the ball to the 🏁.",
-      "First one out wins!"
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~4 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~6 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
-  beat: {
-    id: 'beat',
-    group: 'move',
-    move: true,
-    steps: [
-      { icon: '👂', label: "Listen to the count-in" },
-      { icon: '📳', label: "Shake or tap on every beat" },
-      { icon: '🎯', label: "Best timing wins", tag: '+1000' }
-    ],
-    name: "Beat Keeper",
-    icon: '🥁',
-    color: '#6366f1',
-    tagline: "Feel the rhythm.",
-    how: [
-      "A beat plays on your phone with a bouncing ball.",
-      "Shake your phone (or tap) exactly on every beat.",
-      "The closer to the beat, the more points."
-    ],
-    min: 1,
-    lengths: {
-      quick: { label: 'Quick', detail: '3 rounds · ~3 min', rounds: 3 },
-      full: { label: 'Full', detail: '5 rounds · ~5 min', rounds: 5 },
-      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, hidden: true }
-    }
-  },
   know: {
     id: 'know',
     group: 'social',
@@ -846,12 +512,127 @@ export const MODES = {
       quick: { label: 'Quick', detail: '2 questions each · ~6 min', rounds: 2, qs: 8 },
       full: { label: 'Full', detail: '3 questions each · ~10 min', rounds: 3, qs: 12 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, qs: 3, hidden: true },
-      tour: { label: 'Tour', detail: 'tour', rounds: 1, qs: 4, hidden: true }
+      mix: { label: 'Mix', detail: 'mix', rounds: 1, qs: 4, hidden: true }
+    }
+  },
+  ladder: {
+    id: 'ladder',
+    group: 'trivia',
+    steps: [
+      { icon: '🪜', label: 'Clues appear one by one' },
+      { icon: '🤔', label: 'Who or what is it?' },
+      { icon: '🔒', label: 'Lock in early', tag: 'more points' },
+      { icon: '🔥', label: 'Right in a row', tag: 'streak' }
+    ],
+    name: 'Clue Ladder',
+    icon: '🪜',
+    color: '#0ea5e9',
+    tagline: 'Fewer clues, more points. How brave are you?',
+    how: [
+      'A mystery person, place or thing. Clues show up one at a time, from hard to easy.',
+      'Six answers are on your phone. Lock one in whenever you think you know it.',
+      'Lock in on the 1st clue for 1000 points, then 800, 600, 400, 200. A wrong answer gets nothing.',
+      'Right answers in a row build a 🔥 streak for bonus points. In teams, everyone answers and the team gets its average.'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '8 mysteries · ~10 min', rounds: 8 },
+      full: { label: 'Full', detail: '14 mysteries · ~18 min', rounds: 14 },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
+      mix: { label: 'Mix', detail: 'mix', rounds: 3, hidden: true }
+    }
+  },
+  top5: {
+    id: 'top5',
+    group: 'trivia',
+    steps: [
+      { icon: '🏅', label: 'A top 5 list' },
+      { icon: '🔟', label: '10 options, 5 are right' },
+      { icon: '👆', label: 'Pick your 5', tag: '+200 each' },
+      { icon: '🎯', label: 'All five right', tag: '+500' }
+    ],
+    name: 'Top 5',
+    icon: '🏅',
+    color: '#f59e0b',
+    tagline: 'Five are in the list. Five are fakes.',
+    how: [
+      'A list appears, like "The 5 biggest countries". Ten options, but only five are in the top 5.',
+      'Pick up to five on your phone and lock them in. Talk it over: you have time!',
+      '+200 for every right pick, and +500 more for all five. The list is revealed from #5 to #1.',
+      'In teams, everyone picks and the team gets its average.'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '6 lists · ~10 min', rounds: 6 },
+      full: { label: 'Full', detail: '10 lists · ~16 min', rounds: 10 },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true },
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true }
+    }
+  },
+  hilo: {
+    id: 'hilo',
+    group: 'trivia',
+    steps: [
+      { icon: '⚖️', label: 'Two things' },
+      { icon: '👆', label: 'Which is more?' },
+      { icon: '⚡', label: 'Right and fast', tag: 'up to 500' },
+      { icon: '🔥', label: 'Build a streak', tag: 'bonus' }
+    ],
+    name: 'Higher or Lower',
+    icon: '⚖️',
+    color: '#10b981',
+    tagline: 'Which is bigger, older, taller? Quick!',
+    how: [
+      'Two things appear on the big screen: which one is bigger, older, taller, longer…?',
+      'Tap your pick on your phone. Right = 300 points, plus up to 200 for being fast.',
+      'Every right answer in a row grows your 🔥 streak: +50 more for each one.',
+      'In teams, everyone answers and the team gets its average.'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '12 pairs · ~6 min', rounds: 12 },
+      full: { label: 'Full', detail: '20 pairs · ~10 min', rounds: 20 },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 3, hidden: true },
+      mix: { label: 'Mix', detail: 'mix', rounds: 6, hidden: true }
+    }
+  },
+  showdown: {
+    id: 'showdown',
+    group: 'trivia',
+    steps: [
+      { icon: '🎡', label: 'Spin a category' },
+      { icon: '🎲', label: 'Bet ×1, ×2 or ×3' },
+      { icon: '✅', label: 'Answer right', tag: '+500 × bet' },
+      { icon: '⚔️', label: 'Top 2 in the final showdown' }
+    ],
+    name: 'Showdown',
+    icon: '⚔️',
+    color: '#e11d48',
+    tagline: 'Spin, bet, answer. Then the top two fight it out.',
+    how: [
+      'The wheel picks a category. The player in last place gets to pick instead every few rounds.',
+      'See the category, then bet: Safe ×1, Bold ×2 (wrong = −250) or All-in ×3 (wrong = −500).',
+      'Answer on your phone: 500 points × your bet, plus a speed bonus. 3 right in a row = 🔥 streak bonus.',
+      'Then the top two face off in the final, 5 questions. Everyone else backs a finalist for +500 if they win!'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '10 questions + final · ~15 min', rounds: 10 },
+      full: { label: 'Full', detail: '18 questions + final · ~25 min', rounds: 18 },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
     }
   }
 };
 
-export const MODE_LIST = ['tour', 'mix', 'board', 'wedge', 'fakeout', 'pindrop', 'closest', 'timeline', 'peek', 'hum', 'whowrote', 'oddone', 'hottake', 'know', 'jokes', 'doodle', 'scribble', 'sketch', 'reflex', 'bomb', 'blackjack', 'noon', 'soda', 'egg', 'spin', 'balloon', 'reel', 'pong', 'tug', 'flip', 'maze', 'beat'];
+// Pace (picked by the VIP in the lobby): x stretches the answer timers. On Quick, result screens
+// move on by themselves; on Normal and Relaxed they wait for the VIP to tap Next.
+export const PACE = {
+  quick: { label: 'Quick', icon: '⚡', x: 1, detail: 'Short timers, results move on by themselves' },
+  normal: { label: 'Normal', icon: '🙂', x: 1.4, detail: 'Longer timers, the VIP taps Next after results' },
+  relaxed: { label: 'Relaxed', icon: '🛋️', x: 1.9, detail: 'Lots of time to talk it over, the VIP taps Next' }
+};
+
+export const MODE_LIST = ['mix', 'showdown', 'board', 'wedge', 'ladder', 'top5', 'hilo', 'fakeout', 'pindrop', 'closest', 'timeline', 'peek', 'hum', 'whowrote', 'oddone', 'hottake', 'know', 'jokes', 'doodle', 'scribble', 'sketch', 'reflex', 'blackjack'];
 
 // Mode groups for the picker, home page and How to play page.
 export const GROUPS = [
@@ -859,8 +640,7 @@ export const GROUPS = [
   { id: 'trivia', label: 'Trivia', icon: '🧠' },
   { id: 'social', label: 'Social', icon: '💬' },
   { id: 'drawing', label: 'Drawing', icon: '✏️' },
-  { id: 'action', label: 'Action', icon: '⚡' },
-  { id: 'move', label: 'Move', icon: '🤸' }
+  { id: 'action', label: 'Action', icon: '⚡' }
 ];
 export const modesIn = (g) => MODE_LIST.filter((id) => MODES[id].group === g);
 export const GROUP_LIST = GROUPS.filter((g) => modesIn(g.id).length);
@@ -880,8 +660,8 @@ export const EXTRAS = [
 ];
 
 export function lengthOf(settings) {
-  // Party Tour runs one short round of another mode at a time.
-  if ((settings.game === 'tour' || settings.game === 'mix') && settings.sub && MODES[settings.sub]?.lengths.tour) return MODES[settings.sub].lengths.tour;
+  // Party Mix runs one short round of another mode at a time.
+  if (settings.game === 'mix' && settings.sub && MODES[settings.sub]?.lengths.mix) return MODES[settings.sub].lengths.mix;
   const m = MODES[settings.game] || MODES.board;
   return m.lengths[settings.length] || m.lengths.quick;
 }

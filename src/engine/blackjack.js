@@ -53,7 +53,7 @@ function startRound(g) {
   b.points = {};
   b.best = {};
   b.gained = {};
-  b.until = g.now() + (b.round === 1 ? T.intro : 0) + T.bet;
+  b.until = g.now() + (b.round === 1 ? T.intro : 0) + g.pace(T.bet);
   s.phase = 'bjbet';
   g.save();
 }
@@ -80,7 +80,7 @@ function deal(g) {
   }
   b.dealer = [draw(b), draw(b)];
   b.shown = 1;
-  b.until = g.now() + T.play;
+  b.until = g.now() + g.pace(T.play);
   s.phase = 'bjplay';
   // Ace peeks: with a blackjack the hand ends right away.
   if (!waitingPlay(g).length || isBlackjack(b.dealer)) startDealer(g);
@@ -188,10 +188,11 @@ export default {
   tick(g, now) {
     const s = g.state;
     const b = s.bj;
-    if (!b || !b.until || now < b.until) return;
+    if (!b || !b.until) return;
+    if (s.phase === 'bjresult') { if (g.resultDone(b.until)) next(g); return; }
+    if (now < b.until) return;
     if (s.phase === 'bjbet') deal(g);
     else if (s.phase === 'bjplay') startDealer(g);
     else if (s.phase === 'bjdealer') dealerStep(g);
-    else if (s.phase === 'bjresult') next(g);
   }
 };

@@ -25,7 +25,7 @@ function startRound(g) {
   f.order = [];
   f.step = -1;
   f.gained = {};
-  f.until = g.now() + T.intro + T.lie;
+  f.until = g.now() + T.intro + g.pace(T.lie);
   s.phase = 'lie';
   g.save();
 }
@@ -70,7 +70,7 @@ function startPick(g) {
   }
   f.options = shuffle(opts);
   f.picks = {};
-  f.until = g.now() + T.pick;
+  f.until = g.now() + g.pace(T.pick);
   s.phase = 'pick';
   g.save();
 }
@@ -155,6 +155,6 @@ export default {
     if (!f) return;
     if (s.phase === 'lie' && now >= f.until) startPick(g);
     else if (s.phase === 'pick' && now >= f.until) startReveal(g);
-    else if (s.phase === 'freveal' && now >= f.nextAt) revealStep(g);
+    else if (s.phase === 'freveal' && (f.step < f.order.length - 1 ? now >= f.nextAt : g.resultDone(f.nextAt))) revealStep(g);
   }
 };

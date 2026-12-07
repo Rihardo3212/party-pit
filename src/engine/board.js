@@ -98,7 +98,7 @@ function settleBuzz(g) {
   s.current.buzzUnit = first.uid;
   // How fast they buzzed after the buzzers opened (for the Fastest Finger award).
   g.mem.buzzMs = s.current.closeAt ? first.ts - (s.current.closeAt - T.buzz) : null;
-  s.current.answerUntil = g.now() + T.answer;
+  s.current.answerUntil = g.now() + g.pace(T.answer);
   s.phase = 'answer';
   save(g);
 }
@@ -133,7 +133,7 @@ function resolve(g, right, chosen) {
   } else {
     s.phase = 'question';
     cur.open = true;
-    cur.closeAt = g.now() + T.buzz;
+    cur.closeAt = g.now() + g.pace(T.buzz);
     save(g);
   }
 }
@@ -147,6 +147,14 @@ function reveal(g, result, chosen = null, winner = null) {
   cur.result = result;
   cur.chosen = chosen;
   cur.winner = winner;
+  // Catch-up: nobody got it, so last place picks the next question.
+  s.board.comeback = false;
+  if (result !== 'correct') {
+    const here = s.unitOrder.filter((u) => g.unitHere(u));
+    const low = Math.min(...here.map((u) => s.units[u].score));
+    const last = here.filter((u) => s.units[u].score === low);
+    if (last.length && last.length < here.length) { s.turn = pick(last); s.board.comeback = true; }
+  }
   cur.revealUntil = g.now() + T.reveal;
   s.phase = 'reveal';
   save(g);
@@ -170,7 +178,7 @@ function startFinal(g) {
     answers: {},
     judged: {},
     deltas: {},
-    betUntil: g.now() + T.finalIntro + T.bet,
+    betUntil: g.now() + T.finalIntro + g.pace(T.bet),
     until: null,
     order: [],
     revealIdx: -1,
@@ -195,7 +203,7 @@ function bet(g, from, amount) {
 function startFinalQuestion(g) {
   const s = g.state;
   for (const u of s.unitOrder) if (s.final.bets[u] === undefined) s.final.bets[u] = 0;
-  s.final.until = g.now() + T.final;
+  s.final.until = g.now() + g.pace(T.final);
   s.phase = 'finalQ';
   save(g);
 }
@@ -240,7 +248,7 @@ export default {
     s.board = s.board ?? null;
     s.current = s.current ?? null;
     s.final = s.final ?? null;
-    if (s.board) { s.board.used = s.board.used || {}; s.board.q = s.board.q || {}; }
+    if (s.board) { s.board.used = s.board.used || {}; s.board.q = s.board.q || {}; s.board.comeback = !!s.board.comeback; }
     if (s.current) {
       const c = s.current;
       c.lockedOut = c.lockedOut || {};
@@ -305,7 +313,7 @@ export default {
         if (cur && now >= cur.answerUntil) resolve(g, false, null);
         break;
       case 'reveal':
-        if (cur && now >= cur.revealUntil) {
+        if (cur && g.resultDone(cur.revealUntil)) {
           s.board.used[`${cur.c}-${cur.r}`] = true;
           s.current = null;
           if (Object.keys(s.board.used).length >= s.board.cats.length * s.board.rows) { if (s.board.noFinal) g.finish(); else startFinal(g); }

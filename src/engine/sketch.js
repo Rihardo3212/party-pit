@@ -92,7 +92,7 @@ function startRound(g) {
 
 function startDraw(g) {
   const m = g.state.sketch;
-  m.until = g.now() + T.draw;
+  m.until = g.now() + g.pace(T.draw);
   g.state.phase = 'mdraw';
   g.save();
 }
@@ -163,6 +163,6 @@ export default {
     if (s.phase === 'mlook' && now >= m.lookUntil) startDraw(g);
     // A little grace after the clock, so drawings sent at the last second still arrive.
     else if (s.phase === 'mdraw' && now >= m.until + 800) startReveal(g);
-    else if (s.phase === 'mreveal' && now >= m.nextAt) next(g);
+    else if (s.phase === 'mreveal' && g.resultDone(m.nextAt)) next(g);
   }
 };

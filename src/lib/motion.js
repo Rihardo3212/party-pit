@@ -5,8 +5,8 @@ export const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(p
 
 const FRAME = ['lobby', 'teamdraw', 'intro', 'end'];
 
-// Every engine keeps a "round" counter in its own state object (s.hot.round, s.tour.round...).
-// Joining them gives a key that changes on every new round, of the mode or of the Party Tour.
+// Every engine keeps a "round" counter in its own state object (s.hot.round, s.mix.round...).
+// Joining them gives a key that changes on every new round, of the mode or of Party Mix.
 export function roundKey(s) {
   if (!s) return '';
   let k = '';

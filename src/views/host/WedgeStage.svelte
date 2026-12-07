@@ -41,6 +41,9 @@
       <div class="qhead">
         <span class="chip" style="--c:{cat.color}; --cd:color-mix(in srgb, {cat.color} 55%, #000)">{cat.icon} {cat.name}</span>
         <span class="chip sun">{w.q.type === 'num' ? '🎯 Closest wins' : 'Everyone answers!'}</span>
+        {#if Object.keys(w.comeback || {}).length}
+          <span class="chip" style="--c:#f97316; --cd:#c2410c">🆘 Comeback: {Object.keys(w.comeback).map((u) => s.units[u]?.name).join(' & ')}</span>
+        {/if}
       </div>
       <div class="qwrap pop-in">
         <Marquee color={cat.color} lit={s.phase === 'wq'}><h1 class="qtext">{w.q.text}</h1></Marquee>

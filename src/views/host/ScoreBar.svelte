@@ -80,6 +80,7 @@
         <span class="float" class:minus={f.d < 0}>{f.d > 0 ? '+' : '−'}{Math.abs(f.d)}</span>
       {/each}
       {#if rank === 0 && (u.score || 0) > 0 && units.length > 1}<span class="crown">👑</span>{/if}
+      {#if (s.streak?.[u.id] || 0) >= 2}{#key s.streak[u.id]}<span class="fire pop-in" title="Right in a row">🔥{s.streak[u.id]}</span>{/key}{/if}
     </div>
   {/each}
 </footer>
@@ -108,6 +109,10 @@
   .sname { font-weight: 800; font-size: 1.1rem; opacity: 0.7; }
   .spts { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; }
   .spts.neg { color: var(--red); }
+  .fire {
+    position: absolute; top: -14px; right: 6px; background: #f97316; color: #fff; font-family: var(--font-display);
+    font-size: 1rem; border-radius: 999px; padding: 0 0.5rem 0.05rem; box-shadow: 0 4px 12px -4px #f97316;
+  }
   .crown { position: absolute; top: -21px; left: 9px; font-size: 1.7rem; transform: rotate(-14deg); animation: crown 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
   @keyframes crown { from { transform: translateY(-20px) rotate(-40deg) scale(0.3); opacity: 0; } }
   .float {

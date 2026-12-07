@@ -12,7 +12,6 @@ import { PLACES } from './places.js';
 import { CLOSEST } from './closest.js';
 import { PROMPTS } from './whowrote.js';
 import { HOT_TAKES } from './hottakes.js';
-import { BOMB_CATS } from './bombcats.js';
 
 export const LINES = {
   // ---------- lobby / start ----------
@@ -60,10 +59,6 @@ export const LINES = {
     "Pin Drop! Look at the photo and stick a pin where you think it is. Geography teachers, this is your moment.",
     "It's Pin Drop! Where in the world are we? Drop your pin and find out!"
   ],
-  intro_tour: [
-    "This is Party Tour! Roll the dice, move around the board, and win mini games along the way.",
-    "Party Tour! A board game made of mini games. Roll well, play better."
-  ],
   intro_closest: [
     "This is Closest Call! Guess the number. Closest guess wins the points.",
     "Closest Call! You don't have to know the answer. Just be closer than your mates."
@@ -100,13 +95,25 @@ export const LINES = {
     "Hum Hunt! I'll play a famous tune, you buzz in and name it. I've been practising.",
     "It's Hum Hunt! Ears open, buzzers ready. And no humming along, it's distracting."
   ],
-  intro_bomb: [
-    "Bomb Pass! Type a word that fits the category to pass the bomb. Don't be holding it when it goes bang!",
-    "It's Bomb Pass! Think fast, type faster, and pass that bomb along. Tick tock!"
-  ],
   intro_mix: [
-    "Quick Party! No board, no fuss. Just one surprise game after another!",
-    "It's Quick Party! I pick the games, you win them. Let's go, let's go!"
+    "Party Mix! A little bit of every game, one after another. Something for everyone!",
+    "It's Party Mix! Trivia, drawing, bluffing, the lot. And whoever's losing picks what comes next!"
+  ],
+  intro_ladder: [
+    "Clue Ladder! The clues get easier as we go, but the points get smaller. How brave are you feeling?",
+    "It's Clue Ladder! Lock in early for big points, or wait and play it safe. Your choice!"
+  ],
+  intro_top5: [
+    "Top Five! Five of the answers are in the list, and five are fakes. Talk it over!",
+    "It's Top Five! Pick the five that belong. Don't get fooled by the impostors."
+  ],
+  intro_hilo: [
+    "Higher or Lower! Two things, one question. Which is more? Quick now!",
+    "It's Higher or Lower! Fast fingers, sharp brains, and keep that streak going!"
+  ],
+  intro_showdown: [
+    "Welcome to the Showdown! Spin the wheel, place your bets, and the top two meet in the final!",
+    "It's Showdown time! Bet big, answer right, and fight your way to the final face-off!"
   ],
   intro_jokes: [
     "Inside Jokes! Tonight's questions were written by you lot. I take no responsibility.",
@@ -119,50 +126,6 @@ export const LINES = {
   intro_reflex: [
     "This is Reflex Rumble! Quick little challenges. Fingers at the ready!",
     "Reflex Rumble! Tap, mash and shake your way to glory."
-  ],
-  intro_noon: [
-    "High Noon! Holster your phones, partners. When I say draw, you'd better be quick.",
-    "It's High Noon! Fastest draw wins. Shoot too early and you're out, cowboy."
-  ],
-  intro_soda: [
-    "Soda Shake! Grip your phone and shake it like a fizzy drink. Hold on tight!",
-    "It's Soda Shake! Shake, shake, shake! Please don't throw your phone at the telly."
-  ],
-  intro_egg: [
-    "Egg Run! Hold your phone flat like a spoon with an egg on it. Don't crack it!",
-    "It's Egg Run! Steady hands, everyone. One wobble and it's scrambled eggs."
-  ],
-  intro_spin: [
-    "Spin Cycle! Hold your phone out and spin around. Mind the furniture!",
-    "It's Spin Cycle! Round and round you go. Try not to fall over."
-  ],
-  intro_balloon: [
-    "Balloon Blow! Blow into your phone to pump up your balloon. First to pop wins!",
-    "It's Balloon Blow! Huff and puff, everybody. Mind the spit."
-  ],
-  intro_reel: [
-    "Reel It In! Flick to cast, wind in circles to reel. And when it tugs, ease off!",
-    "It's Reel It In! There's a big one out there. Go and get it."
-  ],
-  intro_pong: [
-    "Ping Pong Rally! Swing your phone when the ball comes to you. Miss it and you're out!",
-    "It's Ping Pong Rally! Watch the ball, swing on time, and please hold on to your phone."
-  ],
-  intro_tug: [
-    "Tug of War! Yank your phone back, again and again. Pull them over the line!",
-    "It's Tug of War! Pull! Pull! Pull! Muscles at the ready."
-  ],
-  intro_flip: [
-    "Pancake Flip! Flick your phone up to toss, then hold it flat to catch.",
-    "It's Pancake Flip! Highest flips win. Dropped pancakes don't count."
-  ],
-  intro_maze: [
-    "Tilt Maze! Tilt your phone to roll the ball to the flag. First one out wins!",
-    "It's Tilt Maze! Gentle tilts, everyone. Gentle!"
-  ],
-  intro_beat: [
-    "Beat Keeper! Shake or tap on every beat. Feel the rhythm!",
-    "It's Beat Keeper! Listen to the count-in, then stay on the beat."
   ],
   intro_blackjack: [
     "Blackjack! Get close to twenty-one without going over, and beat Ace, our robot dealer.",
@@ -498,22 +461,6 @@ export const LINES = {
     "What reflexes! Are you even human?",
     "And we have a winner!"
   ],
-  move_noon: ["Holster those phones. Steady now."],
-  move_soda: ["Grip it tight. Get ready to shake!"],
-  move_egg: ["Phones flat, everyone. Eggs on spoons."],
-  move_spin: ["Find some space. Ready to spin?"],
-  move_balloon: ["Phones to your mouths. Deep breath!"],
-  move_reel: ["Rods at the ready. Get set to cast!"],
-  move_pong: ["Paddles up! Watch the ball."],
-  move_tug: ["Grab the rope. Both hands!"],
-  move_flip: ["Pans ready. Let's flip some pancakes!"],
-  move_maze: ["Phones flat. Here comes the maze."],
-  move_beat: ["Listen closely. Here comes the beat."],
-  moveWin: [
-    "What a performance!",
-    "Look at you go! Superstar.",
-    "That's how it's done!"
-  ],
   bjBet: [
     "Place your bets, everyone!",
     "How brave are we feeling? Place your bets."
@@ -527,45 +474,122 @@ export const LINES = {
     "The house wins! The robot looks very smug."
   ],
 
-  // ---------- Party Tour ----------
-  tourRoll: [
-    "Dice at the ready! Everybody roll!",
-    "Roll the dice! Let's see where fate takes you.",
-    "Phones out, and roll!"
-  ],
-  tourBonus: [
-    "A bonus space! Lucky you!",
-    "Ooh, free points! Don't spend them all at once."
-  ],
   drumroll: [
     "Drum roll, please!",
     "And the winner is...",
     "The moment of truth! Drum roll!"
   ],
-  tourGoal: [
-    "Right in the middle of the spiral! That's the goal! Five hundred points!",
-    "Bullseye! You made it to the star! Have a huge pile of points!"
+  mixPick_closest: ["Next up, Closest Call! Get your guessing hats on."],
+  mixPick_timeline: ["Next up, Timeline! Put history in order."],
+  mixPick_pindrop: ["Next up, Pin Drop! Where in the world are we?"],
+  mixPick_reflex: ["Next up, Reflex Rumble! Fingers ready!"],
+  mixPick_sketch: ["Next up, Memory Sketch! Eyes on the screen."],
+  mixPick_oddone: ["Next up, Odd One Out! Somebody's a spy."],
+  mixPick_wedge: ["Next up, Wedge Rush! Spin that wheel."],
+  mixPick_board: ["Next up, Brain Board! Buzzers at the ready."],
+
+  // ---------- Party Mix ----------
+  mixScore: [
+    "And that game goes to... well, look at the board!",
+    "Points on the board! On to the next one.",
+    "Lovely stuff. What's next, I wonder?"
   ],
-  tourTrap: [
-    "Oh dear, a trap! That's going to sting.",
-    "Ouch! Mind your step next time."
+  mixChoose: [
+    "Last place gets to pick the next game. Choose wisely!",
+    "Bottom of the table? Then you choose what we play next. Every cloud!"
   ],
-  tourLap: [
-    "Round the board you go! Lap bonus!",
-    "Another lap! Have some points for the journey."
+  mixPick_fakeout: ["Next up, Fake Out! Time to tell some porkies."],
+  mixPick_whowrote: ["Next up, Who Wrote That? Let's see how well you know each other."],
+  mixPick_blackjack: ["Next up, Blackjack! Ace the robot is shuffling the cards."],
+  mixPick_ladder: ["Next up, Clue Ladder! How many clues do you need?"],
+  mixPick_top5: ["Next up, Top Five! Five right, five wrong."],
+  mixPick_hilo: ["Next up, Higher or Lower! Quick decisions only."],
+
+  // ---------- Clue Ladder ----------
+  ladderGo: [
+    "Here's your first clue. Anybody brave enough already?",
+    "Clue number one! It only gets easier from here.",
+    "Who or what am I? Here comes the first clue."
   ],
-  tourPick_closest: ["Next up, Closest Call! Get your guessing hats on."],
-  tourPick_timeline: ["Next up, Timeline! Put history in order."],
-  tourPick_pindrop: ["Next up, Pin Drop! Where in the world are we?"],
-  tourPick_reflex: ["Next up, Reflex Rumble! Fingers ready!"],
-  tourPick_sketch: ["Next up, Memory Sketch! Eyes on the screen."],
-  tourPick_oddone: ["Next up, Odd One Out! Somebody's a spy."],
-  tourPick_wedge: ["Next up, Wedge Rush! Spin that wheel."],
-  tourPick_board: ["Next up, Brain Board! Buzzers at the ready."],
-  tourScore: [
-    "And that round goes to... well, look at the board!",
-    "Points on the board! Back to the dice.",
-    "Lovely stuff. Back to the tour!"
+  ladderEarly: [
+    "Somebody's locked in already! Bold. Very bold.",
+    "A lock-in on the first clue! Either a genius or a gambler."
+  ],
+  ladderReveal: [
+    "Let's see who climbed the ladder!",
+    "And the answer is...",
+    "Did you get there in time?"
+  ],
+  ladderNobody: [
+    "Nobody got it! Not even with all those clues. Tsk tsk.",
+    "Oh dear. A ladder too far, I think."
+  ],
+
+  // ---------- Top 5 ----------
+  top5Go: [
+    "Five are right, five are wrong. Talk amongst yourselves!",
+    "Here's the list. Which five belong at the top?",
+    "Top five time! Have a good natter about it."
+  ],
+  top5Reveal: [
+    "Let's count them down, from number five to number one!",
+    "Here comes the real top five!"
+  ],
+  top5Perfect: [
+    "All five! A perfect list! I'm genuinely impressed.",
+    "Five out of five! Somebody's been reading encyclopaedias."
+  ],
+
+  // ---------- Higher or Lower ----------
+  hiloGo: [
+    "Which is more? Quick!",
+    "Higher or lower? Go!",
+    "Here's the next pair. Don't think too long!"
+  ],
+  hiloStreak: [
+    "That streak is on fire!",
+    "Another one! This streak is getting hot!",
+    "Unstoppable! Keep it going!"
+  ],
+  hiloSplit: [
+    "Ooh, you lot are split right down the middle on that one.",
+    "A real head scratcher, that one!"
+  ],
+
+  // ---------- Showdown ----------
+  sdSpin: [
+    "Round and round the wheel goes!",
+    "Spin that wheel! Where will it stop?",
+    "Let's see which category we get!"
+  ],
+  sdChoose: [
+    "The player at the bottom picks the category this time. A little helping hand!",
+    "Last place, you're in charge. Pick a category!"
+  ],
+  sdBet: [
+    "Place your bets! Safe, bold, or all in?",
+    "How sure are you? Bet wisely!",
+    "Bets, please! Fortune favours the brave. Usually."
+  ],
+  sdAllIn: [
+    "All in! Somebody's feeling confident.",
+    "An all in bet! Oh, I love a bit of drama."
+  ],
+  sdStreak: [
+    "Three in a row! That's a streak bonus!",
+    "On fire! Have some streak points!"
+  ],
+  sdFinal: [
+    "It's the final showdown! Our top two go head to head!",
+    "And now, the moment we've been waiting for. The final showdown!"
+  ],
+  sdBack: [
+    "Everybody else, back a finalist! Pick the winner and get five hundred points.",
+    "Who do you think will win the final? Place your support!"
+  ],
+  sdFinalWin: [
+    "And the showdown goes to...",
+    "What a final! And the winner of the showdown is..."
   ],
 
   // ---------- Hot Take ----------
@@ -613,22 +637,6 @@ export const LINES = {
     "Lovely tune, that one."
   ],
 
-  // ---------- Bomb Pass ----------
-  bombVote: [
-    "Hmm, does that count? You decide!",
-    "That's a bold one. Thumbs up or thumbs down?",
-    "Is that allowed? Vote, quickly!"
-  ],
-  bombNo: [
-    "Rejected! Try again, quickly!",
-    "Nope! That one didn't count."
-  ],
-  bombBoom: [
-    "Kaboom! Oh dear. Somebody's a bit crispy.",
-    "Boom! That's going to cost you.",
-    "And it's gone off! Unlucky!",
-    "Bang! Well, somebody had to hold it."
-  ],
 
   // ---------- Who Knows Who ----------
   knowWrite: [
@@ -651,28 +659,10 @@ export const LINES = {
     "A total mystery! You're harder to read than a doctor's handwriting."
   ],
 
-  // ---------- Party Tour: items and spaces ----------
-  tourItem: [
-    "A present! Ooh, what's inside?",
-    "Free item! Use it wisely. Or wildly."
-  ],
-  tourShop: [
-    "Shopping time! A little something for later.",
-    "Kerching! A shiny new item."
-  ],
-  tourShield: [
-    "Saved by the shield! Clever.",
-    "The shield blocks it! Not today, trap."
-  ],
-  tourDouble: ["Double dice! Twice the rolling, twice the fun!"],
-  tourSwap: ["A swap! Everybody shuffle!", "Swapsies! Didn't see that coming."],
-  tourSteal: ["Daylight robbery! Points stolen!", "A thief in our midst! Hide your points."],
-  tourBlocked: ["Blocked by a shield! Better luck next time, you little rascal."],
-  tourPick_hottake: ["Next up, Hot Take! Spicy opinions ahead."],
-  tourPick_peek: ["Next up, Pixel Peek! Squint those eyes."],
-  tourPick_hum: ["Next up, Hum Hunt! Name that tune."],
-  tourPick_bomb: ["Next up, Bomb Pass! Don't hold it too long."],
-  tourPick_know: ["Next up, Who Knows Who! How well do you know each other?"],
+  mixPick_hottake: ["Next up, Hot Take! Spicy opinions ahead."],
+  mixPick_peek: ["Next up, Pixel Peek! Squint those eyes."],
+  mixPick_hum: ["Next up, Hum Hunt! Name that tune."],
+  mixPick_know: ["Next up, Who Knows Who! How well do you know each other?"],
 
   // ---------- Audience and awards ----------
   crowd: [
@@ -693,7 +683,6 @@ export const LINES = {
   award_reflex: ["Lightning Reflexes! Are you sure you're not a robot?"],
   award_close: ["Bullseye! Uncanny accuracy."],
   award_hot: ["Spice Lord! The hottest takes in the house."],
-  award_boom: ["Butterfingers! You really can't hold on to a bomb, can you?"],
   award_bff: ["Best Friend! You know everybody's secrets."],
   award_open: ["Open Book! Everyone knows you inside out."],
   award_eye: ["Sharp Eye! Nothing gets past you."],
@@ -749,7 +738,6 @@ export function voiceId(text) {
 
 export const teamLine = (text, team) => text.replace(/\{team\}/g, team);
 export const placeLine = (p) => `${p.name}! ${p.where}.`;
-export const bombCatLine = (c) => `The category is... ${c.cat}!`;
 
 /** Every piece of text Lewis may say, for the voice generator. */
 export function allSpokenLines() {
@@ -769,7 +757,6 @@ export function allSpokenLines() {
   CLOSEST.forEach((q) => out.add(q.q));
   PROMPTS.forEach((p) => out.add(p));
   HOT_TAKES.forEach((h) => out.add(h));
-  BOMB_CATS.forEach((c) => out.add(bombCatLine(c)));
   return [...out].map((t) => spoken(t)).filter(Boolean);
 }
 

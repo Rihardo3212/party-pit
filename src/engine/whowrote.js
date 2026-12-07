@@ -31,7 +31,7 @@ function startRound(g) {
   w.text = null;
   w.guesses = {};
   w.gained = {};
-  w.until = g.now() + (w.round === 1 ? T.intro : 0) + T.write;
+  w.until = g.now() + (w.round === 1 ? T.intro : 0) + g.pace(T.write);
   s.phase = 'wwrite';
   g.save();
 }
@@ -64,7 +64,7 @@ function nextAnswer(g) {
   w.text = w.answers[w.queue[w.idx]];
   w.guesses = {};
   w.gained = {};
-  w.until = g.now() + T.guess;
+  w.until = g.now() + g.pace(T.guess);
   s.phase = 'wguess';
   g.save();
 }

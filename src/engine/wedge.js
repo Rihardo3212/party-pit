@@ -68,6 +68,12 @@ function startSpin(g) {
   w.answers = {};
   w.results = {};
   w.winner = null;
+  // Catch-up: anyone 2+ wedges behind the leader gets Comeback. Their right answer wins the wedge
+  // even when someone else was faster.
+  const counts = s.unitOrder.map((u) => wedgeCount(s.units[u]));
+  const top = Math.max(0, ...counts);
+  w.comeback = {};
+  s.unitOrder.forEach((u, i) => { if (top - counts[i] >= 2) w.comeback[u] = true; });
   s.phase = 'spin';
   g.save();
 }
@@ -79,7 +85,7 @@ function startQuestion(g) {
   const q = chooseQuestion(s, cat);
   w.q = { ...q, cat: cat.id, answer: null, correctIndex: null };
   w.startAt = g.now();
-  w.until = g.now() + (q.type === 'num' ? T.num : T.mc);
+  w.until = g.now() + g.pace(q.type === 'num' ? T.num : T.mc);
   s.phase = 'wq';
   g.save();
 }
@@ -119,7 +125,7 @@ function reveal(g) {
       const pts = ok ? 100 + Math.round(400 * Math.max(0, 1 - a.t / limit)) : 0;
       results[u] = { ok, pts };
       if (ok) { g.stat(u, 'right'); g.statMin(u, 'buzz', a.t); } else if (a) g.stat(u, 'wrong');
-      if (ok && !s.units[u].wedges[cat.id]) candidates.push({ u, key: a.t });
+      if (ok && !s.units[u].wedges[cat.id]) candidates.push({ u, key: a.t - (w.comeback[u] ? 1e9 : 0) });
     }
   } else {
     const dists = {};
@@ -131,7 +137,7 @@ function reveal(g) {
       const pts = ok ? (d === 0 ? 500 : 300) : 0;
       results[u] = { ok, pts, dist: d ?? null };
       if (ok) g.stat(u, 'close');
-      if (d !== undefined && !s.units[u].wedges[cat.id]) candidates.push({ u, key: d * 1e6 + w.answers[u].t });
+      if (d !== undefined && !s.units[u].wedges[cat.id]) candidates.push({ u, key: d * 1e6 + w.answers[u].t - (w.comeback[u] && d === best ? 1e15 : 0) });
     }
   }
 
@@ -153,6 +159,7 @@ export default {
       const w = s.wedge;
       w.answers = w.answers || {};
       w.results = w.results || {};
+      w.comeback = w.comeback || {};
       w.used = w.used || {};
       w.q = w.q ?? null;
       w.winner = w.winner ?? null;
@@ -174,7 +181,7 @@ export default {
     if (!w) return;
     if (s.phase === 'spin' && now >= w.spin.until) startQuestion(g);
     else if (s.phase === 'wq' && now >= w.until) reveal(g);
-    else if (s.phase === 'wreveal' && now >= w.revealUntil) {
+    else if (s.phase === 'wreveal' && g.resultDone(w.revealUntil)) {
       const done = s.unitOrder.some((u) => Object.keys(s.units[u].wedges).length >= w.need);
       if (done || w.round >= (w.max || MAX_ROUNDS)) g.finish(rankWedge(s));
       else startSpin(g);

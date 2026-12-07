@@ -2,9 +2,8 @@
 // Host.svelte) and picks a line.
 
 import { say, hush, preload, lewis } from './presenter.svelte.js';
-import { line, placeLine, bombCatLine } from '../content/presenter.js';
+import { line, placeLine } from '../content/presenter.js';
 import { placeById } from '../engine/pindrop.js';
-import { catOf } from '../engine/bomb.js';
 import { drumAt, revealAt } from './awards.js';
 
 const count = (o) => Object.keys(o || {}).length;
@@ -177,9 +176,6 @@ function phase(a, b) {
     case 'rready': if (b.reflex?.game) say(line(`reflex_${b.reflex.game}`), { interrupt: true, maxWait: 1000 }); break;
     case 'rgo': hush(); break;
     case 'rresult': if (chance(0.5)) say(line('reflexWin'), { interrupt: true }); break;
-    case 'vready': if (b.move?.game && (b.move.round > 1 || b.settings.sub)) say(line(`move_${b.move.game}`), { interrupt: true, maxWait: 1500 }); break;
-    case 'vgo': hush(); break;
-    case 'vresult': if (Object.values(b.move?.points || {}).includes(1000) && chance(0.6)) say(line('moveWin'), { interrupt: true }); break;
     case 'bjbet': if (b.bj?.round > 1 && chance(0.5)) say(line('bjBet'), { maxWait: 2000 }); break;
     case 'bjresult': {
       const d = b.bj?.dealer || [];
@@ -192,11 +188,55 @@ function phase(a, b) {
       break;
     }
 
-    // Party Tour
-    case 'troll': if (b.tour?.round === 1 || chance(0.4)) say(line('tourRoll'), { interrupt: true }); break;
-    case 'tmove': tourMove(b); break;
-    case 'tpick': if (b.tour?.mode) say(line(`tourPick_${b.tour.mode}`), { interrupt: true }); break;
-    case 'tscore': if (chance(0.5)) say(line('tourScore'), { interrupt: true }); break;
+    // Party Mix
+    case 'mchoose': say(line('mixChoose'), { interrupt: true }); break;
+    case 'mpick': if (b.mix?.mode) say(line(`mixPick_${b.mix.mode}`), { interrupt: true }); break;
+    case 'mscore': if (chance(0.5)) say(line('mixScore'), { interrupt: true }); break;
+
+    // Clue Ladder
+    case 'lclue': if (b.ladder?.round === 1 || chance(0.25)) say(line('ladderGo'), { interrupt: true, maxWait: 2000 }); break;
+    case 'lreveal': {
+      const l = b.ladder;
+      const right = Object.entries(l?.results || {}).filter(([, r]) => r.right);
+      const early = right.some(([pid]) => (l.picks[pid]?.at ?? 9) <= 1);
+      say(line(!right.length ? 'ladderNobody' : early ? 'ladderEarly' : 'ladderReveal'), { interrupt: true });
+      break;
+    }
+
+    // Top 5
+    case 't5pick': if (b.top5?.round === 1 || chance(0.4)) say(line('top5Go'), { interrupt: true, maxWait: 2500 }); break;
+    case 't5reveal': {
+      const perfect = Object.values(b.top5?.results || {}).some((r) => r.n === 5);
+      say(line(perfect ? 'top5Perfect' : 'top5Reveal'), { interrupt: true });
+      break;
+    }
+
+    // Higher or Lower (fast rounds: Lewis talks now and then)
+    case 'hlq': if (b.hilo?.round === 1) say(line('hiloGo'), { interrupt: true, maxWait: 2000 }); break;
+    case 'hlreveal': {
+      const h = b.hilo;
+      const sides = new Set(Object.values(h?.picks || {}));
+      if (Object.values(b.streak || {}).some((n) => n >= 3) && chance(0.5)) say(line('hiloStreak'), { interrupt: true });
+      else if (sides.size === 2 && chance(0.3)) say(line('hiloSplit'), { interrupt: true });
+      break;
+    }
+
+    // Showdown
+    case 'sdspin': if (chance(0.5)) say(line('sdSpin'), { interrupt: true }); break;
+    case 'sdchoose': say(line('sdChoose'), { interrupt: true }); break;
+    case 'sdbet': if (chance(0.5)) say(line('sdBet'), { interrupt: true }); break;
+    case 'sdq': case 'sdfq': read(b, b.sd?.question?.q); break;
+    case 'sdreveal': {
+      const res = Object.values(b.sd?.results || {});
+      if (res.some((r) => r.right && r.bet === 3)) say(line('sdAllIn'), { interrupt: true });
+      else if (res.some((r) => r.bonus) && chance(0.6)) say(line('sdStreak'), { interrupt: true });
+      break;
+    }
+    case 'sdback':
+      say(line('sdFinal'), { interrupt: true });
+      say(line('sdBack'), { maxWait: 6000 });
+      break;
+    case 'sdfwin': say(line('sdFinalWin'), { interrupt: true }); break;
 
     // Hot Take
     case 'hrate':
@@ -243,14 +283,6 @@ function phase(a, b) {
       break;
     }
 
-    // Bomb Pass
-    case 'bplay': {
-      const c = catOf(b.bomb?.cat);
-      if (c) say(bombCatLine(c), { interrupt: true, maxWait: 2000 });
-      break;
-    }
-    case 'bboom': say(line('bombBoom'), { interrupt: true }); break;
-
     // Who Knows Who
     case 'kwrite': say(line('knowWrite'), { interrupt: true }); break;
     case 'kguess': if (b.know?.idx === 0 || chance(0.3)) say(line('knowGuess'), { interrupt: true }); break;
@@ -283,19 +315,6 @@ function phase(a, b) {
 }
 
 function step(a, b) {
-  // Party Tour: each piece's move, and items used before rolling.
-  if (b.phase === 'tmove' && b.tour && a.tour && b.tour.moveIdx !== a.tour.moveIdx) tourMove(b);
-  const fl = b.tour?.flash;
-  if (b.phase === 'troll' && fl && fl.at !== a.tour?.flash?.at) {
-    const kind = fl.k === 'steal' ? (fl.blocked ? 'tourBlocked' : 'tourSteal') : fl.k === 'swap' ? 'tourSwap' : 'tourDouble';
-    say(line(kind), { interrupt: true, maxWait: 1200 });
-  }
-  // Bomb Pass: a word goes to the vote, or gets voted out.
-  const ba = a.bomb, bb = b.bomb;
-  if (b.phase === 'bplay' && ba && bb) {
-    if (bb.vote && !ba.vote) say(line('bombVote'), { interrupt: true, maxWait: 1000 });
-    else if (bb.flash?.t === 'no' && bb.flash.at !== ba.flash?.at && chance(0.6)) say(line('bombNo'), { interrupt: true, maxWait: 800 });
-  }
   // Fake Out reveal: each lie that fooled someone, then the truth.
   if (b.phase === 'freveal' && b.fake && a.fake && b.fake.step > a.fake.step && b.fake.step < b.fake.order.length) {
     const opt = b.fake.options.find((o) => o.id === b.fake.order[b.fake.step]);
@@ -307,19 +326,8 @@ function step(a, b) {
   }
 }
 
-function tourMove(b) {
-  const t = b.tour;
-  const ev = t?.events?.[t.moveOrder?.[t.moveIdx]];
-  if (!ev) return;
-  if (ev.kind === 'trap') say(line(ev.shield ? 'tourShield' : 'tourTrap'), { interrupt: true, maxWait: 1200 });
-  else if (ev.item) say(line(ev.bought ? 'tourShop' : 'tourItem'), { interrupt: true, maxWait: 1200 });
-  else if (ev.kind === 'goal') say(line('tourGoal'), { interrupt: true, maxWait: 1200 });
-  else if (ev.kind === 'bonus' && chance(0.7)) say(line('tourBonus'), { interrupt: true, maxWait: 1200 });
-  else if (ev.lap && chance(0.6)) say(line('tourLap'), { interrupt: true, maxWait: 1200 });
-}
-
 // Long timed phases where a "hurry up" fits at 5 seconds left.
-const HURRY = new Set(['lie', 'pick', 'ddraw', 'pguess', 'finalBet', 'finalQ', 'wq', 'cguess', 'tguess', 'wwrite', 'oclue', 'ovote', 'scdraw', 'mdraw', 'troll', 'hrate', 'kwrite', 'kguess']);
+const HURRY = new Set(['lie', 'pick', 'ddraw', 'pguess', 'finalBet', 'finalQ', 'wq', 'cguess', 'tguess', 'wwrite', 'oclue', 'ovote', 'scdraw', 'mdraw', 'mchoose', 'hrate', 'kwrite', 'kguess', 't5pick', 'sdbet', 'sdchoose']);
 
 /** Call once when a countdown reaches 5 seconds. */
 export function lewisHurry(s) {

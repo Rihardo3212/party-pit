@@ -41,7 +41,7 @@ function startRound(g) {
   o.guesses = {};
   o.stole = {};
   o.gained = {};
-  o.until = g.now() + (o.round === 1 ? T.intro : 0) + T.clue;
+  o.until = g.now() + (o.round === 1 ? T.intro : 0) + g.pace(T.clue);
   s.phase = 'oclue';
   g.save();
 }
@@ -68,7 +68,7 @@ function clue(g, from, text) {
 function startVote(g) {
   const s = g.state;
   const o = s.odd;
-  o.until = g.now() + T.vote;
+  o.until = g.now() + g.pace(T.vote);
   s.phase = 'ovote';
   g.save();
 }
@@ -92,7 +92,7 @@ function endVote(g) {
   o.caught = o.spies.filter((p) => (tally[p] || 0) > topInnocent);
   o.tally = tally;
   if (o.caught.length) {
-    o.until = g.now() + T.guess;
+    o.until = g.now() + g.pace(T.guess);
     s.phase = 'oguess';
     g.save();
   } else result(g);
@@ -162,10 +162,10 @@ export default {
     const s = g.state;
     const o = s.odd;
     if (!o) return;
+    if (s.phase === 'oresult') { if (g.resultDone(o.until)) next(g); return; }
     if (now < o.until) return;
     if (s.phase === 'oclue') startVote(g);
     else if (s.phase === 'ovote') endVote(g);
     else if (s.phase === 'oguess') result(g);
-    else if (s.phase === 'oresult') next(g);
   }
 };

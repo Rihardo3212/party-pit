@@ -11,17 +11,19 @@
   import DoodlePhone from '../views/phone/DoodlePhone.svelte';
   import PinPhone from '../views/phone/PinPhone.svelte';
   import ClosestPhone from '../views/phone/ClosestPhone.svelte';
-  import TourPhone from '../views/phone/TourPhone.svelte';
+  import MixPhone from '../views/phone/MixPhone.svelte';
+  import LadderPhone from '../views/phone/LadderPhone.svelte';
+  import Top5Phone from '../views/phone/Top5Phone.svelte';
+  import HiloPhone from '../views/phone/HiloPhone.svelte';
+  import ShowdownPhone from '../views/phone/ShowdownPhone.svelte';
   import ScribblePhone from '../views/phone/ScribblePhone.svelte';
   import OddPhone from '../views/phone/OddPhone.svelte';
   import WhoPhone from '../views/phone/WhoPhone.svelte';
   import HotPhone from '../views/phone/HotPhone.svelte';
   import BuzzPickPhone from '../views/phone/BuzzPickPhone.svelte';
-  import BombPhone from '../views/phone/BombPhone.svelte';
   import KnowPhone from '../views/phone/KnowPhone.svelte';
   import AudiencePhone from '../views/phone/AudiencePhone.svelte';
   import ReflexPhone from '../views/phone/ReflexPhone.svelte';
-  import MovePhone from '../views/phone/MovePhone.svelte';
   import BlackjackPhone from '../views/phone/BlackjackPhone.svelte';
   import SketchPhone from '../views/phone/SketchPhone.svelte';
   import TimelinePhone from '../views/phone/TimelinePhone.svelte';
@@ -79,7 +81,7 @@
   const isVip = $derived(!!s && s.vip === id);
   const myUnit = $derived(me?.unit || null);
   const unit = $derived(myUnit && s?.units?.[myUnit] ? s.units[myUnit] : null);
-  const game = $derived(s?.settings?.sub || s?.settings?.game); // Party Tour: the running mini game
+  const game = $derived(s?.settings?.sub || s?.settings?.game); // Party Mix: the running mini game
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
 
   function join(e) {
@@ -133,7 +135,7 @@
       if (s.phase === 'answer' && s.current?.buzzer === id) navigator.vibrate?.([80, 40, 80]);
       if (s.phase === 'reveal' && s.current?.result === 'correct' && s.current?.winner === myUnit) { sfx.correct(); navigator.vibrate?.([40, 30, 40, 30, 120]); }
       if (s.phase === 'board' && s.turn === myUnit) navigator.vibrate?.(100);
-      if (['finalBet', 'wq', 'lie', 'pick', 'pguess', 'cguess', 'tguess', 'troll', 'scwrite', 'scdraw', 'scdesc', 'scvote', 'oclue', 'ovote', 'wwrite', 'wguess', 'rready', 'mdraw', 'hrate', 'xplay', 'uplay', 'jplay', 'kwrite', 'kguess', 'vready', 'vgo', 'bjbet', 'bjplay'].includes(s.phase)) navigator.vibrate?.([60, 40, 60]);
+      if (['finalBet', 'wq', 'lie', 'pick', 'pguess', 'cguess', 'tguess', 'mchoose', 'lclue', 't5pick', 'hlq', 'sdbet', 'sdq', 'sdback', 'sdfq', 'scwrite', 'scdraw', 'scdesc', 'scvote', 'oclue', 'ovote', 'wwrite', 'wguess', 'rready', 'mdraw', 'hrate', 'xplay', 'uplay', 'jplay', 'kwrite', 'kguess', 'bjbet', 'bjplay'].includes(s.phase)) navigator.vibrate?.([60, 40, 60]);
       if (s.phase === 'dchoose' && s.doodle?.drawer === id) navigator.vibrate?.([100, 50, 100]);
       if (s.phase === 'wreveal' && s.wedge?.winner === myUnit) sfx.correct();
     }
@@ -248,8 +250,6 @@
       <SketchPhone {s} {id} {myUnit} {send} {now} {react} {db} />
     {:else if game === 'reflex'}
       <ReflexPhone {s} {id} {myUnit} {send} {react} />
-    {:else if MODES[game]?.move}
-      <MovePhone {s} {id} {myUnit} {send} {react} {db} />
     {:else if game === 'blackjack'}
       <BlackjackPhone {s} {id} {myUnit} {send} {react} />
     {:else if game === 'whowrote'}
@@ -258,8 +258,16 @@
       <OddPhone {s} {id} {avatars} {send} {now} {react} />
     {:else if game === 'scribble'}
       <ScribblePhone {s} {id} {send} {now} {react} {db} />
-    {:else if game === 'tour' || game === 'mix'}
-      <TourPhone {s} {myUnit} {send} {now} {react} />
+    {:else if game === 'mix'}
+      <MixPhone {s} {myUnit} {send} {now} {react} />
+    {:else if game === 'ladder'}
+      <LadderPhone {s} {id} {send} {now} {react} />
+    {:else if game === 'top5'}
+      <Top5Phone {s} {id} {send} {now} {react} />
+    {:else if game === 'hilo'}
+      <HiloPhone {s} {id} {send} {now} {react} />
+    {:else if game === 'showdown'}
+      <ShowdownPhone {s} {id} {myUnit} {send} {now} {react} />
     {:else if game === 'closest'}
       <ClosestPhone {s} {id} {myUnit} {send} {now} {react} />
     {:else if game === 'timeline'}
@@ -270,8 +278,6 @@
       <BuzzPickPhone {s} {id} {myUnit} {avatars} {send} {now} {react} k="peek" p="x" icon="🔍" ask="What is it?" />
     {:else if game === 'hum'}
       <BuzzPickPhone {s} {id} {myUnit} {avatars} {send} {now} {react} k="hum" p="u" icon="🎶" ask="Name that tune!" />
-    {:else if game === 'bomb'}
-      <BombPhone {s} {id} {send} {now} {react} />
     {:else if game === 'know'}
       <KnowPhone {s} {id} {send} {now} {react} />
     {:else if game === 'jokes'}
@@ -279,6 +285,17 @@
     {/if}
     </div>{/key}
   </div></main>
+
+  <!-- Result screens wait for the VIP: they tap Next when everyone is done talking. -->
+  {#if me?.ready && s?.wait && s.wait.phase === s.phase}
+    <div class="nextbar pop-in">
+      {#if isVip}
+        <button class="btn green big block" disabled={now - s.wait.from < 1500} onclick={() => { sfx.pick(); send('next'); }}>Next ▶</button>
+      {:else}
+        <p class="muted">💬 Talk it over! <b>{s.players[s.vip]?.name || 'The VIP'}</b> taps Next.</p>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -293,5 +310,7 @@
   .mname { font-weight: 900; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mscore { font-family: var(--font-display); background: var(--me); color: #fff; border-radius: 999px; padding: 0.05rem 0.75rem 0.12rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
   .fit-in { padding: 0.4rem 1.1rem max(1rem, env(safe-area-inset-bottom)); justify-content: center; }
+  .nextbar { position: relative; z-index: 2; flex-shrink: 0; padding: 0.3rem 1.1rem max(0.8rem, env(safe-area-inset-bottom)); text-align: center; }
+  .nextbar p { margin: 0; }
   .code { letter-spacing: 0.4em; text-transform: uppercase; }
 </style>

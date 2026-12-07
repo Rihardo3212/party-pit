@@ -57,7 +57,7 @@ function chooseWord(g, i) {
   d.shown = {};
   d.hint = maskWord(d.word, d.shown);
   d.startAt = g.now();
-  d.until = g.now() + T.draw;
+  d.until = g.now() + g.pace(T.draw);
   d.hintsGiven = 0;
   s.phase = 'ddraw';
   g.save();
@@ -161,7 +161,7 @@ export default {
       if (frac >= 0.5 && d.hintsGiven < 1) giveHint(g);
       else if (frac >= 0.75 && d.hintsGiven < 2) giveHint(g);
       if (now >= d.until) endDrawing(g);
-    } else if (s.phase === 'dreveal' && now >= d.until) {
+    } else if (s.phase === 'dreveal' && g.resultDone(d.until)) {
       if (d.round >= d.rounds) g.finish();
       else startRound(g);
     }
