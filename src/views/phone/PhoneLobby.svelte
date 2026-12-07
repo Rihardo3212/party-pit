@@ -64,15 +64,10 @@
   .tbtn {
     border-radius: 18px; padding: 0.65rem 0.4rem; font-family: var(--font-display); font-size: 0.95rem;
     display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
-    background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge);
-    border: 3px solid transparent;
+    background: var(--line-bg); border: 3px solid var(--c);
   }
   .tbtn .te { font-size: 1.7rem; }
-  .tbtn.on {
-    color: #fff; border-color: #fff;
-    background: var(--c);
-    box-shadow: 0 0 0 3px var(--c), 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640);
-  }
+  .tbtn.on { color: #fff; background: var(--c); }
   @media (max-height: 800px) {
     .tbtn { flex-direction: row; justify-content: center; gap: 0.35rem; padding: 0.4rem 0.3rem; border-radius: 14px; }
     .tbtn .te { font-size: 1.25rem; }

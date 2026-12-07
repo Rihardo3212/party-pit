@@ -98,10 +98,10 @@
   .yours { font-weight: 900; font-size: 1.2rem; margin: 0; }
   .dbl {
     display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; border: none; border-radius: 18px; padding: 0.55rem 0.9rem;
-    background: var(--surface-hi); color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
+    background: var(--line-bg); border: 3px solid #8b5cf6; color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
   }
   .dbl:active { transform: scale(0.97); }
-  .dbl.on { background: #8b5cf6; color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, #8b5cf6 60%, #1a0640); }
+  .dbl.on { background: #8b5cf6; color: #fff; }
   .dbl b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; }
   .dbl small { display: block; font-weight: 800; opacity: 0.85; }
   .dx { font-size: 1.9rem; }

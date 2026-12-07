@@ -53,11 +53,11 @@
 <style>
   .side {
     display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 6.5rem; border: none; border-radius: 26px; cursor: pointer;
-    background: #2f8cff; color: #fff; font: inherit; font-family: var(--font-display); font-size: 1.5rem; text-align: left; padding: 0.8rem 1.1rem;
-    box-shadow: 0 6px 0 color-mix(in srgb, #2f8cff 60%, #1a0640); transition: transform 0.15s;
+    --c: #2f8cff; background: var(--line-bg); border: 3px solid var(--c); color: #fff; font: inherit; font-family: var(--font-display); font-size: 1.5rem; text-align: left; padding: 0.8rem 1.1rem;
+    transition: transform 0.15s, background 0.2s;
   }
-  .side.b { background: #ff3b4f; box-shadow: 0 6px 0 color-mix(in srgb, #ff3b4f 60%, #1a0640); }
-  .side:active:not(:disabled) { transform: scale(0.96); }
+  .side.b { --c: #ff3b4f; }
+  .side:active:not(:disabled) { transform: scale(0.96); background: var(--c); }
   .side:disabled { opacity: 0.5; }
   .e { font-size: 2.6rem; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }

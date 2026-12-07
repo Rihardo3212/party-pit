@@ -108,10 +108,9 @@
     display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
     border-radius: 22px; padding: 0.8rem; color: #fff;
     --c: var(--green); --cd: var(--green-dark);
-    background: var(--c);
-    box-shadow: 0 6px 0 var(--cd);
+    background: var(--line-bg); border: 3px solid var(--c);
   }
-  .word:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--cd); }
+  .word:active { transform: scale(0.96); background: var(--c); }
   .word.medium { --c: var(--blue); --cd: var(--blue-dark); }
   .word.hard { --c: var(--purple); --cd: var(--purple-dark); }
   .w { font-family: var(--font-display); font-size: 1.8rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }

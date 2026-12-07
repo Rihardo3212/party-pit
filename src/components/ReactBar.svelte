@@ -31,13 +31,11 @@
 <style>
   .bar {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;
-    background: var(--surface-hi); border-radius: 24px; padding: 0.55rem;
-    box-shadow: var(--shadow); width: 100%;
+    width: 100%;
   }
   button {
     font-size: 1.75rem; height: 54px; border-radius: 18px;
-    background: var(--surface-hi);
-    box-shadow: 0 5px 0 var(--edge);
+    background: var(--line-bg); border: 2px solid color-mix(in srgb, var(--line) 60%, transparent);
     position: relative;
     transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
   }

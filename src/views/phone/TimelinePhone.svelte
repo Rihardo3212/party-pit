@@ -120,10 +120,10 @@
   .pool { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.3rem; }
   .pcard {
     display: flex; flex-direction: column; align-items: center; gap: 0.2rem; text-align: center;
-    background: var(--surface-hi); border-radius: 16px; padding: 0.55rem 0.4rem; box-shadow: 0 5px 0 var(--edge);
+    border-radius: 16px; padding: 0.55rem 0.4rem; background: var(--line-bg); border: 3px solid var(--line);
     transition: transform 0.1s;
   }
-  .pcard:active { transform: translateY(3px) scale(0.97); }
+  .pcard:active { transform: scale(0.96); background: var(--line); }
   .pcard .em { font-size: 1.9rem; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
   .mini { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }

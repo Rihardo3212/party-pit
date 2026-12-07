@@ -84,7 +84,7 @@
   .prompt.small { font-size: 1.05rem; }
   .blank { color: var(--purple); border-bottom: 3px dashed var(--purple); padding: 0 0.3em; }
   .warn { color: var(--sun); margin: 0; font-weight: 900; text-align: center; }
-  .lie { background: var(--purple); box-shadow: 0 6px 0 color-mix(in srgb, var(--purple) 60%, #1a0640); }
+  .lie { background: var(--purple); }
   .yours { margin-left: auto; font-size: 0.8rem; color: var(--purple); font-weight: 900; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
 </style>

@@ -98,7 +98,7 @@
   .opts { display: flex; gap: 1rem; width: 100%; justify-content: center; }
   .opt {
     flex: 1; max-width: 300px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2rem;
-    background: var(--mc); color: #fff; border-radius: 26px; padding: 1rem 1rem 1.1rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
+    border: none; background: var(--mc); color: #fff; border-radius: 26px; padding: 1rem 1rem 1.1rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
   }
   .oi { font-size: 3.2rem; line-height: 1.1; }
   .on { font-family: var(--font-display); font-size: 1.7rem; }

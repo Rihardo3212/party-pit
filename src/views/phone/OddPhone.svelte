@@ -138,9 +138,9 @@
   .list { display: flex; flex-direction: column; gap: 0.45rem; width: 100%; }
   .sus {
     display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.8rem; border-radius: 18px; text-align: left;
-    background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge); transition: transform 0.1s;
+    background: var(--line-bg); border: 3px solid var(--line); transition: transform 0.1s;
   }
-  .sus:active { transform: translateY(3px); }
+  .sus:active { transform: scale(0.96); background: var(--line); }
   .nm { font-weight: 900; }
   .cl { margin-left: auto; font-family: var(--font-display); font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }

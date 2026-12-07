@@ -73,20 +73,17 @@
     padding: 0.35rem 0.2rem; border-radius: 14px; font-weight: 900; font-size: 0.78rem; color: var(--muted);
   }
   .tab span { font-size: 1.1rem; }
-  .tab.on { background: var(--surface-hi); color: #fff; box-shadow: 0 4px 0 var(--edge); }
+  .tab.on { background: var(--surface-hi); color: #fff; }
 
   .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
   .mode {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
     padding: 0.55rem 0.3rem 0.5rem; border-radius: 18px; min-height: 5.2rem;
-    background: var(--surface); box-shadow: 0 5px 0 var(--edge);
-    transition: transform 0.12s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s, box-shadow 0.2s;
+    background: var(--line-bg); border: 3px solid var(--mc);
+    transition: transform 0.12s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s;
   }
-  .mode:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
-  .mode.on {
-    background: var(--mc); color: #fff;
-    box-shadow: 0 0 0 3px #fff, 0 5px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
-  }
+  .mode:active { transform: scale(0.95); }
+  .mode.on { background: var(--mc); color: #fff; }
   /* icon tile: the mode colour lives here, not on a strip */
   .mi {
     width: 2.4rem; height: 2.4rem; border-radius: 13px; display: grid; place-items: center;
@@ -107,7 +104,7 @@
     color: var(--muted); display: flex; flex-direction: column; align-items: center; line-height: 1.1;
   }
   .len small { font-family: var(--font-body); font-weight: 800; font-size: 0.66rem; opacity: 0.8; }
-  .len.on { background: var(--surface-hi); color: #fff; box-shadow: 0 3px 0 var(--edge); }
+  .len.on { background: var(--surface-hi); color: #fff; }
   .warn { color: var(--sun); margin: 0; font-weight: 900; }
 
   @media (max-height: 700px) {

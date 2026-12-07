@@ -166,9 +166,9 @@
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
   .opt {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.5rem; min-height: 90px;
-    border-radius: 18px; background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge); transition: transform 0.1s;
+    border-radius: 18px; background: var(--line-bg); border: 3px solid var(--line); transition: transform 0.1s;
   }
-  .opt:active { transform: translateY(3px); }
+  .opt:active { transform: scale(0.96); background: var(--line); }
   .ot { font-family: var(--font-display); font-size: 1.1rem; word-break: break-word; }
   .ob { font-size: 0.85rem; font-weight: 800; opacity: 0.75; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }

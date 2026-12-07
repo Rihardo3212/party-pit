@@ -65,10 +65,10 @@
   .wide { width: 100%; }
   .opts { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; }
   .opt {
-    display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.7rem 0.9rem; border-radius: 20px; border: none;
-    background: var(--mc); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640); transition: transform 0.15s;
+    display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.7rem 0.9rem; border-radius: 20px;
+    background: var(--line-bg); border: 3px solid var(--mc); color: #fff; font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
   }
-  .opt:active { transform: scale(0.96); }
+  .opt:active { transform: scale(0.96); background: var(--mc); }
   .oi { font-size: 2.2rem; }
   .opt b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; }
   .opt small { display: block; opacity: 0.9; font-weight: 700; }

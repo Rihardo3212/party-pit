@@ -148,16 +148,17 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .cat {
     display: flex; align-items: center; gap: 0.7rem; width: 100%; border: none; border-radius: 22px; padding: 0.9rem 1.1rem; cursor: pointer;
-    background: var(--mc); color: #fff; font: inherit; font-family: var(--font-display); font-size: 1.5rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
-    transition: transform 0.15s;
+    background: var(--line-bg); border: 3px solid var(--mc); color: #fff; font: inherit; font-family: var(--font-display); font-size: 1.5rem;
+    transition: transform 0.15s, background 0.2s;
   }
   .cat span { font-size: 2rem; }
   .cat:active { transform: scale(0.96); }
-  .cat.on { box-shadow: 0 0 0 4px #fff, 0 12px 24px -12px var(--mc); }
+  .cat.on, .cat:active { background: var(--mc); }
   .betb {
     display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; border: none; border-radius: 22px; padding: 0.8rem 1rem;
-    background: var(--surface-hi); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 5px 0 var(--edge);
+    background: var(--line-bg); border: 3px solid var(--line); color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
   }
+  .betb:active { transform: scale(0.96); background: var(--line); }
   .betb b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; }
   .betb small { display: block; opacity: 0.8; font-weight: 800; }
   .betb.on { background: #e11d48; color: #fff; }

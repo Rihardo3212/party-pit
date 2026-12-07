@@ -102,9 +102,9 @@
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
   .who {
     display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.6rem 0.3rem; border-radius: 18px;
-    background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge); font-weight: 900; transition: transform 0.1s;
+    background: var(--line-bg); border: 3px solid var(--line); font-weight: 900; transition: transform 0.1s;
   }
-  .who:active { transform: translateY(3px); }
+  .who:active { transform: scale(0.96); background: var(--line); }
   .who span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
 </style>

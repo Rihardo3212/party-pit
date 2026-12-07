@@ -66,12 +66,11 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .pick {
     border: none; font: inherit; font-weight: 900; font-size: 1rem; line-height: 1.15; min-height: 3.2rem; padding: 0.5rem 0.6rem;
-    border-radius: 16px; background: #fff; color: var(--paper-ink); cursor: pointer; transition: transform 0.15s, background 0.2s;
-    box-shadow: 0 5px 0 var(--paper-edge);
+    border-radius: 16px; background: var(--line-bg); border: 3px solid rgba(255, 255, 255, 0.55); color: #fff; cursor: pointer; transition: transform 0.15s, background 0.2s, color 0.2s;
   }
   .pick:active { transform: scale(0.95); }
-  .pick.on { background: var(--surface-hi); color: #fff; box-shadow: 0 0 0 3px #fff, 0 5px 0 var(--edge); }
+  .pick.on { background: #fff; border-color: #fff; color: var(--paper-ink); }
   .mine { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
-  .chosen { background: var(--surface-hi); color: #fff; border-radius: 99px; padding: 0.2rem 0.8rem; font-weight: 900; }
+  .chosen { background: #fff; color: var(--paper-ink); border-radius: 99px; padding: 0.2rem 0.8rem; font-weight: 900; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
 </style>
