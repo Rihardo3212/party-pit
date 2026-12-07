@@ -33,6 +33,7 @@ Commit `public/voice/` and `tools/voice/lines.json` together.
 run with `--redo-all` so every line sounds the same. A take that is much shorter or longer than expected
 is made again (up to 4 tries). So is a take with a short stray sound ("kuh") before or after the line,
 and tiny clicks at either end are cut off. To redo a single bad line: `--redo <id>` (ids are in `lines.json`).
+Every line has a fixed seed, so a redo gives the same take; add `--seed 1` (2, 3…) for different takes.
 
 Find old files with a stray sound: `python generate.py --scan` (no model needed).
 Make them again: `--redo-strays`. A short real word on its own ("Ha! …", "… Go!") is not counted as a stray.

@@ -89,6 +89,7 @@ def main():
     ap.add_argument("--redo-all", action="store_true")
     ap.add_argument("--redo-strays", action="store_true", help="make files with a stray sound again")
     ap.add_argument("--scan", action="store_true", help="only list files with a stray sound")
+    ap.add_argument("--seed", type=int, default=0, help="try other takes: a different number gives different takes")
     args = ap.parse_args()
     if not args.model and not args.scan:
         ap.error("--model is needed")
@@ -154,7 +155,7 @@ def main():
         want = expected_seconds(text)
         best = None
         for attempt in range(TRIES):
-            torch.manual_seed(zlib.crc32(lid.encode()) + attempt * 7919)
+            torch.manual_seed(zlib.crc32(lid.encode()) + attempt * 7919 + args.seed * 104729)
             wav = model.generate(text, exaggeration=VOICE["exaggeration"], cfg_weight=VOICE["cfg_weight"],
                                  temperature=VOICE["temperature"])
             audio = clean_audio(wav.squeeze(0).cpu().numpy(), model.sr, meter)
