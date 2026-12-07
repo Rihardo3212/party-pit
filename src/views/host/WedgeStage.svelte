@@ -127,7 +127,7 @@
     font-family: var(--font-display); font-size: 3rem; color: #fff;
     background: var(--c);
     border-radius: 999px; padding: 0.1em 0.9em 0.18em;
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--c) 70%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640);
     text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   }
   .landed.dim { background: none; box-shadow: none; opacity: 0.85; }
@@ -141,7 +141,7 @@
   .numans {
     font-family: var(--font-display); font-size: 3rem; color: #fff;
     background: var(--green); padding: 0.15rem 1.8rem 0.25rem; border-radius: 999px;
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--green) 70%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640);
   }
   .guesses { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
   .guess { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 1rem 0.5rem 0.5rem; color: var(--ink); }
@@ -157,7 +157,7 @@
     display: flex; align-items: center; gap: 1.1rem; color: #fff;
     background: var(--c);
     padding: 0.7rem 1.4rem 0.7rem 0.8rem; border-radius: 28px;
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--c) 70%, transparent), 0 0 40px color-mix(in srgb, var(--c) 60%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640), 0 0 40px color-mix(in srgb, var(--c) 60%, transparent);
   }
   .ww-title { font-family: var(--font-display); font-size: 1.9rem; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
   .ww-sub { font-weight: 900; font-size: 1.15rem; }

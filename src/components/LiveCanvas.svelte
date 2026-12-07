@@ -120,7 +120,7 @@
     padding: 8px;
     border-radius: 30px;
     background: var(--c);
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--c) 70%, transparent), 0 14px 26px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640), 0 14px 26px rgba(0, 0, 0, 0.3);
   }
   canvas {
     display: block;

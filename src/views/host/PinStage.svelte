@@ -119,8 +119,8 @@
   .reveal { display: grid; grid-template-columns: 1fr 380px; gap: 1.2rem; width: 100%; height: max(320px, calc(var(--stageh, calc(100 * var(--vh) - 240px)) - 110px)); }
   .mapcard { border-radius: 26px; border: 6px solid #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); overflow: hidden; }
   .side {
-    background: #fff; color: #2b2240; border-radius: 26px; padding: 1rem; display: flex; flex-direction: column; gap: 0.45rem;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); overflow: hidden; min-height: 0;
+    background: #fff; color: var(--paper-ink); border-radius: 26px; padding: 1rem; display: flex; flex-direction: column; gap: 0.45rem;
+    box-shadow: var(--paper-lift); overflow: hidden; min-height: 0;
   }
   .side > * { flex: none; }
   /* The photo gives way first, so every result row always fits (nobody scrolls a TV). */

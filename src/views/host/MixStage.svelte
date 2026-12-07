@@ -100,14 +100,14 @@
   .opts { display: flex; gap: 1rem; width: 100%; justify-content: center; }
   .opt {
     flex: 1; max-width: 300px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2rem;
-    background: var(--mc); color: #fff; border-radius: 26px; padding: 1rem 1rem 1.1rem; box-shadow: 0 18px 40px -14px var(--mc);
+    background: var(--mc); color: #fff; border-radius: 26px; padding: 1rem 1rem 1.1rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
   }
   .oi { font-size: 3.2rem; line-height: 1.1; }
   .on { font-family: var(--font-display); font-size: 1.7rem; }
   .ot { font-weight: 800; opacity: 0.9; }
   .tw { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 1rem; }
   .secs-big { font-family: var(--font-display); font-size: 1.7rem; min-width: 2.5rem; }
-  .pick { display: flex; align-items: center; gap: 1.2rem; background: var(--mc); color: #fff; border-radius: 28px; padding: 0.9rem 1.8rem; box-shadow: 0 18px 46px -10px var(--mc); }
+  .pick { display: flex; align-items: center; gap: 1.2rem; background: var(--mc); color: #fff; border-radius: 28px; padding: 0.9rem 1.8rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640); }
   .pi { font-size: 4rem; }
   .pn { font-family: var(--font-display); font-size: clamp(1.8rem, calc(3 * var(--vw)), 2.8rem); }
   .pt { font-weight: 800; opacity: 0.9; }

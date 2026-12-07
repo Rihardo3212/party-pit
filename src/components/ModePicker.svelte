@@ -65,19 +65,19 @@
     padding: 0.35rem 0.2rem; border-radius: 12px; font-weight: 900; font-size: 0.8rem; color: var(--muted);
   }
   .tab span { font-size: 1.1rem; }
-  .tab.on { background: var(--surface-hi); color: inherit; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5); }
+  .tab.on { background: var(--surface-hi); color: inherit; box-shadow: 0 4px 0 var(--edge); }
   .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .mode {
     display: flex; align-items: center; gap: 0.55rem; text-align: left;
     padding: 0.5rem 0.6rem; border-radius: 18px; min-height: 3.4rem;
     background: var(--surface-hi);
-    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 5px 0 var(--edge);
     transition: transform 0.12s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s, box-shadow 0.2s;
   }
-  .mode:active { transform: scale(0.95); }
+  .mode:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
   .mode.on {
     background: var(--mc); color: #fff;
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--mc) 70%, transparent), 0 0 0 3px #fff;
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640), 0 0 0 3px #fff;
   }
   /* icon tile: the mode colour lives here, not on a strip */
   .mi {
@@ -90,7 +90,7 @@
   .about b { color: var(--mc); font-family: var(--font-display); font-weight: 400; }
   .lengths { display: flex; gap: 0.3rem; background: var(--well); padding: 0.3rem; border-radius: 16px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25); }
   .len { flex: 1; padding: 0.5rem; border-radius: 12px; font-family: var(--font-display); font-size: 1.1rem; color: var(--muted); }
-  .len.on { background: var(--surface-hi); color: inherit; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5); }
+  .len.on { background: var(--surface-hi); color: inherit; box-shadow: 0 4px 0 var(--edge); }
   .pace .len { font-size: 0.95rem; }
   .pi { margin-right: 0.25rem; }
   .ldetail { margin: -0.35rem 0 0; font-size: 0.8rem; color: var(--muted); }

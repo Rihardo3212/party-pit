@@ -188,19 +188,19 @@
     font-family: var(--font-display); font-size: 2.5rem; color: #fff;
     background: var(--green); padding: 0.25rem 1.8rem 0.35rem; border-radius: 999px;
     text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--green) 70%, transparent), 0 0 40px rgba(34, 197, 94, 0.5);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640), 0 0 40px rgba(34, 197, 94, 0.5);
   }
   .console .status { min-height: 5.2rem; }
   .status { min-height: 6.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; width: 100%; max-width: 640px; }
   .spill {
     font-family: var(--font-display); font-size: 1.85rem;
-    background: #fff; color: #2b2240; border-radius: 999px; padding: 0.35rem 1.6rem 0.45rem;
-    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); display: flex; align-items: center; gap: 0.8rem;
+    background: #fff; color: var(--paper-ink); border-radius: 999px; padding: 0.35rem 1.6rem 0.45rem;
+    box-shadow: 0 6px 0 var(--paper-edge); display: flex; align-items: center; gap: 0.8rem;
   }
   .spill.dim { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
   .spill.go {
     color: #fff; background: var(--red);
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--red) 70%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #1a0640);
     animation: throb 0.5s ease-in-out infinite alternate; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
   }
   .drum { animation: throb 0.25s ease-in-out infinite alternate; }

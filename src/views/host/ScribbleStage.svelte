@@ -116,7 +116,7 @@
   .step.fresh { transform: scale(1.06); }
   .say {
     font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; text-align: center; word-break: break-word;
-    background: #fff; color: #2b2240; border-radius: 20px; padding: 0.9rem 0.8rem; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    background: #fff; color: var(--paper-ink); border-radius: 20px; padding: 0.9rem 0.8rem; box-shadow: 0 6px 0 var(--paper-edge);
   }
   .say.first { background: #a855f7; color: #fff; }
   .empty { display: grid; place-items: center; border-radius: 18px; background: var(--surface-hi); font-weight: 900; }

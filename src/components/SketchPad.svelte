@@ -104,7 +104,7 @@
   .sp { display: flex; flex-direction: column; gap: 0.6rem; align-items: center; width: 100%; }
   .frame {
     padding: 8px; border-radius: 30px; background: var(--c);
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--c) 70%, transparent), 0 14px 26px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640), 0 14px 26px rgba(0, 0, 0, 0.3);
   }
   canvas {
     display: block; width: min(80vw, 330px, calc(100dvh - 380px)); min-width: 200px; aspect-ratio: 1; background: #fff;

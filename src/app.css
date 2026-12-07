@@ -1,7 +1,7 @@
-/* Party Pit look: "toy box 3D".
-   Glossy plastic buttons with real depth, chunky display type, sticker badges,
-   candy-colored tiles and controller-colored answer buttons (A red, B blue, C yellow, D green).
-   Dark mode only. */
+/* Party Pit look: "Party Night".
+   A deep violet stage with a tidy dot grid, white question bubbles, bubbly pills with a solid
+   toy edge underneath (they press down when tapped), chunky display type and
+   controller-colored letter coins (A red, B blue, C yellow, D green). No gloss. Dark mode only. */
 
 :root {
   /* TV scale: the host screen zooms up on big screens (4K). Host styles use these instead of
@@ -14,42 +14,53 @@
   --font-display: 'Lilita One', 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --font-body: 'Nunito', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
 
-  --bg: #16122c;
-  --blob1: rgba(255, 59, 79, 0.2);
-  --blob2: rgba(47, 140, 255, 0.2);
-  --blob3: rgba(255, 196, 0, 0.12);
-  --blob4: rgba(34, 197, 94, 0.13);
-  --dots: rgba(255, 255, 255, 0.05);
+  --bg: #1c0f4c;
+  --glow1: #5a33d1;
+  --glow2: #3a1f9a;
+  --glow3: #27136f;
+  --dots: rgba(255, 255, 255, 0.07);
 
-  --surface: #241f45;
-  --surface-hi: #322b5e;
-  --surface-2: #2e2856;
-  --well: #120f25;
-  --edge: #0b0918;
-  --ink: #f5f3ff;
-  --muted: #a49fc6;
+  --surface: #33209a;
+  --surface-hi: #4430b6;
+  --surface-2: #3b25a8;
+  --well: #1a0d4d;
+  --edge: #190b4f;
+  --ink: #ffffff;
+  --muted: #bcb1ee;
 
-  --red: #ff3b4f;
+  /* white question bubbles ("paper") and the text on them */
+  --paper: #ffffff;
+  --paper-ink: #2a176e;
+  --paper-edge: #c9c1ec;
+  --paper-lift: 0 8px 0 var(--paper-edge), 0 20px 40px -14px rgba(8, 2, 36, 0.7);
+
+  /* answer pills */
+  --opt: #3d27ae;
+  --opt-edge: #221266;
+
+  --red: #ff4757;
   --red-dark: #b3122a;
-  --blue: #2f8cff;
+  --blue: #3e8bff;
   --blue-dark: #1450b8;
-  --sun: #ffc400;
-  --sun-dark: #b37f00;
+  --sun: #ffd23f;
+  --sun-dark: #c99a10;
   --green: #22c55e;
   --green-dark: #128a3d;
   --purple: #a855f7;
   --purple-dark: #6d28c9;
-  --ring: #3fe0ff;
+  --pink: #ff4f8b;
+  --pink-dark: #c42a63;
+  --ring: #ffd23f;
 
-  --A: #ff3b4f; --A-d: #b3122a;
-  --B: #2f8cff; --B-d: #1450b8;
+  --A: #ff4757; --A-d: #b3122a;
+  --B: #3e8bff; --B-d: #1450b8;
   --C: #ffb400; --C-d: #b37a00;
   --D: #22c55e; --D-d: #128a3d;
 
   --radius: 26px;
-  --lift: 0 7px 0 var(--edge), 0 16px 32px rgba(0, 0, 0, 0.38);
+  --lift: 0 7px 0 var(--edge), 0 18px 36px -14px rgba(8, 2, 36, 0.75);
   --shine: 0 0 0 transparent;
-  --shadow: var(--shine), var(--lift);
+  --shadow: var(--lift);
 
   font-family: var(--font-body);
   font-weight: 700;
@@ -67,12 +78,9 @@ html, body {
   min-height: 100%;
   background-color: var(--bg);
   background-image:
-    radial-gradient(circle at 12% 18%, var(--blob1), transparent 34%),
-    radial-gradient(circle at 88% 12%, var(--blob2), transparent 32%),
-    radial-gradient(circle at 78% 88%, var(--blob3), transparent 34%),
-    radial-gradient(circle at 18% 92%, var(--blob4), transparent 30%),
-    radial-gradient(var(--dots) 1.6px, transparent 1.8px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+    radial-gradient(var(--dots) 2px, transparent 2.5px),
+    radial-gradient(ellipse 120% 90% at 50% -5%, var(--glow1) 0%, var(--glow2) 38%, var(--glow3) 70%, var(--bg) 100%);
+  background-size: 34px 34px, 100% 100%;
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -111,13 +119,14 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
 .well {
   background: var(--well);
   border-radius: 20px;
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.22);
 }
 
-/* ---------- buttons: flat color, soft colored glow, lift on hover ---------- */
+/* ---------- buttons: flat color with a solid toy edge; lift on hover, press down on tap ---------- */
 
 .btn {
   --c: var(--red);
+  --cd: color-mix(in srgb, var(--c) 60%, #1a0640);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -130,30 +139,31 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   font-family: var(--font-display);
   font-size: 1.15rem;
   letter-spacing: 0.02em;
-  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--c) 80%, transparent);
+  box-shadow: 0 6px 0 var(--cd), 0 14px 24px -12px rgba(8, 2, 36, 0.8);
   transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.15s, filter 0.15s;
   text-decoration: none;
   user-select: none;
 }
 .btn:hover:not(:disabled) {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 28px -8px color-mix(in srgb, var(--c) 85%, transparent);
-  filter: brightness(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 var(--cd), 0 18px 28px -12px rgba(8, 2, 36, 0.8);
+  filter: brightness(1.06);
 }
-.btn:active:not(:disabled) { transform: scale(1.06, 0.88); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--c) 80%, transparent); }
+.btn:active:not(:disabled) { transform: translateY(5px) scale(1.02, 0.97); box-shadow: 0 1px 0 var(--cd), 0 4px 8px -4px rgba(8, 2, 36, 0.8); }
 .btn:focus-visible { outline: 4px solid var(--ring); outline-offset: 4px; }
-.btn:disabled { --c: #6f6a8e; opacity: 0.5; cursor: default; box-shadow: none; }
+.btn:disabled { --c: #6a5fa8; opacity: 0.5; cursor: default; box-shadow: none; }
 .btn.blue { --c: var(--blue); }
 .btn.green { --c: var(--green); }
-.btn.sun { --c: var(--sun); color: #3a2a00; }
+.btn.sun { --c: var(--sun); --cd: var(--sun-dark); color: #3a2a00; }
 .btn.purple { --c: var(--purple); }
-.btn.ghost { --c: var(--surface-hi); color: var(--ink); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.55); }
+.btn.pink { --c: var(--pink); --cd: var(--pink-dark); }
+.btn.ghost { --c: var(--surface-hi); --cd: var(--edge); color: var(--ink); }
 .btn.big { font-size: 1.45rem; padding: 0.82em 1.8em 0.88em; }
-.btn.small { font-size: 0.95rem; padding: 0.5em 1.1em 0.56em; }
+.btn.small { font-size: 0.95rem; padding: 0.5em 1.1em 0.56em; box-shadow: 0 4px 0 var(--cd), 0 10px 18px -10px rgba(8, 2, 36, 0.8); }
 .btn.block { width: 100%; }
 
 @keyframes ring {
-  from { outline: 4px solid rgba(63, 224, 255, 0.45); outline-offset: 3px; }
+  from { outline: 4px solid color-mix(in srgb, var(--ring) 45%, transparent); outline-offset: 3px; }
   to { outline: 4px solid var(--ring); outline-offset: 6px; }
 }
 .selectable:hover, .selectable:focus-visible { animation: ring 0.9s ease-in-out infinite alternate; }
@@ -162,24 +172,24 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   position: relative;
   width: 48px; height: 48px; border-radius: 50%;
   background: var(--surface-hi);
-  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 5px 0 var(--edge);
   font-size: 1.25rem; display: inline-grid; place-items: center;
   transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .icon-btn:hover { transform: translateY(-3px); }
-.icon-btn:active { transform: scale(0.92); }
+.icon-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
 .icon-btn.off { opacity: 0.4; }
 
 /* ---------- stickers, chips, pills ---------- */
 
 .sticker {
   display: inline-flex; align-items: center; gap: 0.4em;
-  background: #fff; color: #2b2240;
+  background: var(--paper); color: var(--paper-ink);
   font-family: var(--font-display);
   border-radius: 14px;
   padding: 0.25em 0.8em;
   transform: rotate(-2.5deg);
-  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 5px 0 var(--paper-edge), 0 12px 22px -10px rgba(8, 2, 36, 0.7);
 }
 .sticker.tilt-r { transform: rotate(2deg); }
 
@@ -188,7 +198,7 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   background: var(--surface-hi);
   color: var(--ink);
   border-radius: 999px; padding: 0.35rem 1.05rem;
-  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 0 var(--edge);
   font-weight: 800;
 }
 
@@ -199,9 +209,10 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   border-radius: 999px; padding: 0.2em 1em 0.25em;
   color: #fff;
   background: var(--c);
-  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--c) 80%, transparent);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 60%, #1a0640);
 }
 .chip.sun { --c: var(--sun); color: #3a2a00; }
+.chip.pink { --c: var(--pink); }
 .chip.blue { --c: var(--blue); }
 
 /* ---------- answer buttons with controller-colored letter coins ---------- */
@@ -209,17 +220,17 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
 .opt {
   position: relative;
   display: flex; align-items: center; gap: 0.8rem;
-  background: #ffffff;
-  color: #2b2240;
+  background: var(--opt);
+  color: #fff;
   border-radius: 999px;
   padding: 0.6rem 1.3rem 0.6rem 0.6rem;
   font-weight: 800;
   text-align: left;
-  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.55);
-  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.3s, opacity 0.3s, box-shadow 0.3s;
+  box-shadow: 0 6px 0 var(--opt-edge);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.3s, color 0.3s, opacity 0.3s, box-shadow 0.3s;
 }
-button.opt:hover:not(:disabled) { transform: translateY(-2px); }
-button.opt:active:not(:disabled) { transform: scale(0.97); }
+button.opt:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 0 var(--opt-edge); }
+button.opt:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--opt-edge); }
 .coin {
   --c: var(--A);
   flex-shrink: 0;
@@ -228,18 +239,21 @@ button.opt:active:not(:disabled) { transform: scale(0.97); }
   font-family: var(--font-display);
   color: #fff;
   background: var(--c);
+  box-shadow: inset 0 -0.18em 0 rgba(0, 0, 0, 0.2);
 }
 .coin.l1 { --c: var(--B); }
 .coin.l2 { --c: var(--C); }
 .coin.l3 { --c: var(--D); }
+/* the player's own pick: yellow */
+.opt.picked { background: var(--sun); color: var(--paper-ink); box-shadow: 0 6px 0 var(--sun-dark); }
 .opt.correct {
   background: var(--green);
   color: #fff;
   transform: scale(1.04);
-  box-shadow: 0 0 36px rgba(34, 197, 94, 0.55);
+  box-shadow: 0 6px 0 var(--green-dark), 0 0 36px rgba(34, 197, 94, 0.5);
 }
 .opt.correct .coin { background: #fff; color: var(--green); }
-.opt.wrong { background: var(--red); color: #fff; box-shadow: 0 10px 22px -8px rgba(255, 59, 79, 0.6); }
+.opt.wrong { background: var(--red); color: #fff; box-shadow: 0 6px 0 var(--red-dark); }
 .opt.faded:not(.wrong):not(.correct) { opacity: 0.35; }
 
 /* ---------- game console ---------- */
@@ -250,9 +264,8 @@ button.opt:active:not(:disabled) { transform: scale(0.97); }
   display: flex; flex-direction: column; align-items: center; gap: 1rem;
   padding: 2.3rem 1.6rem 1.3rem;
   border-radius: 40px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
-  border: 2px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 34px 70px -24px rgba(0, 0, 0, 0.7);
+  background: rgba(16, 5, 58, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.06);
 }
 .console > .tab {
   position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%);
@@ -260,7 +273,6 @@ button.opt:active:not(:disabled) { transform: scale(0.97); }
 }
 /* The tab sticks out half its height above the console: leave room so the screen edge never cuts it. */
 .console:has(> .tab) { margin-top: 1.6rem; }
-.console .opt { box-shadow: none; }
 .console .options { width: 100%; }
 
 /* ---------- inputs ---------- */
@@ -274,7 +286,7 @@ input.field {
   border-radius: 18px;
   border: 3px solid transparent;
   background: var(--well);
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.25);
   outline: none;
   color: var(--ink);
   text-align: center;
@@ -313,9 +325,9 @@ input.field:focus { border-color: var(--ring); }
 .on-bg { color: var(--ink); }
 .muted { color: var(--muted); }
 .footer { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 1rem; }
-.notice { background: rgba(255, 196, 0, 0.15); color: var(--sun); border-radius: 14px; padding: 0.6rem 0.9rem; font-size: 0.95rem; }
+.notice { background: rgba(255, 210, 63, 0.15); color: var(--sun); border-radius: 14px; padding: 0.6rem 0.9rem; font-size: 0.95rem; }
 
-.timer { width: 100%; height: 16px; border-radius: 99px; overflow: hidden; background: var(--well); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35); }
+.timer { width: 100%; height: 16px; border-radius: 99px; overflow: hidden; background: var(--well); box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25); }
 .timer > div {
   height: 100%;
   background: var(--sun);
@@ -332,6 +344,6 @@ input.field:focus { border-color: var(--ring); }
   border-radius: 30%;
   font-size: calc(var(--sz) * 0.55);
   background: var(--mc, var(--red));
-  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--mc, var(--red)) 80%, transparent);
+  box-shadow: 0 calc(var(--sz) * 0.08) 0 color-mix(in srgb, var(--mc, var(--red)) 60%, #1a0640);
   transform: rotate(-5deg);
 }

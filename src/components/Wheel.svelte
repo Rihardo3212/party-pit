@@ -59,7 +59,7 @@
   .pointer {
     position: absolute; left: 50%; top: -28px; transform: translateX(-50%);
     font-size: 54px; color: #fff; z-index: 2;
-    text-shadow: 0 4px 0 #2b2240, 0 8px 10px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 4px 0 var(--paper-ink), 0 8px 10px rgba(0, 0, 0, 0.4);
     animation: nudge 0.25s ease-in-out infinite alternate;
   }
   @keyframes nudge { to { transform: translateX(-50%) translateY(4px); } }

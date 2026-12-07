@@ -83,7 +83,7 @@
   img { width: 100%; height: 100%; object-fit: contain; }
   .initial { font-family: var(--font-display); font-size: calc(var(--sz) * 0.45); color: var(--c); }
   .mystery { width: 100%; height: 100%; }
-  .mystery circle, .mystery path { fill: color-mix(in srgb, var(--c) 35%, #2b2240); }
+  .mystery circle, .mystery path { fill: color-mix(in srgb, var(--c) 35%, var(--paper-ink)); }
   .mystery text { font-family: var(--font-display); font-size: 70px; fill: #fff; opacity: 0.85; }
 
   /* team group shot inside the frame: busts side by side, overlapping */

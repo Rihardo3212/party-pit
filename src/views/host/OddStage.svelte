@@ -93,7 +93,7 @@
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
   .cat {
     display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; justify-content: center;
-    background: #fff; color: #2b2240; border-radius: 30px; padding: 0.9rem 2.2rem; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    background: #fff; color: var(--paper-ink); border-radius: 30px; padding: 0.9rem 2.2rem; box-shadow: var(--paper-lift);
   }
   .ci { font-size: 3rem; }
   .cl { font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
@@ -111,7 +111,7 @@
   .clue.spy .bubble { background: #8b5cf6; color: #fff; }
   .bubble {
     font-family: var(--font-display); font-size: clamp(1.4rem, calc(2.2 * var(--vw)), 2.1rem); background: var(--surface-hi); border-radius: 18px;
-    padding: 0.35rem 1rem; max-width: 260px; text-align: center; word-break: break-word; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+    padding: 0.35rem 1rem; max-width: 260px; text-align: center; word-break: break-word; box-shadow: 0 5px 0 var(--edge);
   }
   .cn2 { font-weight: 900; }
   .mark, .votes { display: flex; gap: 0.15rem; min-height: 24px; }

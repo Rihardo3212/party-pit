@@ -37,7 +37,7 @@
   button {
     font-size: 1.75rem; height: 54px; border-radius: 18px;
     background: var(--surface-hi);
-    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 5px 0 var(--edge);
     position: relative;
     transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
   }

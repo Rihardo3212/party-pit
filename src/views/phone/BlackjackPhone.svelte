@@ -72,7 +72,7 @@
   .bets { display: flex; gap: 0.9rem; }
   .chipbtn {
     width: 88px; height: 88px; border-radius: 50%; border: 6px dashed #fff; background: var(--c); color: #fff;
-    font-family: var(--font-display); font-size: 1.6rem; box-shadow: 0 10px 22px -8px var(--c); cursor: pointer;
+    font-family: var(--font-display); font-size: 1.6rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640); cursor: pointer;
     transition: transform 0.15s;
   }
   .chipbtn:active { transform: scale(0.92); }

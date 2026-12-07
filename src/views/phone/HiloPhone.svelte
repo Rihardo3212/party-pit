@@ -54,9 +54,9 @@
   .side {
     display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 6.5rem; border: none; border-radius: 26px; cursor: pointer;
     background: #2f8cff; color: #fff; font: inherit; font-family: var(--font-display); font-size: 1.5rem; text-align: left; padding: 0.8rem 1.1rem;
-    box-shadow: 0 12px 26px -12px #2f8cff; transition: transform 0.15s;
+    box-shadow: 0 6px 0 color-mix(in srgb, #2f8cff 60%, #1a0640); transition: transform 0.15s;
   }
-  .side.b { background: #ff3b4f; box-shadow: 0 12px 26px -12px #ff3b4f; }
+  .side.b { background: #ff3b4f; box-shadow: 0 6px 0 color-mix(in srgb, #ff3b4f 60%, #1a0640); }
   .side:active:not(:disabled) { transform: scale(0.96); }
   .side:disabled { opacity: 0.5; }
   .e { font-size: 2.6rem; }

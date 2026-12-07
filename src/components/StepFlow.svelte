@@ -26,13 +26,13 @@
   .num {
     position: absolute; top: -12px; left: -8px; width: 38px; height: 38px; border-radius: 50%;
     display: grid; place-items: center; font-family: var(--font-display); font-size: 1.2rem;
-    background: #fff; color: #2b2240; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+    background: #fff; color: var(--paper-ink); box-shadow: 0 5px 0 var(--paper-edge);
   }
   .step .icon-tile { --sz: 96px; }
   .label { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; color: var(--ink); }
   .tag {
     font-family: var(--font-display); color: #fff; background: var(--green); border-radius: 999px; padding: 0.1em 0.8em;
-    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--green) 80%, transparent);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640);
   }
   .arrow { align-self: center; font-size: 2rem; color: var(--muted); }
 

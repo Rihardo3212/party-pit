@@ -73,7 +73,7 @@
   .vs { display: flex; align-items: center; gap: 1.6rem; width: 100%; justify-content: center; }
   .card2 {
     flex: 1; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center;
-    background: #fff; color: #2b2240; border-radius: 32px; padding: 1.3rem 1.2rem 1.2rem; box-shadow: 0 20px 46px -16px rgba(0, 0, 0, 0.6);
+    background: #fff; color: var(--paper-ink); border-radius: 32px; padding: 1.3rem 1.2rem 1.2rem; box-shadow: var(--paper-lift);
     transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1), background 0.3s, opacity 0.3s;
   }
   .card2.win { background: var(--green); color: #fff; transform: scale(1.05); }

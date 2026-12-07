@@ -33,7 +33,7 @@
     padding: 24px;
     border-radius: 36px;
     background: #e0213a;
-    box-shadow: 0 10px 30px -8px rgba(224, 33, 58, 0.6), 0 22px 50px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 0 #95112a, 0 22px 44px -12px rgba(8, 2, 36, 0.75);
     width: 100%;
   }
   .lights { position: absolute; inset: 12px; pointer-events: none; }
@@ -49,7 +49,7 @@
   }
   .inner {
     background: #ffffff;
-    color: #2b2240;
+    color: var(--paper-ink);
     border-radius: 22px;
     position: relative;
     box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.12);

@@ -119,8 +119,8 @@
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
   .qcard {
-    background: #fff; color: #2b2240; border-radius: 30px; padding: 1.6rem 2.4rem 1.9rem; max-width: 1100px;
-    text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); position: relative;
+    background: #fff; color: var(--paper-ink); border-radius: 30px; padding: 1.6rem 2.4rem 1.9rem; max-width: 1100px;
+    text-align: center; box-shadow: var(--paper-lift); position: relative;
   }
   .qcard h1 { margin: 0; font-size: clamp(2rem, calc(3.6 * var(--vw)), 3.4rem); line-height: 1.15; }
   .qcard.small { padding: 1rem 1.8rem 1.4rem; }
@@ -163,7 +163,7 @@
 
   .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.45rem; width: 100%; max-width: 1150px; margin-top: 2.6rem; }
   .res {
-    display: flex; align-items: center; gap: 0.5rem; background: #fff; color: #2b2240; border-radius: 14px; padding: 0.3rem 0.7rem;
+    display: flex; align-items: center; gap: 0.5rem; background: #fff; color: var(--paper-ink); border-radius: 14px; padding: 0.3rem 0.7rem;
     font-weight: 900; animation-fill-mode: both;
   }
   .res.faded { opacity: 0.55; }

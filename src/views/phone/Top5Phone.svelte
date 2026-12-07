@@ -66,8 +66,8 @@
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .pick {
     border: none; font: inherit; font-weight: 900; font-size: 1rem; line-height: 1.15; min-height: 3.2rem; padding: 0.5rem 0.6rem;
-    border-radius: 16px; background: #fff; color: #2b2240; cursor: pointer; transition: transform 0.15s, background 0.2s;
-    box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+    border-radius: 16px; background: #fff; color: var(--paper-ink); cursor: pointer; transition: transform 0.15s, background 0.2s;
+    box-shadow: 0 5px 0 var(--paper-edge);
   }
   .pick:active { transform: scale(0.95); }
   .pick.on { background: #f59e0b; color: #fff; box-shadow: 0 0 0 3px #fff, 0 8px 18px -8px #f59e0b; }

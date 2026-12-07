@@ -833,7 +833,7 @@
   .says {
     position: absolute; left: calc(var(--lw) + 6px); bottom: 70px; z-index: 6;
     max-width: min(620px, calc(52 * var(--vw)));
-    background: #fff; color: #2b2240; font-weight: 700;
+    background: #fff; color: var(--paper-ink); font-weight: 700;
     border-radius: 22px 22px 22px 6px; padding: 0.7rem 1.2rem;
     font-size: 1.3rem; line-height: 1.3; box-shadow: var(--lift);
     animation: says-in 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; transform-origin: bottom left;

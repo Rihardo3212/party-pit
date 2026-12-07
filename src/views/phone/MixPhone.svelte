@@ -66,7 +66,7 @@
   .opts { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; }
   .opt {
     display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.7rem 0.9rem; border-radius: 20px; border: none;
-    background: var(--mc); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 10px 22px -10px var(--mc); transition: transform 0.15s;
+    background: var(--mc); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640); transition: transform 0.15s;
   }
   .opt:active { transform: scale(0.96); }
   .oi { font-size: 2.2rem; }

@@ -138,7 +138,7 @@
   .list { display: flex; flex-direction: column; gap: 0.45rem; width: 100%; }
   .sus {
     display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.8rem; border-radius: 18px; text-align: left;
-    background: var(--surface-hi); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5); transition: transform 0.1s;
+    background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge); transition: transform 0.1s;
   }
   .sus:active { transform: translateY(3px); }
   .nm { font-weight: 900; }

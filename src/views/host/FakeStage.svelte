@@ -129,15 +129,15 @@
   .secs-big { font-family: var(--font-display); font-size: 1.8rem; min-width: 2.5rem; }
   .reveal {
     display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
-    background: #ffffff; color: #2b2240; border-radius: 30px; padding: 1.2rem 2rem;
-    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.4);
+    background: #ffffff; color: var(--paper-ink); border-radius: 30px; padding: 1.2rem 2rem;
+    box-shadow: var(--paper-lift);
   }
-  .reveal.truth { box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--green) 70%, transparent), 0 0 50px rgba(34, 197, 94, 0.6); }
+  .reveal.truth { box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640), 0 0 50px rgba(34, 197, 94, 0.6); }
   .rtext { font-family: var(--font-display); font-size: 2.8rem; }
   .rwho, .rpick { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: center; font-weight: 900; font-size: 1.2rem; }
   .stamp { font-family: var(--font-display); font-size: 1.8rem; padding: 0.1em 0.7em; border-radius: 14px; color: #fff; transform: rotate(-3deg); }
-  .stamp.good { background: var(--green); box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--green) 70%, transparent); }
-  .stamp.bad { background: var(--purple); box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--purple) 70%, transparent); }
+  .stamp.good { background: var(--green); box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640); }
+  .stamp.bad { background: var(--purple); box-shadow: 0 6px 0 color-mix(in srgb, var(--purple) 60%, #1a0640); }
   .author, .picker { display: inline-flex; align-items: center; gap: 0.35rem; }
   .pts { color: var(--green-dark); font-family: var(--font-display); font-size: 1.5rem; }
   .mini { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; max-width: 1100px; }

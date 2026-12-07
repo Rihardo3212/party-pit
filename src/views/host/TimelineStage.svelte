@@ -96,9 +96,9 @@
   .sticker b { color: #a16207; }
   .cards { display: flex; gap: 1.1rem; flex-wrap: wrap; justify-content: center; }
   .ecard {
-    width: 220px; min-height: 200px; background: #fff; color: #2b2240; border-radius: 24px; padding: 1rem 0.9rem;
+    width: 220px; min-height: 200px; background: #fff; color: var(--paper-ink); border-radius: 24px; padding: 1rem 0.9rem;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); transform: rotate(var(--tilt, 0deg));
+    box-shadow: var(--paper-lift); transform: rotate(var(--tilt, 0deg));
   }
   .em { font-size: 3.4rem; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.15)); }
   .et { font-weight: 900; font-size: 1.2rem; line-height: 1.2; }
@@ -123,7 +123,7 @@
 
   .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.45rem; width: 100%; max-width: 1150px; }
   .res {
-    display: flex; align-items: center; gap: 0.5rem; background: #fff; color: #2b2240; border-radius: 14px; padding: 0.3rem 0.7rem;
+    display: flex; align-items: center; gap: 0.5rem; background: #fff; color: var(--paper-ink); border-radius: 14px; padding: 0.3rem 0.7rem;
     font-weight: 900; animation-fill-mode: both;
   }
   .res.faded { opacity: 0.55; }

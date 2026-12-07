@@ -120,7 +120,7 @@
     font-family: var(--font-display); font-size: 4.8rem; letter-spacing: 0.14em; line-height: 1; color: #fff;
     background: var(--red); border-radius: 22px; padding: 0.08em 0.3em 0.14em 0.44em;
     text-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--red) 70%, transparent), 0 14px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #1a0640), 0 14px 24px rgba(0, 0, 0, 0.3);
   }
   .side { display: flex; flex-direction: column; gap: 1.1rem; }
   .mhead { display: flex; align-items: center; gap: 1rem; }

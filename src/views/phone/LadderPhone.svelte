@@ -62,12 +62,12 @@
 
 <style>
   .clue {
-    margin: 0; background: #fff; color: #2b2240; border-radius: 20px; padding: 0.8rem 1rem; font-weight: 800; font-size: 1.15rem;
-    text-align: center; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.5);
+    margin: 0; background: #fff; color: var(--paper-ink); border-radius: 20px; padding: 0.8rem 1rem; font-weight: 800; font-size: 1.15rem;
+    text-align: center; box-shadow: 0 5px 0 var(--paper-edge);
   }
   .tip { margin: 0; font-size: 0.85rem; }
   .opt { width: 100%; font-size: 1.1rem; }
-  .opt.sure { box-shadow: 0 0 0 4px #0ea5e9; }
+  .opt.sure { background: var(--sun); color: var(--paper-ink); box-shadow: 0 6px 0 var(--sun-dark); }
   .go { margin-left: auto; font-family: var(--font-display); color: #0ea5e9; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
   .fire { margin: 0; font-family: var(--font-display); font-size: 1.4rem; color: #f97316; }

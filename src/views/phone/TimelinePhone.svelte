@@ -120,7 +120,7 @@
   .pool { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.3rem; }
   .pcard {
     display: flex; flex-direction: column; align-items: center; gap: 0.2rem; text-align: center;
-    background: var(--surface-hi); border-radius: 16px; padding: 0.55rem 0.4rem; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+    background: var(--surface-hi); border-radius: 16px; padding: 0.55rem 0.4rem; box-shadow: 0 5px 0 var(--edge);
     transition: transform 0.1s;
   }
   .pcard:active { transform: translateY(3px) scale(0.97); }

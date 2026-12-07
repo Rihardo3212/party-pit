@@ -6,13 +6,13 @@
 
   let { stage = false, lite = false } = $props();
 
-  const COLORS = ['#ff3b4f', '#ffc400', '#22c55e', '#0ea5e9', '#8b5cf6', '#ff4fa3', '#f97316'];
+  const COLORS = ['#ff4f8b', '#ffd23f', '#3ddc97', '#5aa9ff', '#b48cff', '#ffffff'];
   const KINDS = ['dot', 'ring', 'star', 'tri', 'squig', 'plus'];
   // Fixed "random" layout so it doesn't jump around between renders.
   function layout(lite) {
     let seed = 7;
     const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-    const shapes = Array.from({ length: lite ? 7 : 14 }, (_, i) => ({
+    const shapes = Array.from({ length: lite ? 5 : 9 }, (_, i) => ({
       k: KINDS[i % KINDS.length],
       c: COLORS[(i * 3) % COLORS.length],
       x: Math.round(rnd() * 96),
@@ -22,7 +22,7 @@
       del: -Math.round(rnd() * 30),
       rot: Math.round(rnd() * 360)
     }));
-    const dust = Array.from({ length: lite ? 10 : 26 }, (_, i) => ({
+    const dust = Array.from({ length: lite ? 8 : 18 }, (_, i) => ({
       c: COLORS[i % COLORS.length],
       x: Math.round(rnd() * 100),
       dur: Math.round(14 + rnd() * 18),
@@ -65,8 +65,8 @@
     50% { transform: translate(calc(4 * var(--vw)), calc(-3 * var(--vh))) rotate(40deg); }
     100% { transform: translate(calc(-3 * var(--vw)), calc(4 * var(--vh))) rotate(-30deg); }
   }
-  .shape { width: var(--sz); height: var(--sz); opacity: 0.16; transform: rotate(var(--rot)); }
-  .stage .shape { opacity: 0.2; }
+  .shape { width: var(--sz); height: var(--sz); opacity: 0.1; transform: rotate(var(--rot)); }
+  .stage .shape { opacity: 0.13; }
   .pulse .shape { animation: thump var(--beat) ease-out infinite; }
   @keyframes thump { 0% { scale: 1.12; } 40%, 100% { scale: 1; } }
 
@@ -86,7 +86,7 @@
   }
   @keyframes rise {
     0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-    10% { opacity: 0.45; }
+    10% { opacity: 0.35; }
     50% { transform: translate(var(--sway), calc(-55 * var(--vh))) rotate(260deg); }
     90% { opacity: 0.35; }
     100% { transform: translate(calc(var(--sway) * -0.5), calc(-112 * var(--vh))) rotate(520deg); opacity: 0; }
@@ -95,7 +95,7 @@
   .beams { position: absolute; inset: 0; }
   .beams span {
     position: absolute; top: -20%; width: calc(34 * var(--vw)); height: 140%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 75%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0) 75%);
     clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
     transform-origin: 50% 0; filter: blur(6px);
   }

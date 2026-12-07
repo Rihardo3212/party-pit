@@ -166,7 +166,7 @@
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
   .opt {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.5rem; min-height: 90px;
-    border-radius: 18px; background: var(--surface-hi); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5); transition: transform 0.1s;
+    border-radius: 18px; background: var(--surface-hi); box-shadow: 0 5px 0 var(--edge); transition: transform 0.1s;
   }
   .opt:active { transform: translateY(3px); }
   .ot { font-family: var(--font-display); font-size: 1.1rem; word-break: break-word; }

@@ -364,7 +364,7 @@
 
   /* ---------- everyone below 3rd ---------- */
   .runners { position: relative; z-index: 2; display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; min-height: 62px; margin-top: 0.2rem; }
-  .runner { display: flex; align-items: center; gap: 0.5rem; background: var(--surface); border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.6); }
+  .runner { display: flex; align-items: center; gap: 0.5rem; background: var(--surface); border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: 0 5px 0 var(--edge); }
   .rplace { font-family: var(--font-display); font-size: 1.35rem; color: var(--muted); min-width: 2.4rem; }
   .rplace small { font-size: 0.55em; vertical-align: top; }
   .runner b { font-family: var(--font-display); font-weight: normal; font-size: 1.25rem; }

@@ -88,7 +88,7 @@
   .rtitle { font-size: 2.6rem; margin: 0; }
   .results { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 760px; }
   .res {
-    display: flex; align-items: center; gap: 0.7rem; background: #fff; color: #2b2240; border-radius: 18px; padding: 0.4rem 0.9rem;
+    display: flex; align-items: center; gap: 0.7rem; background: #fff; color: var(--paper-ink); border-radius: 18px; padding: 0.4rem 0.9rem;
     font-weight: 900; font-size: 1.3rem; animation-fill-mode: both;
   }
   .res.faded { opacity: 0.6; }

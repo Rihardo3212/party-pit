@@ -93,7 +93,7 @@
   .unit { font-weight: 900; font-size: 1.1rem; max-width: 40%; }
   .answer {
     font-family: var(--font-display); font-size: 2.4rem; color: #fff; background: var(--green); border-radius: 20px;
-    padding: 0.1rem 1.1rem 0.25rem; box-shadow: 0 10px 26px -6px color-mix(in srgb, var(--green) 70%, transparent);
+    padding: 0.1rem 1.1rem 0.25rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--green) 60%, #1a0640);
   }
   .yours { font-weight: 900; font-size: 1.2rem; margin: 0; }
   .dbl {
@@ -101,7 +101,7 @@
     background: var(--surface-hi); color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.15s, background 0.2s;
   }
   .dbl:active { transform: scale(0.97); }
-  .dbl.on { background: #8b5cf6; color: #fff; box-shadow: 0 10px 22px -10px #8b5cf6; }
+  .dbl.on { background: #8b5cf6; color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, #8b5cf6 60%, #1a0640); }
   .dbl b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; }
   .dbl small { display: block; font-weight: 800; opacity: 0.85; }
   .dx { font-size: 1.9rem; }
