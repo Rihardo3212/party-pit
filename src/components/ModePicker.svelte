@@ -1,8 +1,8 @@
 <script>
-  // Game mode, length and pace pickers and the Start button (VIP phone).
+  // Game mode and length pickers and the Start button (VIP phone). Pace is always normal (picker removed on purpose).
   // Kept clean on purpose (user asked): no panel around it, a 3-wide tile grid, one line about
-  // the chosen game, and length + pace as two small rows without extra detail lines.
-  import { MODES, GROUP_LIST, modesIn, PACE } from '../lib/modes.js';
+  // the chosen game, and the length as one small row.
+  import { MODES, GROUP_LIST, modesIn } from '../lib/modes.js';
   import { MAX_SOLO } from '../lib/room.js';
   import { sfx } from '../lib/sound.js';
 
@@ -49,14 +49,6 @@
           <button class="len" class:on={s.settings.length === key} onclick={() => { sfx.pop(); send('settings', { length: key }); }}>
             {l.label}{#if mins(l)}<small>{mins(l)}</small>{/if}
           </button>
-        {/each}
-      </div>
-    </div>
-    <div class="row">
-      <span class="lab">Pace</span>
-      <div class="seg" aria-label="Pace">
-        {#each Object.entries(PACE) as [key, p]}
-          <button class="len" class:on={(s.settings.pace || 'normal') === key} onclick={() => { sfx.pop(); send('settings', { pace: key }); }}>{p.icon} {p.label}</button>
         {/each}
       </div>
     </div>

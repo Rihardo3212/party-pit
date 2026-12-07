@@ -406,7 +406,9 @@ export class GameHost {
         }
         const len = MODES[s.settings.game].lengths[input.length];
         if (len && (!len.hidden || this.allowTiny)) s.settings.length = input.length;
-        if (PACE[input.pace]) s.settings.pace = input.pace;
+        // The pace picker was removed (user's choice): phones never send a pace, so any settings change
+        // puts it back to normal. The bots still send one to test the other paces.
+        s.settings.pace = PACE[input.pace] ? input.pace : 'normal';
         break;
       }
       case 'packAdd': {
