@@ -669,12 +669,6 @@
       <CrowdChip {s} />
     {/if}
     <div class="right">
-      <!-- Result screens wait: the VIP taps Next on their phone (or someone clicks here). -->
-      {#if s?.wait && s.wait.phase === s.phase}
-        <button class="nextchip pop-in" disabled={watching || now - s.wait.from < 1500} onclick={() => host?.handle({ type: 'next', from: s.vip })} title="Next">
-          💬 Talk it over! <b>{s.players[s.vip]?.name || 'The VIP'}</b> taps Next <span class="nx">▶</span>
-        </button>
-      {/if}
       {#if !soundOn}
         <button class="btn sun small" onclick={enableSound}>🔊 Turn on sound</button>
       {/if}
@@ -800,15 +794,6 @@
   .stage header .icon-btn { opacity: 0.3; transition: opacity 0.3s; }
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible { opacity: 1; }
   .stage header .code { font-size: 1rem; }
-  .nextchip {
-    display: flex; align-items: center; gap: 0.45rem; border: none; cursor: pointer; font: inherit; font-weight: 800; font-size: 1.1rem;
-    background: var(--surface-hi); color: var(--ink); border-radius: 999px; padding: 0.45rem 0.6rem 0.45rem 1.1rem;
-    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
-  }
-  .nextchip b { color: var(--sun); }
-  .nx { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--green); color: #fff; font-size: 0.9rem; }
-  .nextchip:disabled { cursor: default; }
-  .nextchip:disabled .nx { opacity: 0.4; }
   .stage .footer { color: rgba(255, 255, 255, 0.6); }
 
   /* Bottom dock: [Lewis] [scores / subtitle / footer] [same width spacer], so the middle stays centred. */
