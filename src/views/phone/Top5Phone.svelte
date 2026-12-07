@@ -70,8 +70,8 @@
     box-shadow: 0 5px 0 var(--paper-edge);
   }
   .pick:active { transform: scale(0.95); }
-  .pick.on { background: #f59e0b; color: #fff; box-shadow: 0 0 0 3px #fff, 0 8px 18px -8px #f59e0b; }
+  .pick.on { background: var(--surface-hi); color: #fff; box-shadow: 0 0 0 3px #fff, 0 5px 0 var(--edge); }
   .mine { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
-  .chosen { background: #f59e0b; color: #fff; border-radius: 99px; padding: 0.2rem 0.8rem; font-weight: 900; }
+  .chosen { background: var(--surface-hi); color: #fff; border-radius: 99px; padding: 0.2rem 0.8rem; font-weight: 900; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
 </style>

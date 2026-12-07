@@ -89,7 +89,8 @@
   .board { display: flex; gap: 1.5rem; width: 100%; align-items: stretch; justify-content: center; }
   .ranks { display: flex; flex-direction: column; gap: 0.45rem; min-width: 300px; }
   .rank { display: flex; align-items: center; gap: 0.7rem; background: rgba(255, 255, 255, 0.08); border-radius: 18px; padding: 0.4rem 0.9rem 0.4rem 0.4rem; flex: 1; }
-  .rank.on { background: #f59e0b; color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, #f59e0b 60%, #1a0640); }
+  .rank.on { background: var(--green); color: #fff; box-shadow: 0 6px 0 var(--green-dark); }
+  .rank.on .rn { background: #fff; color: var(--green-dark); }
   .rn { font-family: var(--font-display); font-size: 1.5rem; background: rgba(0, 0, 0, 0.25); color: #fff; border-radius: 12px; min-width: 3rem; text-align: center; padding: 0.1rem 0.4rem; }
   .rt { font-family: var(--font-display); font-size: 1.45rem; }
   .rt.q { opacity: 0.4; }
@@ -103,7 +104,7 @@
   }
   .tile.right { background: var(--green); color: #fff; transform: scale(1.03); }
   .tile.fake { opacity: 0.35; text-decoration: line-through; }
-  .badge { position: absolute; top: -10px; left: -8px; background: #f59e0b; color: #fff; font-family: var(--font-display); border-radius: 99px; padding: 0 0.5rem; font-size: 1rem; }
+  .badge { position: absolute; top: -10px; left: -8px; background: #fff; color: var(--green-dark); box-shadow: 0 3px 0 var(--green-dark); font-family: var(--font-display); border-radius: 99px; padding: 0 0.5rem; font-size: 1rem; }
   .cnt { position: absolute; bottom: -10px; right: -6px; background: var(--paper-ink); color: #fff; border-radius: 99px; padding: 0 0.45rem; font-size: 0.85rem; text-decoration: none; }
   .locks { display: flex; gap: 0.9rem; flex-wrap: wrap; justify-content: center; }
   .lock { display: flex; flex-direction: column; align-items: center; opacity: 0.5; transition: all 0.2s; }
