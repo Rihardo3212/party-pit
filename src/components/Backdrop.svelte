@@ -23,7 +23,7 @@
   .backdrop { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
   .glow {
     position: absolute; left: 50%; top: -30%; width: 120%; height: 70%; transform: translateX(-50%);
-    background: radial-gradient(ellipse at 50% 50%, rgba(140, 100, 255, 0.22), transparent 65%);
+    background: radial-gradient(ellipse at 50% 50%, rgba(140, 100, 255, 0.16), transparent 65%);
   }
   .pulse .glow { animation: breathe calc(var(--beat) * 4) ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }

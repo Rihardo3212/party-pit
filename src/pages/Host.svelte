@@ -627,6 +627,20 @@
     unlockAudio();
   }
 
+  // Fullscreen for the big screen (TV / laptop). The browser lets this start only from a tap or click.
+  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  let full = $state(typeof document !== 'undefined' && !!document.fullscreenElement);
+  $effect(() => {
+    const on = () => (full = !!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  });
+  function toggleFull() {
+    unlockAudio();
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  }
+
   // TV scale: the layout is made for a 1280×720 screen. Bigger screens (a 1080p TV is 1.5×,
   // a 4K TV 3×) zoom everything up evenly, so it fills the TV and looks the same everywhere.
   // Smaller screens stay at 1 and lib/fit.js shrinks what doesn't fit.
@@ -680,6 +694,17 @@
       <button class="icon-btn" class:off={!lewis.on} onclick={() => { unlockAudio(); setLewisOn(!lewis.on); }} aria-label="Lewis the presenter" title="Lewis, the presenter">🎙️</button>
       <button class="icon-btn" class:off={!music} onclick={toggleMusic} aria-label="Music" title="Music">🎵</button>
       <button class="icon-btn" onclick={toggleSfx} aria-label="Sound effects" title="Sound effects">{muted ? '🔇' : '🔊'}</button>
+      {#if canFull}
+        <button class="icon-btn full" onclick={toggleFull} aria-label={full ? 'Exit fullscreen' : 'Fullscreen'} title={full ? 'Exit fullscreen' : 'Fullscreen'}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            {#if full}
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            {:else}
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            {/if}
+          </svg>
+        </button>
+      {/if}
       {#if !watching}
         <button class="icon-btn" onclick={newRoom} aria-label="New room" title="New room">↻</button>
       {/if}

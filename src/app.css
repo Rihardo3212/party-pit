@@ -14,16 +14,16 @@
   --font-display: 'Lilita One', 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --font-body: 'Nunito', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
 
-  --bg: #1c0f4c;
-  --glow1: #5a33d1;
-  --glow2: #3a1f9a;
-  --glow3: #27136f;
+  --bg: #150a3c;
+  --glow1: #4527b0;
+  --glow2: #2a1675;
+  --glow3: #1d0e55;
   --dots: rgba(255, 255, 255, 0.07);
 
-  --surface: #33209a;
-  --surface-hi: #4430b6;
-  --surface-2: #3b25a8;
-  --well: #1a0d4d;
+  --surface: #3b28b0;
+  --surface-hi: #503bcf;
+  --surface-2: #4430bd;
+  --well: #140838;
   --edge: #190b4f;
   --ink: #ffffff;
   --muted: #bcb1ee;
@@ -35,7 +35,7 @@
   --paper-lift: 0 8px 0 var(--paper-edge), 0 20px 40px -14px rgba(8, 2, 36, 0.7);
 
   /* answer pills */
-  --opt: #3d27ae;
+  --opt: #4430bd;
   --opt-edge: #221266;
 
   --red: #ff4757;
