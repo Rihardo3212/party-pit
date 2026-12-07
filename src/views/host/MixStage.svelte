@@ -22,17 +22,14 @@
   <section class="main">
     <div class="center">
       <div class="qhead">
-        <span class="chip" style="--c:#ff4fa3; --cd:#c0267a">🎉 Party Mix</span>
         <span class="chip sun">Game {x.round} of {x.rounds}</span>
       </div>
 
       {#if s.phase === 'mchoose' && chooser}
         <div class="who pop-in">
-          <Avatar src={avatars[chooser.id]} color={chooser.color} name={chooser.name} size={84} />
-          <div>
-            <div class="sticker big tilt-r">🫵 Last place picks!</div>
-            <p class="note"><b style="color:{chooser.color}">{chooser.name}</b> is choosing the next game on {s.teamMode ? 'their phones' : 'their phone'}…</p>
-          </div>
+          <Avatar src={avatars[chooser.id]} color={chooser.color} name={chooser.name} size={96} />
+          <h2 class="wt"><span style="color:{chooser.color}">{chooser.name}</span> picks the next game</h2>
+          <p class="note">🫵 Last place picks, on {s.teamMode ? 'their phones' : 'their phone'}</p>
         </div>
         <div class="opts">
           {#each x.options as m, i (m)}
@@ -46,7 +43,7 @@
         <div class="tw"><Timer until={x.until} total={T.choose} {now} /><span class="secs-big">{secs(x.until)}</span></div>
 
       {:else if s.phase === 'mpick' && mode}
-        <div class="sticker big tilt-r">{x.picked ? `🫵 ${s.players[x.picked]?.name || chooser?.name} picked…` : '🎰 The next game is…'}</div>
+        <div class="sticker big">{x.picked ? `🫵 ${s.players[x.picked]?.name || chooser?.name} picked…` : '🎰 The next game is…'}</div>
         <div class="pick pop-in" style="--mc:{mode.color}">
           <span class="pi">{mode.icon}</span>
           <div>
@@ -58,7 +55,7 @@
         <div class="tw"><Timer until={x.until} total={T.pick} {now} /><span class="secs-big">{secs(x.until)}</span></div>
 
       {:else if s.phase === 'mscore'}
-        <div class="sticker big tilt-r">{mode?.icon} {mode?.name} results</div>
+        <div class="sticker big">{mode?.icon} {mode?.name} results</div>
         <div class="cols">
           <div class="results">
             {#each ranked as u, i (u.id)}
@@ -88,15 +85,16 @@
 {/if}
 
 <style>
-  .main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0.3rem 1.5rem 0.6rem 170px; width: 100%; position: relative; z-index: 1; }
+  .main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0.3rem 1.5rem 0.6rem; width: 100%; position: relative; z-index: 1; }
   .center {
     width: min(100%, 1100px); min-height: calc(60 * var(--vh));
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; padding: 0.6rem 1rem;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.3rem; }
   .sticker.big { font-size: 1.6rem; }
-  .note { margin: 0; font-size: 1.25rem; }
-  .who { display: flex; align-items: center; gap: 1rem; }
+  .note { margin: 0; font-size: 1.25rem; color: var(--muted); }
+  .who { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center; }
+  .wt { font-size: 2.2rem; margin-top: 0.3rem; }
   .opts { display: flex; gap: 1rem; width: 100%; justify-content: center; }
   .opt {
     flex: 1; max-width: 300px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2rem;
@@ -105,7 +103,7 @@
   .oi { font-size: 3.2rem; line-height: 1.1; }
   .on { font-family: var(--font-display); font-size: 1.7rem; }
   .ot { font-weight: 800; opacity: 0.9; }
-  .tw { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 1rem; }
+  .tw { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 1rem; padding-left: 3.5rem; }
   .secs-big { font-family: var(--font-display); font-size: 1.7rem; min-width: 2.5rem; }
   .pick { display: flex; align-items: center; gap: 1.2rem; background: var(--mc); color: #fff; border-radius: 28px; padding: 0.9rem 1.8rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--mc) 60%, #1a0640); }
   .pi { font-size: 4rem; }

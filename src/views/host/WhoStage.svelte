@@ -19,7 +19,6 @@
 {#if w}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#14b8a6; --cd:#0f766e">📝 Who Wrote That?</span>
       <span class="chip sun">Prompt {w.round} of {w.rounds}</span>
       {#if s.phase !== 'wwrite'}<span class="chip">Answer {w.idx + 1} of {w.queue.length}</span>{/if}
     </div>

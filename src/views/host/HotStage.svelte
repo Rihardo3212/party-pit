@@ -24,7 +24,6 @@
 {#if h}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#e0213a; --cd:#a3162a">🌶️ Hot Take</span>
       <span class="chip sun">Take {h.round} of {h.rounds}</span>
     </div>
 

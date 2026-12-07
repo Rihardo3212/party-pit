@@ -28,7 +28,6 @@
 {#if sd}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#e11d48; --cd:#9f1239">⚔️ Showdown</span>
       {#if inFinal}<span class="chip sun">🏆 The Final{f?.round ? ` · question ${f.round}` : ''}</span>
       {:else}<span class="chip sun">Question {sd.round} of {sd.rounds}</span>{/if}
       {#if cat && !['sdspin', 'sdchoose', 'sdbet'].includes(s.phase)}<span class="chip" style="--c:{cat.color}; --cd:color-mix(in srgb, {cat.color} 55%, #000)">{cat.icon} {cat.name}</span>{/if}

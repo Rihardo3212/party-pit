@@ -18,7 +18,6 @@
 {#if b}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#15803d">🃏 Blackjack</span>
       <span class="chip sun">Hand {b.round} of {b.rounds}</span>
       {#if ['bjbet', 'bjplay'].includes(s.phase)}<span class="chip">⏱️ {secs(b.until)}</span>{/if}
     </div>

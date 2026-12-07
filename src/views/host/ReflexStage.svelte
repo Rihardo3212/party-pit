@@ -23,7 +23,6 @@
 {#if r && game}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#f97316; --cd:#c2410c">⚡ Reflex Rumble</span>
       <span class="chip sun">Game {r.round} of {r.rounds}</span>
     </div>
 

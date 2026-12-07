@@ -14,7 +14,6 @@
 {#if r && joke}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#14b8a6; --cd:#0f766e">🤫 Inside Jokes</span>
       <span class="chip sun">Question {r.round} of {r.rounds}</span>
     </div>
     {#key r.id}

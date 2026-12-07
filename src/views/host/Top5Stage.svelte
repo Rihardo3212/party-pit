@@ -22,7 +22,6 @@
 {#if t}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#f59e0b; --cd:#b45309">🏅 Top 5</span>
       <span class="chip sun">List {t.round} of {t.rounds}</span>
     </div>
     {#key t.id}

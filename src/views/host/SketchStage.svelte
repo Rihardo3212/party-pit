@@ -43,7 +43,6 @@
 {#if m}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#ec4899; --cd:#9d174d">🧠 Memory Sketch</span>
       <span class="chip sun">Drawing {m.round} of {m.rounds}</span>
     </div>
 

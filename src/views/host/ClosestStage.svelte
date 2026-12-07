@@ -55,7 +55,6 @@
 {#if c && q}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#06b6d4; --cd:#0e7490">🎯 Closest Call</span>
       <span class="chip sun">Question {c.round} of {c.rounds}</span>
       {#if c.double}<span class="chip" style="--c:var(--red); --cd:var(--red-dark)">⚡ Double points!</span>{/if}
     </div>

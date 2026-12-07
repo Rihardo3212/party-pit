@@ -18,7 +18,6 @@
 {#if h && h.items.length === 2}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#10b981; --cd:#047857">⚖️ Higher or Lower</span>
       <span class="chip sun">{h.round} of {h.rounds}</span>
     </div>
     {#key h.round}<h1 class="q pop-in">{h.q}</h1>{/key}

@@ -25,7 +25,6 @@
 {#if l}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#eab308; --cd:#a16207">📅 Timeline</span>
       <span class="chip sun">Round {l.round} of {l.rounds}</span>
       {#if l.size > 4}<span class="chip" style="--c:var(--red); --cd:var(--red-dark)">🔥 5 cards!</span>{/if}
     </div>

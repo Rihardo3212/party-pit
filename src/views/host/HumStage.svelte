@@ -41,7 +41,6 @@
 {#if r}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#10b981; --cd:#047857">🎶 Hum Hunt</span>
       <span class="chip sun">Tune {r.round} of {r.rounds}</span>
       {#if r.speed > 1.05}<span class="chip">⏩ ×{r.speed}</span>{/if}
     </div>

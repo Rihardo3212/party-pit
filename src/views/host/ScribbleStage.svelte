@@ -47,7 +47,6 @@
 {#if c}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#a855f7; --cd:#7e22ce">🔗 Scribble Chain</span>
       {#if c.rounds > 1}<span class="chip sun">Round {c.round} of {c.rounds}</span>{/if}
       {#if making}<span class="chip">Step {c.step + 1} of {c.len}</span>{:else}<span class="chip">Chain {c.showIdx + 1} of {c.order.length}</span>{/if}
     </div>

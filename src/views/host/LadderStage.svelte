@@ -20,7 +20,6 @@
 {#if l}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#0ea5e9; --cd:#0369a1">🪜 Clue Ladder</span>
       <span class="chip sun">Mystery {l.round} of {l.rounds}</span>
       <span class="chip" style="--c:#6d5bd0; --cd:#4c3ba8">❓ {l.kind}</span>
     </div>

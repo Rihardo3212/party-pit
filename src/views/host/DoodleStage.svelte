@@ -17,7 +17,6 @@
 {#if d && artist}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:var(--green); --cd:var(--green-dark)">✏️ Doodle Dash</span>
       <span class="chip sun">Round {d.round} of {d.rounds}</span>
     </div>
 

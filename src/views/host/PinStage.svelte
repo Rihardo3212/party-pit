@@ -32,7 +32,6 @@
 {#if f && place}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#ff8a1f; --cd:#b35400">📍 Pin Drop</span>
       <span class="chip sun">Photo {f.round} of {f.rounds}</span>
       {#if f.double}<span class="chip" style="--c:var(--red); --cd:var(--red-dark)">🎯 Double points!</span>{/if}
     </div>
@@ -100,7 +99,7 @@
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
   .photo { margin: 0; position: relative; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
   .photo img {
-    max-height: max(200px, calc(var(--stageh, calc(100 * var(--vh) - 240px)) - 320px)); max-width: min(100%, 1150px); border-radius: 26px; display: block; object-fit: contain;
+    max-height: max(200px, calc(var(--stageh, calc(100 * var(--vh) - 240px)) - 300px)); max-width: min(100%, 1150px); border-radius: 26px; display: block; object-fit: contain;
     border: 6px solid #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
   }
   figcaption { font-size: 0.8rem; opacity: 0.6; margin-top: 0.35rem; text-align: center; }

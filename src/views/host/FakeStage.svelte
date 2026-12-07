@@ -19,7 +19,6 @@
 {#if f}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:var(--purple); --cd:var(--purple-dark)">🤥 Fake Out</span>
       <span class="chip sun">Fact {f.round} of {f.rounds}</span>
     </div>
 

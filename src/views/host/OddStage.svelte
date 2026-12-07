@@ -20,7 +20,6 @@
 {#if o}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#8b5cf6; --cd:#6d28d9">🕵️ Odd One Out</span>
       <span class="chip sun">Round {o.round} of {o.rounds}</span>
       {#if o.spies.length > 1}<span class="chip">2 spies!</span>{/if}
     </div>

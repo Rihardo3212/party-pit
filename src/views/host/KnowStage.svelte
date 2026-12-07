@@ -21,7 +21,6 @@
 {#if k}
   <section class="main">
     <div class="qhead">
-      <span class="chip" style="--c:#8b5cf6; --cd:#6d28d9">🤝 Who Knows Who</span>
       {#if s.phase !== 'kwrite'}<span class="chip sun">Question {k.idx + 1} of {k.queue.length}</span>{/if}
     </div>
 
