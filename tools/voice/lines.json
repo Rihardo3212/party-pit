@@ -3328,6 +3328,30 @@
   "text": "How many official languages does Switzerland have?"
  },
  {
+  "id": "c6630f92697bd1ee",
+  "text": "How many states are there in the United States?"
+ },
+ {
+  "id": "98090690a399d712",
+  "text": "How many stars are on the flag of the European Union?"
+ },
+ {
+  "id": "4f04ff2ac97ce507",
+  "text": "How many states does Australia have?"
+ },
+ {
+  "id": "f1e7bfd531990f2b",
+  "text": "How many countries make up the United Kingdom?"
+ },
+ {
+  "id": "dbb489986c186264",
+  "text": "How many official languages does the United Nations have?"
+ },
+ {
+  "id": "0ea4351f48a0d58a",
+  "text": "How many countries does the Danube river flow through?"
+ },
+ {
   "id": "9c7e669502f5068c",
   "text": "In which year did Super Mario Bros. first come out?"
  },
@@ -3346,6 +3370,30 @@
  {
   "id": "8034e70d4bda65e9",
   "text": "In which year were the first Pokémon games released in Japan?"
+ },
+ {
+  "id": "9f6b0a3facfa6b07",
+  "text": "How many Infinity Stones are there in the Marvel films?"
+ },
+ {
+  "id": "340cfaad6d54faf2",
+  "text": "How many seasons of Friends were made?"
+ },
+ {
+  "id": "dc4aaf023534a5e1",
+  "text": "In which year did the first Shrek film come out?"
+ },
+ {
+  "id": "b5dfdabc316659f8",
+  "text": "In which year did the Nintendo Switch come out?"
+ },
+ {
+  "id": "5c9198e4f5f082bf",
+  "text": "In which year did The Simpsons first air as a full TV series?"
+ },
+ {
+  "id": "1f42c60959b1dfa3",
+  "text": "In which year did Instagram launch?"
  },
  {
   "id": "e62168840e7d5587",
@@ -3372,6 +3420,30 @@
   "text": "How many years did the Hundred Years' War actually last?"
  },
  {
+  "id": "1da5a104669efb27",
+  "text": "How many wives did King Henry VIII have?"
+ },
+ {
+  "id": "c424bb6b7f480565",
+  "text": "In which year was the Bastille stormed, starting the French Revolution?"
+ },
+ {
+  "id": "15a05b7e3e04a243",
+  "text": "In which year did the Soviet Union break up?"
+ },
+ {
+  "id": "4c6e57ea9f673a8f",
+  "text": "In which year did Nelson Mandela become President of South Africa?"
+ },
+ {
+  "id": "b25edb524d1c35fd",
+  "text": "In which year did Victoria become Queen of the United Kingdom?"
+ },
+ {
+  "id": "49347398839e371f",
+  "text": "For how many years did Queen Elizabeth II reign?"
+ },
+ {
   "id": "58321aa7acea6ea6",
   "text": "How many elements are in the periodic table?"
  },
@@ -3396,6 +3468,22 @@
   "text": "How many chromosomes do humans usually have?"
  },
  {
+  "id": "5c7f7e84496d300b",
+  "text": "How many bones are in the human skull?"
+ },
+ {
+  "id": "6335bfbc838f5ea6",
+  "text": "Roughly how many days does the Moon take to go around the Earth once?"
+ },
+ {
+  "id": "1d5dc33202caff1c",
+  "text": "What is the atomic number of gold?"
+ },
+ {
+  "id": "7b571dad755b6b28",
+  "text": "How many arms does a starfish usually have?"
+ },
+ {
   "id": "eabda571c3470e2e",
   "text": "How long is a football (soccer) match without stoppage time?"
  },
@@ -3416,6 +3504,18 @@
   "text": "In which year was Coca-Cola invented?"
  },
  {
+  "id": "15990ee27fb92cae",
+  "text": "How many minutes of playing time are in a regulation ice hockey game?"
+ },
+ {
+  "id": "058ed704c34e5f42",
+  "text": "How many players does a basketball team have on the court?"
+ },
+ {
+  "id": "59f6e88c58be2c0d",
+  "text": "How many sets must a man win to take a Grand Slam tennis match?"
+ },
+ {
   "id": "27bd90cd767d8f53",
   "text": "How many letters are in the Greek alphabet?"
  },
@@ -3434,6 +3534,26 @@
  {
   "id": "708e46dc15053242",
   "text": "How many minutes are in a day?"
+ },
+ {
+  "id": "9d42eef47a875a84",
+  "text": "How many black keys does a standard piano have?"
+ },
+ {
+  "id": "25ff55ec1f824796",
+  "text": "How many sides does a British 50p coin have?"
+ },
+ {
+  "id": "7adf83792c188713",
+  "text": "How many seconds are in one day?"
+ },
+ {
+  "id": "151a867ea16d3cff",
+  "text": "How many cards does each player get at the start of a game of Uno?"
+ },
+ {
+  "id": "bdf98788849647cf",
+  "text": "How many pockets does a pool table have?"
  },
  {
   "id": "dc0c18a9116e02e8",
@@ -7182,6 +7302,30 @@
  {
   "id": "2608d665a5b512bc",
   "text": "The 5 biggest continents by area"
+ },
+ {
+  "id": "b641729e699858f0",
+  "text": "The 5 US states with the most people"
+ },
+ {
+  "id": "30a86a7561edc788",
+  "text": "The 5 biggest Australian states and territories by area"
+ },
+ {
+  "id": "096be713fa1eaed2",
+  "text": "The first 5 actors to play James Bond in the official films"
+ },
+ {
+  "id": "ac0ee825c28dd577",
+  "text": "The 5 longest bones in the human body"
+ },
+ {
+  "id": "75c5c2a01dfcc281",
+  "text": "Africa's 'Big Five' safari animals"
+ },
+ {
+  "id": "1ba664462f1b62e3",
+  "text": "The 5 vowels of the English alphabet"
  },
  {
   "id": "696e37f74bd28f55",
