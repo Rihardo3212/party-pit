@@ -250,7 +250,7 @@ button.opt:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px
 .opt:has(> .coin.l3) { --oc: var(--D); }
 .opt > .coin { background: #fff; color: var(--oc, var(--c)); box-shadow: inset 0 -0.18em 0 rgba(42, 23, 110, 0.15); }
 /* the player's own pick: white with a yellow ring (yellow alone is answer C) */
-.opt.picked { background: #fff; color: var(--paper-ink); box-shadow: 0 6px 0 var(--paper-edge), 0 0 0 4px var(--sun); }
+.opt.picked { background: #fff; color: var(--paper-ink); box-shadow: 0 0 0 4px var(--sun), 0 6px 0 var(--paper-edge); }
 .opt.picked > .coin { background: var(--oc, var(--c)); color: #fff; }
 .opt.correct {
   background: var(--green);

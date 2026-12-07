@@ -71,7 +71,7 @@
   .tbtn.on {
     color: #fff; border-color: #fff;
     background: var(--c);
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640), 0 0 0 3px var(--c);
+    box-shadow: 0 0 0 3px var(--c), 0 6px 0 color-mix(in srgb, var(--c) 60%, #1a0640);
   }
   @media (max-height: 800px) {
     .tbtn { flex-direction: row; justify-content: center; gap: 0.35rem; padding: 0.4rem 0.3rem; border-radius: 14px; }

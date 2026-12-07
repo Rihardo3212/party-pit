@@ -93,7 +93,7 @@
   .mode:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
   .mode.on {
     background: var(--mc); color: #fff;
-    box-shadow: 0 5px 0 color-mix(in srgb, var(--mc) 60%, #1a0640), 0 0 0 3px #fff;
+    box-shadow: 0 0 0 3px #fff, 0 5px 0 color-mix(in srgb, var(--mc) 60%, #1a0640);
   }
   /* icon tile: the mode colour lives here, not on a strip */
   .mi {
