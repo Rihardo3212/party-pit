@@ -1,5 +1,5 @@
 // Multiple-choice trivia pool, shared by Brain Board and Wedge Rush.
-// Each category has 30 questions. Within every block of 10, the questions go
+// Each category has 40 questions. Within every block of 10, the questions go
 // easiest to hardest in pairs: index % 10 → 0-1 = tier 0 (100 points) … 8-9 = tier 4 (500).
 // "a" is the correct answer, "w" are three wrong options.
 
@@ -36,7 +36,17 @@ export const CATEGORIES = [
       { q: "What is the capital of New Zealand?", a: "Wellington", w: ["Auckland", "Christchurch", "Queenstown"] },
       { q: "Which country has the most natural lakes?", a: "Canada", w: ["Finland", "Russia", "USA"] },
       { q: "Which country is completely surrounded by South Africa?", a: "Lesotho", w: ["Eswatini", "Botswana", "Namibia"] },
-      { q: "What is the capital of Mongolia?", a: "Ulaanbaatar", w: ["Astana", "Bishkek", "Tashkent"] }
+      { q: "What is the capital of Mongolia?", a: "Ulaanbaatar", w: ["Astana", "Bishkek", "Tashkent"] },
+      { q: "What is the capital of France?", a: "Paris", w: ["Lyon", "Marseille", "Nice"] },
+      { q: "Which country has a red maple leaf on its flag?", a: "Canada", w: ["USA", "Switzerland", "Austria"] },
+      { q: "What is the capital of Spain?", a: "Madrid", w: ["Barcelona", "Seville", "Valencia"] },
+      { q: "Which desert covers much of North Africa?", a: "Sahara", w: ["Gobi", "Kalahari", "Atacama"] },
+      { q: "Which country has the most people in Africa?", a: "Nigeria", w: ["Egypt", "Ethiopia", "South Africa"] },
+      { q: "What is the capital of Turkey?", a: "Ankara", w: ["Istanbul", "Izmir", "Antalya"] },
+      { q: "What is the highest waterfall in the world?", a: "Angel Falls", w: ["Niagara Falls", "Victoria Falls", "Iguazu Falls"] },
+      { q: "Which strait separates Spain from Morocco?", a: "Strait of Gibraltar", w: ["Bosphorus", "Strait of Hormuz", "Dardanelles"] },
+      { q: "What is the capital of Kazakhstan?", a: "Astana", w: ["Almaty", "Tashkent", "Bishkek"] },
+      { q: "Which country has the longest coastline in the world?", a: "Canada", w: ["Russia", "Indonesia", "Australia"] }
     ]
   },
   {
@@ -71,7 +81,17 @@ export const CATEGORIES = [
       { q: "Which planet has the shortest year?", a: "Mercury", w: ["Venus", "Mars", "Earth"] },
       { q: "What does the 'D' in DNA stand for?", a: "Deoxyribo", w: ["Double", "Di", "Dynamic"] },
       { q: "Which is the most common element in the universe?", a: "Hydrogen", w: ["Helium", "Oxygen", "Carbon"] },
-      { q: "Which is the most common element in Earth's crust?", a: "Oxygen", w: ["Silicon", "Iron", "Aluminium"] }
+      { q: "Which is the most common element in Earth's crust?", a: "Oxygen", w: ["Silicon", "Iron", "Aluminium"] },
+      { q: "What do we call frozen water?", a: "Ice", w: ["Steam", "Dew", "Fog"] },
+      { q: "What do you call an animal that only eats plants?", a: "Herbivore", w: ["Carnivore", "Omnivore", "Insectivore"] },
+      { q: "Which gas do we need to breathe in to stay alive?", a: "Oxygen", w: ["Helium", "Nitrogen", "Carbon dioxide"] },
+      { q: "Which is the hottest planet in our solar system?", a: "Venus", w: ["Mercury", "Mars", "Jupiter"] },
+      { q: "What is the chemical symbol for sodium?", a: "Na", w: ["So", "Sd", "S"] },
+      { q: "What kind of rock forms when lava cools down?", a: "Igneous", w: ["Sedimentary", "Metamorphic", "Limestone"] },
+      { q: "Who wrote the three laws of motion?", a: "Isaac Newton", w: ["Galileo Galilei", "Albert Einstein", "Johannes Kepler"] },
+      { q: "What is the pH of pure water?", a: "7", w: ["0", "5", "14"] },
+      { q: "Which planet has the most known moons?", a: "Saturn", w: ["Jupiter", "Uranus", "Neptune"] },
+      { q: "What is the smallest bone in the human body?", a: "Stapes", w: ["Malleus", "Coccyx", "Hyoid"] }
     ]
   },
   {
@@ -106,7 +126,17 @@ export const CATEGORIES = [
       { q: "The noodle soup pho comes from which country?", a: "Vietnam", w: ["Thailand", "China", "Cambodia"] },
       { q: "Japanese sake is brewed from which grain?", a: "Rice", w: ["Barley", "Wheat", "Millet"] },
       { q: "Which country grows the most coffee?", a: "Brazil", w: ["Colombia", "Vietnam", "Ethiopia"] },
-      { q: "Which spice is the dried flower bud of a tree?", a: "Cloves", w: ["Nutmeg", "Cinnamon", "Cardamom"] }
+      { q: "Which spice is the dried flower bud of a tree?", a: "Cloves", w: ["Nutmeg", "Cinnamon", "Cardamom"] },
+      { q: "What color is a ripe banana?", a: "Yellow", w: ["Red", "Blue", "Purple"] },
+      { q: "Which country is famous for pizza?", a: "Italy", w: ["France", "Greece", "Spain"] },
+      { q: "Popcorn is made from which grain?", a: "Corn", w: ["Rice", "Wheat", "Oats"] },
+      { q: "What makes bread dough rise?", a: "Yeast", w: ["Salt", "Sugar", "Butter"] },
+      { q: "Kimchi comes from which country?", a: "Korea", w: ["Japan", "China", "Thailand"] },
+      { q: "Baba ghanoush is a dip made mainly from…", a: "Aubergine", w: ["Chickpeas", "Lentils", "Courgette"] },
+      { q: "Which Italian dessert's name means 'pick me up'?", a: "Tiramisu", w: ["Panna cotta", "Cannoli", "Gelato"] },
+      { q: "Éclairs and profiteroles are made with which pastry?", a: "Choux pastry", w: ["Puff pastry", "Filo pastry", "Shortcrust pastry"] },
+      { q: "Tequila is made from which plant?", a: "Blue agave", w: ["Cactus", "Sugar cane", "Aloe"] },
+      { q: "Which country grows the most cocoa beans?", a: "Ivory Coast", w: ["Ghana", "Brazil", "Indonesia"] }
     ]
   },
   {
@@ -141,7 +171,17 @@ export const CATEGORIES = [
       { q: "In which country does Black Panther live?", a: "Wakanda", w: ["Genovia", "Latveria", "Sokovia"] },
       { q: "In The Simpsons, what is the bar Homer goes to?", a: "Moe's Tavern", w: ["Paddy's Pub", "The Drunken Clam", "MacLaren's"] },
       { q: "In which year did Super Mario Bros. come out on the NES?", a: "1985", w: ["1983", "1988", "1981"] },
-      { q: "Which Pixar film follows a rat who wants to be a chef in Paris?", a: "Ratatouille", w: ["Luca", "Coco", "Soul"] }
+      { q: "Which Pixar film follows a rat who wants to be a chef in Paris?", a: "Ratatouille", w: ["Luca", "Coco", "Soul"] },
+      { q: "What color is SpongeBob SquarePants?", a: "Yellow", w: ["Pink", "Green", "Blue"] },
+      { q: "Which Disney princess has a pet tiger called Rajah?", a: "Jasmine", w: ["Ariel", "Belle", "Mulan"] },
+      { q: "In which film does a little robot clean up a trash-covered Earth?", a: "WALL-E", w: ["Big Hero 6", "Robots", "Bolt"] },
+      { q: "What is the name of the snowman in Frozen?", a: "Olaf", w: ["Sven", "Hans", "Kristoff"] },
+      { q: "In Minecraft, which block do you need to build a Nether portal?", a: "Obsidian", w: ["Bedrock", "Diamond", "Netherrack"] },
+      { q: "Who plays Captain Jack Sparrow?", a: "Johnny Depp", w: ["Orlando Bloom", "Brad Pitt", "Keanu Reeves"] },
+      { q: "In Friends, what is the coffee shop called?", a: "Central Perk", w: ["Java Joe's", "Monk's Café", "The Grind"] },
+      { q: "Which studio made The Witcher 3?", a: "CD Projekt Red", w: ["Ubisoft", "Bethesda", "BioWare"] },
+      { q: "In which year did the first Star Wars film come out?", a: "1977", w: ["1975", "1980", "1983"] },
+      { q: "What is the computer called in 2001: A Space Odyssey?", a: "HAL 9000", w: ["Skynet", "JARVIS", "Mother"] }
     ]
   },
   {
@@ -176,7 +216,17 @@ export const CATEGORIES = [
       { q: "How long is an Olympic swimming pool?", a: "50 m", w: ["25 m", "100 m", "40 m"] },
       { q: "In cricket, how many balls are in a standard over?", a: "6", w: ["5", "8", "10"] },
       { q: "In which sport did Nadia Comăneci score the first perfect 10 at the Olympics?", a: "Gymnastics", w: ["Diving", "Figure skating", "Synchronised swimming"] },
-      { q: "How wide is a basketball hoop?", a: "45 cm", w: ["40 cm", "50 cm", "55 cm"] }
+      { q: "How wide is a basketball hoop?", a: "45 cm", w: ["40 cm", "50 cm", "55 cm"] },
+      { q: "Which sport is Lionel Messi famous for?", a: "Football", w: ["Basketball", "Tennis", "Golf"] },
+      { q: "In which sport do you roll a ball to knock down pins?", a: "Bowling", w: ["Curling", "Darts", "Billiards"] },
+      { q: "Which country has won the most men's FIFA World Cups?", a: "Brazil", w: ["Germany", "Italy", "Argentina"] },
+      { q: "The Tour de France is a race in which sport?", a: "Cycling", w: ["Running", "Motor racing", "Sailing"] },
+      { q: "How many players does a rugby union team have on the field?", a: "15", w: ["11", "13", "12"] },
+      { q: "Which city hosted the 2012 Summer Olympics?", a: "London", w: ["Beijing", "Rio de Janeiro", "Paris"] },
+      { q: "Which man has won the most Grand Slam singles titles in tennis?", a: "Novak Djokovic", w: ["Rafael Nadal", "Roger Federer", "Pete Sampras"] },
+      { q: "In golf, what is two under par on a hole called?", a: "Eagle", w: ["Birdie", "Albatross", "Bogey"] },
+      { q: "In which country did curling begin?", a: "Scotland", w: ["Canada", "Norway", "Switzerland"] },
+      { q: "How many players does a water polo team have in the water?", a: "7", w: ["5", "6", "8"] }
     ]
   },
   {
@@ -211,7 +261,17 @@ export const CATEGORIES = [
       { q: "Which of these mammals lays eggs?", a: "Platypus", w: ["Kangaroo", "Koala", "Armadillo"] },
       { q: "What is a baby swan called?", a: "A cygnet", w: ["A gosling", "A duckling", "An eaglet"] },
       { q: "How many compartments does a cow's stomach have?", a: "4", w: ["2", "3", "6"] },
-      { q: "What is a female fox called?", a: "A vixen", w: ["A doe", "A jill", "A sow"] }
+      { q: "What is a female fox called?", a: "A vixen", w: ["A doe", "A jill", "A sow"] },
+      { q: "Which animal carries its house on its back?", a: "Snail", w: ["Slug", "Worm", "Beetle"] },
+      { q: "What is a baby cat called?", a: "A kitten", w: ["A cub", "A calf", "A pup"] },
+      { q: "Which bird can't fly and lives in Antarctica?", a: "Penguin", w: ["Puffin", "Albatross", "Seagull"] },
+      { q: "On which continent do giraffes live in the wild?", a: "Africa", w: ["Asia", "South America", "Australia"] },
+      { q: "What is a group of fish called?", a: "A school", w: ["A herd", "A flock", "A pack"] },
+      { q: "Which big cat can purr but can't roar?", a: "Cheetah", w: ["Lion", "Tiger", "Leopard"] },
+      { q: "Which mammal is covered in hard scales?", a: "Pangolin", w: ["Hedgehog", "Porcupine", "Anteater"] },
+      { q: "About how long is an elephant pregnant?", a: "22 months", w: ["9 months", "12 months", "3 years"] },
+      { q: "Which animal has the strongest bite ever measured?", a: "Saltwater crocodile", w: ["Great white shark", "Hippopotamus", "Lion"] },
+      { q: "What is a group of flamingos called?", a: "A flamboyance", w: ["A parliament", "A murder", "A pride"] }
     ]
   },
   {
@@ -246,7 +306,17 @@ export const CATEGORIES = [
       { q: "Who was the first person to travel into space?", a: "Yuri Gagarin", w: ["Neil Armstrong", "Alan Shepard", "John Glenn"] },
       { q: "Constantinople was the capital of which empire?", a: "The Byzantine Empire", w: ["The Roman Republic", "The Persian Empire", "The Mongol Empire"] },
       { q: "In which year did the Baltic Way human chain link Estonia, Latvia and Lithuania?", a: "1989", w: ["1991", "1987", "1990"] },
-      { q: "Which Wonder of the Ancient World stood in Alexandria?", a: "The Lighthouse", w: ["The Hanging Gardens", "The Colossus", "The Temple of Artemis"] }
+      { q: "Which Wonder of the Ancient World stood in Alexandria?", a: "The Lighthouse", w: ["The Hanging Gardens", "The Colossus", "The Temple of Artemis"] },
+      { q: "What did the Wright brothers fly for the first time in 1903?", a: "A powered airplane", w: ["A hot-air balloon", "A helicopter", "A rocket"] },
+      { q: "Who patented the telephone in 1876?", a: "Alexander Graham Bell", w: ["Thomas Edison", "Nikola Tesla", "Samuel Morse"] },
+      { q: "The Aztec empire was in which present-day country?", a: "Mexico", w: ["Peru", "Brazil", "Guatemala"] },
+      { q: "Which war was fought between the North and South of the USA?", a: "The Civil War", w: ["The War of 1812", "The Revolutionary War", "The Korean War"] },
+      { q: "Who was the British prime minister for most of World War II?", a: "Winston Churchill", w: ["Neville Chamberlain", "Clement Attlee", "Margaret Thatcher"] },
+      { q: "In which year did the French Revolution begin?", a: "1789", w: ["1776", "1815", "1848"] },
+      { q: "Who was the last Tsar of Russia?", a: "Nicholas II", w: ["Peter the Great", "Alexander III", "Ivan the Terrible"] },
+      { q: "The Rosetta Stone helped experts read which writing?", a: "Egyptian hieroglyphs", w: ["Cuneiform", "Linear B", "Maya glyphs"] },
+      { q: "Which people carved the city of Petra into the rock?", a: "The Nabataeans", w: ["The Romans", "The Persians", "The Egyptians"] },
+      { q: "In which year was the Magna Carta sealed?", a: "1215", w: ["1066", "1314", "1415"] }
     ]
   },
   {
@@ -281,7 +351,17 @@ export const CATEGORIES = [
       { q: "Who composed the opera The Magic Flute?", a: "Mozart", w: ["Beethoven", "Haydn", "Wagner"] },
       { q: "What is the music word for getting gradually louder?", a: "Crescendo", w: ["Diminuendo", "Staccato", "Legato"] },
       { q: "How many symphonies did Beethoven complete?", a: "9", w: ["5", "7", "12"] },
-      { q: "Which instrument has 47 strings and 7 pedals in its concert form?", a: "Harp", w: ["Piano", "Zither", "Lute"] }
+      { q: "Which instrument has 47 strings and 7 pedals in its concert form?", a: "Harp", w: ["Piano", "Zither", "Lute"] },
+      { q: "Which instrument do you hit with sticks?", a: "Drums", w: ["Violin", "Flute", "Harp"] },
+      { q: "How many musicians play in a duet?", a: "2", w: ["1", "3", "4"] },
+      { q: "Which string instrument is bigger than a violin and played sitting down?", a: "Cello", w: ["Viola", "Ukulele", "Banjo"] },
+      { q: "Who sang the 2015 hit 'Hello'?", a: "Adele", w: ["Rihanna", "Beyoncé", "Lady Gaga"] },
+      { q: "Which country does Shakira come from?", a: "Colombia", w: ["Mexico", "Spain", "Argentina"] },
+      { q: "In music, what does 'piano' tell you to play?", a: "Softly", w: ["Fast", "Loudly", "Slowly"] },
+      { q: "Who composed The Nutcracker ballet?", a: "Tchaikovsky", w: ["Mozart", "Bach", "Chopin"] },
+      { q: "Which brass instrument uses a slide instead of valves?", a: "Trombone", w: ["Tuba", "French horn", "Trumpet"] },
+      { q: "Which band made the album The Dark Side of the Moon?", a: "Pink Floyd", w: ["Led Zeppelin", "The Rolling Stones", "The Doors"] },
+      { q: "How many semitones are in an octave?", a: "12", w: ["7", "8", "10"] }
     ]
   },
   {
@@ -316,7 +396,17 @@ export const CATEGORIES = [
       { q: "What does the Latin phrase 'carpe diem' mean?", a: "Seize the day", w: ["Love conquers all", "I came, I saw", "Day of the dead"] },
       { q: "'Kindergarten' is a word from which language?", a: "German", w: ["Dutch", "Swedish", "Danish"] },
       { q: "What does 'sesquipedalian' mean?", a: "Using long words", w: ["Very old", "Having six feet", "Easily angered"] },
-      { q: "The word 'robot' comes from which language?", a: "Czech", w: ["Russian", "German", "Polish"] }
+      { q: "The word 'robot' comes from which language?", a: "Czech", w: ["Russian", "German", "Polish"] },
+      { q: "What is the opposite of 'hot'?", a: "Cold", w: ["Warm", "Wet", "Dry"] },
+      { q: "Which word rhymes with 'cat'?", a: "Hat", w: ["Cot", "Cut", "Cart"] },
+      { q: "What does 'adiós' mean in Spanish?", a: "Goodbye", w: ["Hello", "Please", "Thank you"] },
+      { q: "What does 'ASAP' stand for?", a: "As soon as possible", w: ["Always say a prayer", "As simple as pie", "All sales are paid"] },
+      { q: "What does 'FOMO' stand for?", a: "Fear of missing out", w: ["Friends of my own", "Full of my opinions", "Find out more online"] },
+      { q: "Which language gave us the word 'tsunami'?", a: "Japanese", w: ["Chinese", "Korean", "Hawaiian"] },
+      { q: "A short form said as a word, like 'NATO', is called…", a: "An acronym", w: ["A homonym", "A synonym", "An anagram"] },
+      { q: "'Listen' is an anagram of which word?", a: "Silent", w: ["Lessen", "Lentil", "Linens"] },
+      { q: "What does the word 'petrichor' describe?", a: "The smell of rain on dry ground", w: ["A fear of rocks", "A kind of fossil", "The color of sunset"] },
+      { q: "What does 'ubiquitous' mean?", a: "Found everywhere", w: ["Very rare", "Very old", "Hard to see"] }
     ]
   },
   {
@@ -351,7 +441,17 @@ export const CATEGORIES = [
       { q: "Which Nintendo handheld from 1989 had a small greenish screen?", a: "Game Boy", w: ["Game Gear", "Atari Lynx", "Nintendo DS"] },
       { q: "What does 'RAM' stand for?", a: "Random Access Memory", w: ["Read Access Memory", "Rapid Action Module", "Run All Memory"] },
       { q: "Which company sold the first handheld mobile phone, the DynaTAC?", a: "Motorola", w: ["Nokia", "Ericsson", "Siemens"] },
-      { q: "What was the very first web browser called?", a: "WorldWideWeb", w: ["Mosaic", "Netscape Navigator", "Internet Explorer"] }
+      { q: "What was the very first web browser called?", a: "WorldWideWeb", w: ["Mosaic", "Netscape Navigator", "Internet Explorer"] },
+      { q: "What do you click with on a computer?", a: "A mouse", w: ["A speaker", "A webcam", "A charger"] },
+      { q: "What is Apple's voice assistant called?", a: "Siri", w: ["Alexa", "Cortana", "Bixby"] },
+      { q: "Which company makes the Switch game console?", a: "Nintendo", w: ["Sony", "Sega", "Valve"] },
+      { q: "What does 'GPS' stand for?", a: "Global Positioning System", w: ["General Phone Signal", "Global Pixel Screen", "Ground Power Source"] },
+      { q: "Which company made Fortnite?", a: "Epic Games", w: ["Valve", "Riot Games", "Blizzard"] },
+      { q: "In which year was YouTube founded?", a: "2005", w: ["2003", "2007", "2009"] },
+      { q: "What does 'URL' stand for?", a: "Uniform Resource Locator", w: ["Universal Read Link", "User Routing Line", "Unified Remote Login"] },
+      { q: "What does 'SSD' stand for?", a: "Solid-State Drive", w: ["Super Speed Disk", "System Storage Device", "Single Silicon Drive"] },
+      { q: "Who invented the World Wide Web?", a: "Tim Berners-Lee", w: ["Vint Cerf", "Steve Jobs", "Alan Turing"] },
+      { q: "What is the binary number 1010 in normal numbers?", a: "10", w: ["8", "12", "5"] }
     ]
   }
 ];

@@ -12,6 +12,9 @@ import { PLACES } from './places.js';
 import { CLOSEST } from './closest.js';
 import { PROMPTS } from './whowrote.js';
 import { HOT_TAKES } from './hottakes.js';
+import { LADDER } from './ladder.js';
+import { TOP5 } from './top5.js';
+import { HILO } from './hilo.js';
 
 export const LINES = {
   // ---------- lobby / start ----------
@@ -757,6 +760,9 @@ export function allSpokenLines() {
   CLOSEST.forEach((q) => out.add(q.q));
   PROMPTS.forEach((p) => out.add(p));
   HOT_TAKES.forEach((h) => out.add(h));
+  LADDER.forEach((m) => m.clues.forEach((c) => out.add(c)));
+  TOP5.forEach((t) => out.add(t.q));
+  HILO.forEach((c) => out.add(c.q));
   return [...out].map((t) => spoken(t)).filter(Boolean);
 }
 

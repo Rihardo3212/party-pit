@@ -253,7 +253,121 @@ export const LADDER = [
     'I split white light into a rainbow with a prism.',
     'I was born on Christmas Day 1642, by the old calendar.',
     'I wrote down the laws of motion and gravity.',
-    'Legend says a falling apple gave me an idea.'] }
+    'Legend says a falling apple gave me an idea.'] },
+  { id: 'cleopatra', kind: 'Person', a: 'Cleopatra', w: ['Nefertiti', 'Hatshepsut', 'Queen Victoria', 'Boudica', 'Helen of Troy'], clues: [
+    'I was the last active ruler of the Ptolemaic kingdom.',
+    'My family was Greek, from Macedonia, even though I ruled Egypt.',
+    'I had a son with Julius Caesar.',
+    'I loved Mark Antony, and together we lost to Octavian.',
+    'Legend says an asp snake bit me. I was the famous queen of Egypt.'] },
+  { id: 'elephant', kind: 'Animal', a: 'Elephant', w: ['Rhino', 'Hippo', 'Giraffe', 'Walrus', 'Mammoth'], clues: [
+    'I am pregnant for about 22 months.',
+    'My big ears help me cool down.',
+    'My tusks are made of ivory.',
+    'People say I never forget.',
+    'I am the largest land animal, and I have a trunk.'] },
+  { id: 'kangaroo', kind: 'Animal', a: 'Kangaroo', w: ['Koala', 'Emu', 'Platypus', 'Wombat', 'Kiwi'], clues: [
+    'A group of us is sometimes called a mob.',
+    'I use my strong tail like a fifth leg.',
+    'I appear on Australia\'s coat of arms.',
+    'My big back legs make me a champion jumper.',
+    'I hop around Australia and carry my baby in a pouch.'] },
+  { id: 'tajmahal', kind: 'Place', a: 'Taj Mahal', w: ['Angkor Wat', 'Alhambra', 'Hagia Sophia', 'Red Fort', 'Petra'], clues: [
+    'The Mughal emperor Shah Jahan built me.',
+    'I was finished in the 1600s.',
+    'I stand on the bank of the Yamuna river.',
+    'I am a white marble tomb, built for a beloved wife.',
+    'You can visit me in Agra, India.'] },
+  { id: 'olympics', kind: 'Thing', a: 'The Olympic Games', w: ['The World Cup', 'Wimbledon', 'The Super Bowl', 'The Tour de France', 'The Commonwealth Games'], clues: [
+    'Pierre de Coubertin brought my modern version back to life.',
+    'My first modern edition was in Athens in 1896.',
+    'My flame is lit in Greece before every edition.',
+    'I happen every four years, in a summer and a winter version.',
+    'My flag has five colourful rings.'] },
+  { id: 'bicycle', kind: 'Thing', a: 'Bicycle', w: ['Scooter', 'Motorbike', 'Skateboard', 'Unicycle', 'Car'], clues: [
+    'An early wooden version of me from 1817 had no pedals.',
+    'One old version of me had a giant front wheel: the penny-farthing.',
+    'I usually have a chain and gears.',
+    'The Tour de France is raced on me.',
+    'I have two wheels and pedals.'] },
+  { id: 'rome', kind: 'Place', a: 'Rome', w: ['Athens', 'Florence', 'Milan', 'Naples', 'Venice'], clues: [
+    'Legend says twin brothers raised by a wolf founded me.',
+    'A whole other country sits inside me.',
+    'Throw a coin in my Trevi Fountain and you will come back.',
+    'Gladiators once fought in my Colosseum.',
+    'I am the capital of Italy.'] },
+  { id: 'cheese', kind: 'Food', a: 'Cheese', w: ['Butter', 'Yogurt', 'Bread', 'Tofu', 'Cream'], clues: [
+    'An enzyme called rennet helps make many kinds of me.',
+    'Gas from bacteria makes the holes in some of me.',
+    'Cartoon mice love me.',
+    'The Swiss, Dutch and French are famous for making me.',
+    'I am made from milk, and you say me when you smile for a photo.'] },
+  { id: 'honey', kind: 'Food', a: 'Honey', w: ['Maple syrup', 'Jam', 'Caramel', 'Molasses', 'Golden syrup'], clues: [
+    'Pots of me found in ancient Egyptian tombs were still edible.',
+    'I am mostly sugar, with very little water.',
+    'Winnie the Pooh can\'t get enough of me.',
+    'I am sticky and golden.',
+    'Bees make me from flower nectar.'] },
+  { id: 'frida', kind: 'Person', a: 'Frida Kahlo', w: ['Georgia O\'Keeffe', 'Salvador Dalí', 'Pablo Picasso', 'Vincent van Gogh', 'Claude Monet'], clues: [
+    'A bus accident when I was 18 changed my life.',
+    'I married the muralist Diego Rivera. Twice.',
+    'My house in Mexico City is painted bright blue.',
+    'I painted lots of self-portraits.',
+    'I am a famous Mexican painter with a bold unibrow.'] },
+  { id: 'bolt', kind: 'Person', a: 'Usain Bolt', w: ['Carl Lewis', 'Mo Farah', 'Jesse Owens', 'Michael Phelps', 'Yohan Blake'], clues: [
+    'I was born in Jamaica in 1986.',
+    'My nickname is "Lightning".',
+    'I won eight Olympic gold medals.',
+    'My 100 metre world record is 9.58 seconds.',
+    'Fastest man ever, famous for my lightning-bolt pose.'] },
+  { id: 'mickey', kind: 'Character', a: 'Mickey Mouse', w: ['Donald Duck', 'Goofy', 'Jerry', 'Bugs Bunny', 'Stuart Little'], clues: [
+    'My first big hit was the cartoon Steamboat Willie in 1928.',
+    'I was almost called Mortimer.',
+    'My dog is called Pluto.',
+    'My girlfriend is Minnie.',
+    'I am Disney\'s most famous mouse.'] },
+  { id: 'pikachu', kind: 'Character', a: 'Pikachu', w: ['Jigglypuff', 'Eevee', 'Charmander', 'Squirtle', 'Togepi'], clues: [
+    'My name mixes Japanese sounds for "sparkle" and a mouse squeak.',
+    'A Thunder Stone makes me evolve.',
+    'I refuse to stay in my Poké Ball.',
+    'Ash Ketchum is my best friend.',
+    'I am a yellow electric mouse who says my own name.'] },
+  { id: 'rainbow', kind: 'Thing', a: 'Rainbow', w: ['Aurora', 'Lightning', 'Cloud', 'Sunset', 'Comet'], clues: [
+    'Isaac Newton named my seven colours.',
+    'I appear when light bends inside raindrops.',
+    'To see me, you need the sun behind you.',
+    'Legend says a pot of gold waits at my end.',
+    'Red, orange, yellow, green, blue, indigo, violet.'] },
+  { id: 'monalisa', kind: 'Thing', a: 'Mona Lisa', w: ['The Starry Night', 'The Scream', 'Girl with a Pearl Earring', 'The Last Supper', 'The Birth of Venus'], clues: [
+    'I was stolen in 1911 and missing for two years.',
+    'I am painted on a panel of poplar wood.',
+    'I hang behind bulletproof glass in the Louvre.',
+    'My smile is famous for being mysterious.',
+    'Leonardo da Vinci painted me.'] },
+  { id: 'antarctica', kind: 'Place', a: 'Antarctica', w: ['The Arctic', 'Greenland', 'Iceland', 'Alaska', 'Siberia'], clues: [
+    'A treaty from 1959 keeps me for peace and science.',
+    'Nobody lives on me permanently.',
+    'The coldest temperature ever measured on Earth was here.',
+    'Emperor penguins raise their chicks on me.',
+    'I am the icy continent at the South Pole.'] },
+  { id: 'basketball', kind: 'Sport', a: 'Basketball', w: ['Volleyball', 'Handball', 'Netball', 'Football', 'Baseball'], clues: [
+    'James Naismith invented me in 1891.',
+    'My first hoops were peach baskets.',
+    'Each team has five players on court.',
+    'The NBA is my most famous league.',
+    'Slam dunks and three-pointers!'] },
+  { id: 'pacman', kind: 'Game', a: 'Pac-Man', w: ['Space Invaders', 'Donkey Kong', 'Tetris', 'Frogger', 'Galaga'], clues: [
+    'I first came out in Japan in 1980.',
+    'My designer says a pizza with a slice missing inspired me.',
+    'Blinky, Pinky, Inky and Clyde chase me.',
+    'Power pellets let me eat ghosts.',
+    'I am yellow and gobble dots in a maze.'] },
+  { id: 'abba', kind: 'Band', a: 'ABBA', w: ['Queen', 'The Beatles', 'Bee Gees', 'Roxette', 'Boney M.'], clues: [
+    'Our name is made from the first letters of our four names.',
+    'We won Eurovision in 1974 with "Waterloo".',
+    'The musical Mamma Mia! is full of our songs.',
+    '"Dancing Queen" is one of our biggest hits.',
+    'We are a Swedish pop group made of two couples.'] }
 ];
 
 export const ladderById = (id) => LADDER.find((x) => x.id === id) || null;

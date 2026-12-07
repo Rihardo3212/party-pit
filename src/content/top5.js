@@ -34,7 +34,20 @@ export const TOP5 = [
   { id: 'nordic', icon: '🧊', q: 'The 5 Nordic countries', order: false, top: ['Denmark', 'Finland', 'Iceland', 'Norway', 'Sweden'], w: ['Estonia', 'Netherlands', 'Scotland', 'Latvia', 'Lithuania'] },
   { id: 'boroughs', icon: '🗽', q: 'The 5 boroughs of New York City', order: false, top: ['Manhattan', 'Brooklyn', 'Queens', 'The Bronx', 'Staten Island'], w: ['Harlem', 'Hoboken', 'Long Island', 'Jersey City', 'Yonkers'] },
   { id: 'senses', icon: '👃', q: 'The 5 classic human senses', order: false, top: ['Sight', 'Hearing', 'Smell', 'Taste', 'Touch'], w: ['Balance', 'Memory', 'Instinct', 'Humour', 'Rhythm'] },
-  { id: 'oceans', icon: '🐋', q: 'The 5 oceans of the world, biggest first', top: ['Pacific', 'Atlantic', 'Indian', 'Southern', 'Arctic'], w: ['Mediterranean', 'Caribbean', 'North Sea', 'Baltic', 'Red Sea'] }
+  { id: 'oceans', icon: '🐋', q: 'The 5 oceans of the world, biggest first', top: ['Pacific', 'Atlantic', 'Indian', 'Southern', 'Arctic'], w: ['Mediterranean', 'Caribbean', 'North Sea', 'Baltic', 'Red Sea'] },
+  { id: 'starwars', icon: '🌌', q: 'The first 5 Star Wars films, in release order', top: ['A New Hope', 'The Empire Strikes Back', 'Return of the Jedi', 'The Phantom Menace', 'Attack of the Clones'], w: ['Revenge of the Sith', 'The Force Awakens', 'Rogue One', 'The Last Jedi', 'Solo'] },
+  { id: 'disney', icon: '🏰', q: 'The first 5 Disney animated films', top: ['Snow White and the Seven Dwarfs', 'Pinocchio', 'Fantasia', 'Dumbo', 'Bambi'], w: ['Cinderella', 'Peter Pan', 'Alice in Wonderland', 'Lady and the Tramp', 'Sleeping Beauty'] },
+  { id: 'pixar', icon: '🧸', q: 'The first 5 Pixar films', top: ['Toy Story', "A Bug's Life", 'Toy Story 2', 'Monsters, Inc.', 'Finding Nemo'], w: ['The Incredibles', 'Cars', 'Ratatouille', 'WALL-E', 'Up'] },
+  { id: 'rainbow', icon: '🌈', q: 'The first 5 colours of the rainbow', top: ['Red', 'Orange', 'Yellow', 'Green', 'Blue'], w: ['Indigo', 'Violet', 'Pink', 'Brown', 'White'] },
+  { id: 'greek', icon: '🏛️', q: 'The first 5 letters of the Greek alphabet', top: ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'], w: ['Zeta', 'Eta', 'Theta', 'Omega', 'Sigma'] },
+  { id: 'zodiac', icon: '🐉', q: 'The first 5 animals of the Chinese zodiac', top: ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon'], w: ['Snake', 'Horse', 'Goat', 'Monkey', 'Cat'] },
+  { id: 'canada', icon: '🍁', q: 'The 5 biggest Canadian provinces and territories by area', top: ['Nunavut', 'Quebec', 'Northwest Territories', 'Ontario', 'British Columbia'], w: ['Alberta', 'Saskatchewan', 'Manitoba', 'Yukon', 'Newfoundland and Labrador'] },
+  { id: 'noble', icon: '🎈', q: 'The first 5 noble gases on the periodic table', top: ['Helium', 'Neon', 'Argon', 'Krypton', 'Xenon'], w: ['Hydrogen', 'Nitrogen', 'Oxygen', 'Chlorine', 'Fluorine'] },
+  { id: 'hosts', icon: '🏟️', q: 'The first 5 cities to host the modern Summer Olympics', top: ['Athens', 'Paris', 'St. Louis', 'London', 'Stockholm'], w: ['Berlin', 'Amsterdam', 'Antwerp', 'Los Angeles', 'Rome'] },
+  { id: 'chesspieces', icon: '♟️', q: 'The 5 kinds of chess piece that are not pawns', top: ['King', 'Queen', 'Rook', 'Bishop', 'Knight'], w: ['Jester', 'Prince', 'Soldier', 'Archer', 'Dragon'], order: false },
+  { id: 'nobel', icon: '🏅', q: 'The 5 original Nobel Prizes from 1901', top: ['Physics', 'Chemistry', 'Medicine', 'Literature', 'Peace'], w: ['Economics', 'Mathematics', 'Music', 'Art', 'Engineering'], order: false },
+  { id: 'tastes', icon: '👅', q: 'The 5 basic tastes', top: ['Sweet', 'Sour', 'Salty', 'Bitter', 'Umami'], w: ['Spicy', 'Fatty', 'Minty', 'Smoky', 'Metallic'], order: false },
+  { id: 'continents', icon: '🌍', q: 'The 5 biggest continents by area', top: ['Asia', 'Africa', 'North America', 'South America', 'Antarctica'], w: ['Europe', 'Australia', 'Greenland', 'Arabia', 'Siberia'] }
 ];
 
 export const top5ById = (id) => TOP5.find((x) => x.id === id) || null;

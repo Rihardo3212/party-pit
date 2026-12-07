@@ -194,7 +194,10 @@ function phase(a, b) {
     case 'mscore': if (chance(0.5)) say(line('mixScore'), { interrupt: true }); break;
 
     // Clue Ladder
-    case 'lclue': if (b.ladder?.round === 1 || chance(0.25)) say(line('ladderGo'), { interrupt: true, maxWait: 2000 }); break;
+    case 'lclue':
+      if (b.ladder?.round === 1 || chance(0.25)) say(line('ladderGo'), { interrupt: true, maxWait: 2000 });
+      read(b, b.ladder?.clues?.[0], { interrupt: false, maxWait: 3000 });
+      break;
     case 'lreveal': {
       const l = b.ladder;
       const right = Object.entries(l?.results || {}).filter(([, r]) => r.right);
@@ -204,7 +207,10 @@ function phase(a, b) {
     }
 
     // Top 5
-    case 't5pick': if (b.top5?.round === 1 || chance(0.4)) say(line('top5Go'), { interrupt: true, maxWait: 2500 }); break;
+    case 't5pick':
+      if (b.top5?.round === 1 || chance(0.4)) say(line('top5Go'), { interrupt: true, maxWait: 2500 });
+      read(b, b.top5?.q, { interrupt: false, maxWait: 4000 });
+      break;
     case 't5reveal': {
       const perfect = Object.values(b.top5?.results || {}).some((r) => r.n === 5);
       say(line(perfect ? 'top5Perfect' : 'top5Reveal'), { interrupt: true });
@@ -212,7 +218,10 @@ function phase(a, b) {
     }
 
     // Higher or Lower (fast rounds: Lewis talks now and then)
-    case 'hlq': if (b.hilo?.round === 1) say(line('hiloGo'), { interrupt: true, maxWait: 2000 }); break;
+    case 'hlq':
+      if (b.hilo?.round === 1) say(line('hiloGo'), { interrupt: true, maxWait: 2000 });
+      if (b.hilo?.round === 1 || chance(0.35)) read(b, b.hilo?.q, { interrupt: false, maxWait: 2500 });
+      break;
     case 'hlreveal': {
       const h = b.hilo;
       const sides = new Set(Object.values(h?.picks || {}));
@@ -315,6 +324,10 @@ function phase(a, b) {
 }
 
 function step(a, b) {
+  // Clue Ladder: read each new clue as it drops.
+  if (b.phase === 'lclue' && a.phase === 'lclue' && b.ladder && a.ladder && b.ladder.round === a.ladder.round && b.ladder.clues.length > a.ladder.clues.length) {
+    read(b, b.ladder.clues.at(-1));
+  }
   // Fake Out reveal: each lie that fooled someone, then the truth.
   if (b.phase === 'freveal' && b.fake && a.fake && b.fake.step > a.fake.step && b.fake.step < b.fake.order.length) {
     const opt = b.fake.options.find((o) => o.id === b.fake.order[b.fake.step]);
