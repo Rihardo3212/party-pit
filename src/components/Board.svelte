@@ -44,19 +44,19 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 0.15rem;
     min-height: 5.6rem;
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #1a0640);
   }
   .icon { font-size: clamp(1.9rem, calc(calc(10 * var(--vw)) / var(--cols)), 3rem); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25)); }
   .name { font-family: var(--font-display); font-size: clamp(1.15rem, calc(calc(7 * var(--vw)) / var(--cols)), 1.9rem); line-height: 1.05; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
 
-  /* flat blue tiles with a soft glow */
+  /* "Outline" look: category headers are flat red labels; the point tiles are dark see-through
+     with a blue border and fill blue when tapped. Used tiles leave a faint dashed outline. */
   .cell {
     position: relative;
     border-radius: 20px;
     min-height: 5.2rem;
-    background: var(--blue);
-    box-shadow: 0 6px 0 color-mix(in srgb, var(--blue) 60%, #1a0640);
-    transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.15s;
+    background: var(--line-bg);
+    border: 3px solid var(--blue);
+    transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s;
     overflow: hidden;
   }
   .cell span {
@@ -64,20 +64,19 @@
     font-family: var(--font-display);
     font-size: 2.5rem;
     color: #fff;
-    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
   }
   .cell:disabled { cursor: default; }
-  .cell:not(:disabled):hover { transform: translateY(-4px); box-shadow: 0 6px 0 color-mix(in srgb, var(--blue) 60%, #1a0640); }
-  .cell:not(:disabled):active { transform: scale(0.95); }
-  .cell.used { background: var(--well); box-shadow: none; }
+  @media (hover: hover) { .cell:not(:disabled):hover { background: color-mix(in srgb, var(--blue) 25%, var(--line-bg)); } }
+  .cell:not(:disabled):active { transform: scale(0.95); background: var(--blue); }
+  .cell.used { background: none; border: 2px dashed color-mix(in srgb, var(--line) 35%, transparent); }
 
   .intro .cat, .intro .cell { animation: flip-in 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; animation-delay: var(--d); }
   @keyframes flip-in { from { transform: rotateX(-95deg) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
 
   .compact { gap: 0.4rem; }
-  .compact .cat { min-height: clamp(3.6rem, calc(calc(34 * var(--vw)) / var(--cols)), 5rem); border-radius: 13px; padding: 0.3rem 0.15rem; box-shadow: 0 6px 0 color-mix(in srgb, var(--red) 60%, #1a0640); }
+  .compact .cat { min-height: clamp(3.6rem, calc(calc(34 * var(--vw)) / var(--cols)), 5rem); border-radius: 13px; padding: 0.3rem 0.15rem; }
   .compact .icon { font-size: clamp(1.1rem, calc(calc(26 * var(--vw)) / var(--cols)), 1.8rem); }
   .compact .name { font-size: clamp(0.68rem, calc(calc(18 * var(--vw)) / var(--cols)), 1.05rem); }
-  .compact .cell { min-height: clamp(3.3rem, calc(calc(40 * var(--vw)) / var(--cols)), 5.5rem); border-radius: 13px; box-shadow: 0 6px 0 color-mix(in srgb, var(--blue) 60%, #1a0640); }
+  .compact .cell { min-height: clamp(3.3rem, calc(calc(40 * var(--vw)) / var(--cols)), 5.5rem); border-radius: 13px; }
   .compact .cell span { font-size: clamp(1.2rem, calc(calc(34 * var(--vw)) / var(--cols)), 2rem); }
 </style>
