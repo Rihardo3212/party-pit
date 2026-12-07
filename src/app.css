@@ -219,7 +219,7 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
   position: relative;
   display: flex; align-items: center; gap: 0.8rem;
   background: var(--opt);
-  color: #fff;
+  color: var(--opt-ink, #fff);
   border-radius: 999px;
   padding: 0.6rem 1.3rem 0.6rem 0.6rem;
   font-weight: 800;
@@ -242,8 +242,16 @@ button.opt:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px
 .coin.l1 { --c: var(--B); }
 .coin.l2 { --c: var(--C); }
 .coin.l3 { --c: var(--D); }
-/* the player's own pick: yellow */
-.opt.picked { background: var(--sun); color: var(--paper-ink); box-shadow: 0 6px 0 var(--sun-dark); }
+/* Answers with a letter coin take the coin's controller colour (A red, B blue, C yellow, D green),
+   the coin turns white with a coloured letter. Answers without a coin stay violet. */
+.opt:has(> .coin) { --oc: var(--A); --opt: var(--oc); --opt-edge: color-mix(in srgb, var(--oc) 58%, #1a0640); }
+.opt:has(> .coin.l1) { --oc: var(--B); }
+.opt:has(> .coin.l2) { --oc: var(--C); --opt-ink: #3a2400; }
+.opt:has(> .coin.l3) { --oc: var(--D); }
+.opt > .coin { background: #fff; color: var(--oc, var(--c)); box-shadow: inset 0 -0.18em 0 rgba(42, 23, 110, 0.15); }
+/* the player's own pick: white with a yellow ring (yellow alone is answer C) */
+.opt.picked { background: #fff; color: var(--paper-ink); box-shadow: 0 6px 0 var(--paper-edge), 0 0 0 4px var(--sun); }
+.opt.picked > .coin { background: var(--oc, var(--c)); color: #fff; }
 .opt.correct {
   background: var(--green);
   color: #fff;
@@ -251,8 +259,11 @@ button.opt:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px
   box-shadow: 0 6px 0 var(--green-dark), 0 0 36px rgba(34, 197, 94, 0.5);
 }
 .opt.correct .coin { background: #fff; color: var(--green); }
-.opt.wrong { background: var(--red); color: #fff; box-shadow: 0 6px 0 var(--red-dark); }
-.opt.faded:not(.wrong):not(.correct) { opacity: 0.35; }
+/* wrong: a dark crossed-out red, so it never looks like a normal red A answer */
+.opt.wrong { background: #5b1430; color: #ffb3c1; text-decoration: line-through; text-decoration-thickness: 0.12em; box-shadow: 0 6px 0 #2e0818; }
+.opt.wrong .coin { background: var(--red); color: #fff; }
+/* not the answer: back to plain violet and dimmed (coloured answers went muddy when see-through) */
+.opt.faded:not(.wrong):not(.correct) { --opt: var(--surface); --opt-edge: var(--edge); --opt-ink: #fff; opacity: 0.45; }
 
 /* ---------- game console ---------- */
 /* One shared surface for a question: label tab on top, the question, the options and the timer

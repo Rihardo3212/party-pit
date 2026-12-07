@@ -67,7 +67,8 @@
   }
   .tip { margin: 0; font-size: 0.85rem; }
   .opt { width: 100%; font-size: 1.1rem; }
-  .opt.sure { background: var(--sun); color: var(--paper-ink); box-shadow: 0 6px 0 var(--sun-dark); }
+  .opt.sure { background: #fff; color: var(--paper-ink); box-shadow: 0 6px 0 var(--paper-edge), 0 0 0 4px var(--sun); }
+  .opt.sure > .coin { background: var(--oc); color: #fff; }
   .go { margin-left: auto; font-family: var(--font-display); color: #0ea5e9; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
   .fire { margin: 0; font-family: var(--font-display); font-size: 1.4rem; color: #f97316; }
