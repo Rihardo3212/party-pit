@@ -112,13 +112,30 @@ button { font: inherit; cursor: pointer; border: none; color: inherit; backgroun
 
 /* ---------- plastic panels ---------- */
 
+/* Colour wash: the card glows from its top-left corner in its own colour (--mc, e.g. the game's
+   colour; violet when none is set) and has a thin ring in the same colour. The ring is an inset
+   shadow, not a border, so it takes no room. */
 .card {
   position: relative;
-  background: var(--surface);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--mc, var(--line)) 36%, transparent) 0%, transparent 60%),
+    var(--surface);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc, var(--line)) 45%, transparent), var(--shadow);
   padding: 1.25rem;
 }
+/* Watermark: <div class="card" data-icon="🎯"> gets a big faded copy of the icon bleeding off its
+   bottom-right corner, behind the content. --wm sets its size. */
+.card[data-icon] { overflow: hidden; isolation: isolate; }
+.card[data-icon]::after {
+  content: attr(data-icon);
+  position: absolute; right: -0.14em; bottom: -0.26em; z-index: -1;
+  font-size: var(--wm, 96px); line-height: 1;
+  opacity: 0.13; transform: rotate(-14deg);
+  pointer-events: none;
+}
+/* the icon tile on a coloured card gets a soft halo in the same colour */
+.card .icon-tile { box-shadow: 0 0 0 4px color-mix(in srgb, var(--mc) 25%, transparent), 0 8px 22px -6px var(--mc); }
 .well {
   background: var(--well);
   border-radius: 20px;

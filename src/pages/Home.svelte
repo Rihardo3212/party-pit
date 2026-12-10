@@ -24,14 +24,14 @@
   <p class="tag">The party game where your phone is the controller.</p>
 
   <div class="choices">
-    <section class="card choice">
+    <section class="card choice" style="--mc:var(--red)">
       <div class="emoji">📺</div>
       <h2>Big screen</h2>
       <p class="muted">Open the game on a laptop or TV everyone can see.</p>
       <a class="btn big block" href="#/host" onclick={unlockAudio}>Host a game</a>
     </section>
 
-    <section class="card choice">
+    <section class="card choice" style="--mc:var(--blue)">
       <div class="emoji">📱</div>
       <h2>Phone</h2>
       <p class="muted">Got a room code? Jump in.</p>
@@ -51,7 +51,7 @@
     <div class="modes">
       {#each modesIn(g.id) as id, i}
         {@const m = MODES[id]}
-        <div class="mode card slide-up" style="--mc:{m.color}; animation-delay:{Math.min(i, 5) * 60}ms">
+        <div class="mode card slide-up" data-icon={m.icon} style="--mc:{m.color}; animation-delay:{Math.min(i, 5) * 60}ms">
           <span class="icon-tile" style="--sz:52px">{m.icon}</span>
           <span class="mtext"><b>{m.name}</b><span class="muted">{m.tagline}</span></span>
         </div>
@@ -90,7 +90,7 @@
   /* Phones: two small tiles per row, name only, so the list is short to scroll */
   @media (max-width: 520px) {
     .modes { grid-template-columns: 1fr 1fr; gap: 0.55rem; }
-    .mode { padding: 0.6rem 0.7rem; gap: 0.55rem; border-radius: 18px; }
+    .mode { --wm: 64px; padding: 0.6rem 0.7rem; gap: 0.55rem; border-radius: 18px; }
     .mode .icon-tile { --sz: 38px !important; }
     .mode b { font-size: 1.02rem; }
     .mode .muted { display: none; }
