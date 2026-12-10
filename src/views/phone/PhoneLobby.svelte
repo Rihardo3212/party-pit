@@ -47,7 +47,7 @@
   {#if isVip}
     <div class="wide"><ModePicker {s} {send} title="You're the VIP 👑 Pick a game" /></div>
   {:else}
-    <div class="card wide modecard" style="--mc:{mode.color}">
+    <div class="card wide modecard" data-icon={mode.icon} style="--mc:{mode.color}">
       <span class="icon-tile" style="--sz:54px">{mode.icon}</span>
       <div><b>{mode.name}</b><br /><span class="muted">{mode.tagline}</span></div>
     </div>

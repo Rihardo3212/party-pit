@@ -17,7 +17,7 @@
 {#if list.length}
   <div class="awards" class:column>
     {#each list as a, i (a.key)}
-      <div class="award card pop-in" style="animation-delay:{delay + i * AWARD_GAP}ms; --mc:{a.info.color}">
+      <div class="award card pop-in" data-icon={a.info.icon} style="animation-delay:{delay + i * AWARD_GAP}ms; --mc:{a.info.color}">
         <div class="icon-tile" style="--sz:54px">{a.info.icon}</div>
         <div class="txt">
           <div class="aname">{a.info.name}</div>
