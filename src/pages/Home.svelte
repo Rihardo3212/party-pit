@@ -31,7 +31,7 @@
       <a class="btn big block" href="#/host" onclick={unlockAudio}>Host a game</a>
     </section>
 
-    <section class="card choice" style="--mc:var(--blue)">
+    <section class="card choice" style="--mc:#06b6d4">
       <div class="emoji">📱</div>
       <h2>Phone</h2>
       <p class="muted">Got a room code? Jump in.</p>
@@ -75,6 +75,13 @@
   .tag { font-size: 1.3rem; margin: 0; font-weight: 800; }
   .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.3rem; width: 100%; }
   .choice { display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
+  /* the two big panels get a stronger wash than the game tiles, so their colour reads from across the room */
+  .choice {
+    background:
+      radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--mc) 55%, transparent) 0%, transparent 65%),
+      var(--surface);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc) 60%, transparent), var(--shadow);
+  }
   .choice h2 { font-size: 1.9rem; }
   .choice p { margin: 0 0 0.4rem; }
   .emoji { font-size: 2.8rem; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.25)); }
