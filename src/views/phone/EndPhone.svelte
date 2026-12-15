@@ -1,7 +1,15 @@
 <script>
   import ReactBar from '../../components/ReactBar.svelte';
   import { awardInfo, revealAt } from '../../lib/awards.js';
-  let { s, myId, myUnit, unit, send, isVip, react } = $props();
+  import { canSaveKeepsake, downloadKeepsake } from '../../lib/keepsake.js';
+  let { s, myId, myUnit, unit, send, isVip, react, db = null } = $props();
+  let saving = $state(false);
+  const canSave = $derived(!!db && canSaveKeepsake(s));
+  async function saveStrip() {
+    if (saving || !canSave) return;
+    saving = true;
+    try { await downloadKeepsake(s, db); } finally { saving = false; }
+  }
   const place = $derived(s.results.places?.[myUnit] || s.results.ranked.indexOf(myUnit) + 1);
   // Don't spoil it: the phone waits until the big screen shows the winner.
   let hide = $state(true);
@@ -26,6 +34,9 @@
   {#each mine as a (a.key)}
     <div class="badge card" style="--mc:{a.color}"><span class="icon-tile" style="--sz:36px">{a.icon}</span> {a.name}</div>
   {/each}
+  {#if canSave}
+    <button class="btn ghost block" disabled={saving} onclick={saveStrip}>{saving ? 'Saving…' : '🖼️ Save highlight strip'}</button>
+  {/if}
   {#if isVip}
     <div class="again">
       <button class="btn green big block" onclick={() => send('rematch')}>🔁 Rematch</button>

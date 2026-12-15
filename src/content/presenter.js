@@ -134,6 +134,22 @@ export const LINES = {
     "Blackjack! Get close to twenty-one without going over, and beat Ace, our robot dealer.",
     "It's Blackjack! Place your bets. Ace the robot is feeling lucky tonight."
   ],
+  intro_emoji: [
+    "Emoji Charades! No words, no drawings, just emojis. Time to prove your texting degree paid off!",
+    "It's Emoji Charades! Build clues with up to six emojis while everyone races to guess."
+  ],
+  intro_caption: [
+    "Caption Clash! Write your funniest caption for the photo, then go head to head for the votes!",
+    "It's Caption Clash! Holiday snaps, dramatic scenes, and ruthless one-on-one comedy battles."
+  ],
+  intro_buckets: [
+    "Two Buckets! Two choices, one quick decision. Keep your streak alive!",
+    "It's Two Buckets! Real or fake, IKEA or Swedish town? Sort fast before the clock runs out!"
+  ],
+  intro_auction: [
+    "Bid and Name! Bid how many you can name, then prove you weren't bluffing!",
+    "It's Bid and Name! Talk big in the auction, deliver under pressure, or hand points to your rivals!"
+  ],
 
   // ---------- Brain Board ----------
   pick: [
@@ -666,6 +682,68 @@ export const LINES = {
   mixPick_peek: ["Next up, Pixel Peek! Squint those eyes."],
   mixPick_hum: ["Next up, Hum Hunt! Name that tune."],
   mixPick_know: ["Next up, Who Knows Who! How well do you know each other?"],
+  mixPick_emoji: ["Next up, Emoji Charades! Speak fluent emoji!"],
+  mixPick_caption: ["Next up, Caption Clash! Bring your best jokes."],
+  mixPick_buckets: ["Next up, Two Buckets! Sort fast, think faster."],
+  mixPick_auction: ["Next up, Bid and Name! Time to back up your boasts."],
+
+  // ---------- Emoji Charades / Caption Clash / Two Buckets / Bid & Name ----------
+  emojiChoose: [
+    "Picking a secret phrase! Choose something fun to translate into emojis.",
+    "Time to pick a phrase! Easy, medium, or feeling brave?"
+  ],
+  emojiGo: [
+    "Emojis incoming! Guess what it means on your phone!",
+    "No letters allowed! Decode those emojis, quick!"
+  ],
+  emojiReveal: [
+    "Aha! Now those emojis make complete sense. Mostly.",
+    "Brilliant clue-giving! Or brilliant guessing. Either way!"
+  ],
+  emojiNobody: [
+    "Nobody got it! Those emojis will remain an ancient mystery.",
+    "Stumped the whole room! Maybe one more emoji next time."
+  ],
+  capWrite: [
+    "Look at that photo! Write your funniest caption on your phone.",
+    "Time to get witty! Caption this scene, everybody."
+  ],
+  capVote: [
+    "Head to head! Vote for the funnier caption on your phone.",
+    "Two captions enter, one caption wins! Cast your votes."
+  ],
+  capWin: [
+    "And the crowd has spoken! Comedy gold!",
+    "A worthy winner! Somebody book them a comedy special."
+  ],
+  capTie: [
+    "A dead heat! Equally hilarious, apparently.",
+    "Split right down the middle! A tie!"
+  ],
+  bkGo: [
+    "Two buckets! Tap the right one fast!",
+    "Quick decision time! Which bucket does it belong in?"
+  ],
+  bkStreak: [
+    "What a sorting streak! Unstoppable!",
+    "On fire! Right bucket after right bucket!"
+  ],
+  aucBid: [
+    "Bidding is open! How many can you name? Don't get carried away!",
+    "Place your bids! Talk big, or let someone else walk into the trap."
+  ],
+  aucGo: [
+    "Sold! Now prove it! Name them all before the clock runs out!",
+    "The gavel's down! Fingers flying, start naming!"
+  ],
+  aucWin: [
+    "They actually did it! Delivered under pressure!",
+    "Bid met! What an absolute powerhouse of trivia!"
+  ],
+  aucBust: [
+    "Busted! Overpromised and underdelivered. Bonus points for everyone else!",
+    "Out of time! That bluff just paid out to the whole room!"
+  ],
 
   // ---------- Audience and awards ----------
   crowd: [

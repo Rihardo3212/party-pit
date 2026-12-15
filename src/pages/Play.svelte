@@ -28,6 +28,10 @@
   import BlackjackPhone from '../views/phone/BlackjackPhone.svelte';
   import SketchPhone from '../views/phone/SketchPhone.svelte';
   import TimelinePhone from '../views/phone/TimelinePhone.svelte';
+  import EmojiPhone from '../views/phone/EmojiPhone.svelte';
+  import CaptionPhone from '../views/phone/CaptionPhone.svelte';
+  import BucketsPhone from '../views/phone/BucketsPhone.svelte';
+  import AuctionPhone from '../views/phone/AuctionPhone.svelte';
   import EndPhone from '../views/phone/EndPhone.svelte';
   import StepFlow from '../components/StepFlow.svelte';
   import { myTurn } from '../lib/turn.js';
@@ -41,14 +45,16 @@
   import { phoneScene, slideIn } from '../lib/motion.js';
   import { loadChar, storeChar, liveAvatars } from '../lib/character.js';
   import { moods, trackMoods } from '../lib/moods.svelte.js';
+  import { keepAwake } from '../lib/wakelock.js';
 
   let { code: rawCode = '' } = $props();
   // svelte-ignore state_referenced_locally
   const code = cleanCode(rawCode);
 
-  const id = myId();
+  let id = $state(myId());
   let db = $state(null);
   let s = $state(undefined); // undefined = loading, null = no room
+  let priv = $state(null);
   let rawAvatars = $state({});
   const avatars = $derived(liveAvatars(rawAvatars, s, moods));
   let name = $state(localStorage.getItem('bb-name') || '');
@@ -58,8 +64,10 @@
   let tipsSeen = $state(!!localStorage.getItem('bb-tips'));
   const doneTips = () => { localStorage.setItem('bb-tips', '1'); tipsSeen = true; };
   let codeInput = $state('');
-  let now = $state(Date.now());
+  let dbNow = $state(Date.now());
+  const now = $derived(s?.pausedAt ?? dbNow);
   let clock;
+  let releaseWake;
   const unsubs = [];
   // Lost the connection (Wi-Fi dropped): after a short grace, say so instead of looking frozen.
   let online = true;
@@ -68,8 +76,11 @@
 
   onMount(async () => {
     if (!code) { s = null; return; }
+    releaseWake = keepAwake();
     db = await getDb();
+    id = db.isLocal ? myId() : (db.uid || myId());
     unsubs.push(db.onValue(`rooms/${code}/state`, (v) => (s = normalize(v))));
+    unsubs.push(db.onValue(`rooms/${code}/private/${id}`, (v) => (priv = v || null)));
     unsubs.push(db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {})));
     unsubs.push(db.onConnection((ok) => {
       online = ok;
@@ -79,9 +90,9 @@
       db.set(`rooms/${code}/presence/${id}`, true);
       db.removeOnDisconnect(`rooms/${code}/presence/${id}`);
     }));
-    clock = setInterval(() => (now = db.now()), 250);
+    clock = setInterval(() => (dbNow = db.now()), 250);
   });
-  onDestroy(() => { unsubs.forEach((u) => u && u()); clearInterval(clock); });
+  onDestroy(() => { releaseWake?.(); unsubs.forEach((u) => u && u()); clearInterval(clock); clearTimeout(offTimer); clearTimeout(upTimer); });
 
   function send(type, data = {}) {
     return db.push(`rooms/${code}/inputs`, { type, from: id, ts: db.serverTime(), ...data });
@@ -225,7 +236,7 @@
       </div>
 
     {:else if !me && watcher}
-      <AudiencePhone {s} {id} {avatars} {send} {react} />
+      <AudiencePhone {s} {id} {avatars} {send} {react} {db} {now} />
 
     {:else if !me}
       {#if s.phase !== 'lobby' || s.order.length >= MAX_PLAYERS}
@@ -255,7 +266,7 @@
       <PhoneTips onDone={doneTips} />
 
     {:else if s.phase === 'lobby'}
-      <PhoneLobby {s} {id} {me} {avatars} {send} {isVip} onRedraw={() => (redraw = true)} />
+      <PhoneLobby {s} {id} {me} {avatars} {send} {isVip} {priv} onRedraw={() => (redraw = true)} />
 
     {:else if s.phase === 'teamdraw' && unit}
       <div class="stack center">
@@ -284,16 +295,16 @@
       </div>
 
     {:else if s.phase === 'end' && s.results}
-      <EndPhone {s} myId={id} {myUnit} {unit} {send} {isVip} {react} />
+      <EndPhone {s} myId={id} {myUnit} {unit} {send} {isVip} {react} {db} />
 
     {:else if game === 'board'}
       <BoardPhone {s} {id} {myUnit} {unit} {avatars} {send} {now} {react} />
     {:else if game === 'wedge'}
       <WedgePhone {s} {myUnit} {unit} {send} {now} {react} />
     {:else if game === 'fakeout'}
-      <FakePhone {s} {myUnit} {send} {now} {react} />
+      <FakePhone {s} {myUnit} {send} {now} {react} {priv} />
     {:else if game === 'doodle'}
-      <DoodlePhone {s} {id} {avatars} {send} {now} {react} {db} />
+      <DoodlePhone {s} {id} {avatars} {send} {now} {react} {db} {priv} />
     {:else if game === 'pindrop'}
       <PinPhone {s} {id} {myUnit} {unit} {send} {now} {react} />
     {:else if game === 'sketch'}
@@ -303,9 +314,9 @@
     {:else if game === 'blackjack'}
       <BlackjackPhone {s} {id} {myUnit} {send} {react} />
     {:else if game === 'whowrote'}
-      <WhoPhone {s} {id} {avatars} {send} {now} {react} />
+      <WhoPhone {s} {id} {avatars} {send} {now} {react} {priv} />
     {:else if game === 'oddone'}
-      <OddPhone {s} {id} {avatars} {send} {now} {react} />
+      <OddPhone {s} {id} {avatars} {send} {now} {react} {priv} />
     {:else if game === 'scribble'}
       <ScribblePhone {s} {id} {send} {now} {react} {db} />
     {:else if game === 'mix'}
@@ -331,7 +342,15 @@
     {:else if game === 'know'}
       <KnowPhone {s} {id} {send} {now} {react} />
     {:else if game === 'jokes'}
-      <BuzzPickPhone {s} {id} {myUnit} {avatars} {send} {now} {react} k="jokes" p="j" icon="🤫" ask="Who? What? When?" />
+      <BuzzPickPhone {s} {id} {myUnit} {avatars} {send} {now} {react} {priv} k="jokes" p="j" icon="🤫" ask="Who? What? When?" />
+    {:else if game === 'emoji'}
+      <EmojiPhone {s} {id} {avatars} {send} {now} {react} {priv} />
+    {:else if game === 'caption'}
+      <CaptionPhone {s} {id} {send} {now} {react} {priv} />
+    {:else if game === 'buckets'}
+      <BucketsPhone {s} {id} {send} {now} {react} />
+    {:else if game === 'auction'}
+      <AuctionPhone {s} {myUnit} {send} {now} {react} />
     {/if}
     </div>{/key}
   </div></main>
@@ -341,6 +360,9 @@
   {/if}
   {#if showOffline}
     <div class="offline" role="status">📡 Reconnecting…<small>Check your Wi-Fi. The game keeps going.</small></div>
+  {/if}
+  {#if s?.pausedAt}
+    <div class="paused-banner" role="status">⏸️ Game paused<small>Waiting for the host to resume.</small></div>
   {/if}
 
   <!-- Result screens wait for the VIP: they tap Next when everyone is done talking. -->
@@ -365,7 +387,7 @@
   .fit-in { padding: 0.4rem 1.1rem max(1rem, env(safe-area-inset-bottom)); justify-content: center; }
   .nextbar { position: relative; z-index: 2; flex-shrink: 0; padding: 0.3rem 1.1rem max(0.8rem, env(safe-area-inset-bottom)); text-align: center; }
 
-  .upnudge, .offline {
+  .upnudge, .offline, .paused-banner {
     position: absolute; left: 50%; top: 4.2rem; z-index: 20; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 0.05rem; pointer-events: none;
     border-radius: 22px; padding: 0.55rem 1.4rem 0.65rem; text-align: center; width: max-content; max-width: 90%;
@@ -377,8 +399,10 @@
   .upnudge span { font-weight: 900; font-size: 0.95rem; }
   .offline { background: var(--red); color: #fff; font-family: var(--font-display); font-size: 1.3rem; }
   .offline small { font-family: var(--font-body); font-weight: 800; font-size: 0.8rem; opacity: 0.9; }
+  .paused-banner { background: var(--purple, #6d5dfc); color: #fff; font-family: var(--font-display); font-size: 1.3rem; }
+  .paused-banner small { font-family: var(--font-body); font-weight: 800; font-size: 0.8rem; opacity: 0.9; }
   @keyframes nudge-in { from { transform: translateX(-50%) translateY(-30px) scale(0.6); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .upnudge, .offline { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .upnudge, .offline, .paused-banner { animation: none; } }
 
   .code { letter-spacing: 0.4em; text-transform: uppercase; }
 </style>

@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archived historical planning document.** This document predates several mode changes (including the later removal of **Bomb Pass**, **Party Tour**, and **Move games**). See [`README.md`](../../README.md) for the current list of modes and architecture.
+
 # Party Pit — next ideas plan
 
 4 new modes + 4 party features. **Everything below is built** (not committed yet). Lewis stays quiet for the new

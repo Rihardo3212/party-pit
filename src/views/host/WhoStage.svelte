@@ -10,17 +10,19 @@
   const P = (pid) => ({ id: pid, ...s.players[pid] });
   const players = $derived(s.order.filter((pid) => s.players[pid]?.unit).map(P));
   const colorOf = (p) => (s.teamMode ? s.units[p.unit]?.color : p.color) || p.color;
-  const suspects = $derived(w ? w.queue.map(P) : []);
+  const suspects = $derived(w ? (w.suspects || w.queue).map(P) : []);
   const author = $derived(w?.author ? P(w.author) : null);
   const right = $derived(w && author ? Object.keys(w.guesses).filter((pid) => w.guesses[pid] === w.author).map(P) : []);
   const fooled = $derived(w && author ? Object.keys(w.guesses).filter((pid) => w.guesses[pid] !== w.author).length : 0);
+  const crowdFor = (pid) => Object.values(w?.crowd || {}).filter((p) => p === pid).length;
 </script>
 
 {#if w}
   <section class="main">
     <div class="qhead">
       <span class="chip sun">Prompt {w.round} of {w.rounds}</span>
-      {#if s.phase !== 'wwrite'}<span class="chip">Answer {w.idx + 1} of {w.queue.length}</span>{/if}
+      {#if s.phase !== 'wwrite'}<span class="chip">Answer {w.idx + 1} of {w.total || w.queue.length}</span>{/if}
+      {#if (s.phase === 'wguess' || s.phase === 'wshow') && w.crowdCount}<span class="chip crowd-chip">👀 {w.crowdCount} crowd</span>{/if}
     </div>
 
     <div class="prompt pop-in" class:small={s.phase !== 'wwrite'}>{w.prompt}</div>
@@ -53,6 +55,7 @@
                   <Avatar src={avatars[gid]} color={colorOf(P(gid))} name={s.players[gid]?.name} size={26} />
                 {/each}
               </span>
+              {#if crowdFor(p.id)}<span class="crowd-tag">👀 {crowdFor(p.id)}</span>{/if}
             {/if}
           </div>
         {/each}
@@ -76,6 +79,8 @@
     padding: 0.3rem 2.5rem 1rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
+  .crowd-chip { --c: #ff4fa3; --cd: #a31d5f; }
+  .crowd-tag { background: #ff4fa3; color: #fff; border-radius: 999px; padding: 0.08rem 0.55rem; font-weight: 900; font-size: 0.85rem; }
   .prompt {
     background: #fff; color: var(--paper-ink); border-radius: 30px; padding: 1.4rem 2.4rem; max-width: 1100px; text-align: center;
     font-family: var(--font-display); font-size: clamp(2rem, calc(3.8 * var(--vw)), 3.6rem); line-height: 1.15; box-shadow: var(--paper-lift);

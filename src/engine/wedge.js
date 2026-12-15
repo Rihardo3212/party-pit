@@ -101,7 +101,7 @@ function answer(g, from, input) {
     w.answers[uid] = { i: input.i, t, by: from };
   } else {
     const n = Number(input.n);
-    if (!Number.isFinite(n)) return;
+    if (!Number.isFinite(n) || Math.abs(n) > 1e15) return;
     w.answers[uid] = { n: Math.round(n * 100) / 100, t, by: from };
   }
   if (s.unitOrder.every((u) => w.answers[u] || !g.unitHere(u))) reveal(g);
@@ -113,7 +113,7 @@ function reveal(g) {
   const w = s.wedge;
   const cat = WEDGES[w.spin.to];
   const truth = solution(w.q.key);
-  const limit = w.q.type === 'num' ? T.num : T.mc;
+  const limit = Math.max(1, w.until - w.startAt);
   const results = {};
   let candidates = [];
 
@@ -125,7 +125,7 @@ function reveal(g) {
       const pts = ok ? 100 + Math.round(400 * Math.max(0, 1 - a.t / limit)) : 0;
       results[u] = { ok, pts };
       if (ok) { g.stat(u, 'right'); g.statMin(u, 'buzz', a.t); } else if (a) g.stat(u, 'wrong');
-      if (ok && !s.units[u].wedges[cat.id]) candidates.push({ u, key: a.t - (w.comeback[u] ? 1e9 : 0) });
+      if (ok && !s.units[u].wedges[cat.id]) candidates.push({ u, cb: w.comeback[u] ? 0 : 1, d: 0, t: a.t });
     }
   } else {
     const dists = {};
@@ -137,12 +137,12 @@ function reveal(g) {
       const pts = ok ? (d === 0 ? 500 : 300) : 0;
       results[u] = { ok, pts, dist: d ?? null };
       if (ok) g.stat(u, 'close');
-      if (d !== undefined && !s.units[u].wedges[cat.id]) candidates.push({ u, key: d * 1e6 + w.answers[u].t - (w.comeback[u] && d === best ? 1e15 : 0) });
+      if (d !== undefined && !s.units[u].wedges[cat.id]) candidates.push({ u, cb: w.comeback[u] && d === best ? 0 : 1, d, t: w.answers[u].t });
     }
   }
 
   for (const u of s.unitOrder) s.units[u].score += results[u].pts;
-  candidates.sort((a, b) => a.key - b.key);
+  candidates.sort((a, b) => a.cb - b.cb || a.d - b.d || a.t - b.t);
   w.winner = candidates.length ? candidates[0].u : null;
   if (w.winner) s.units[w.winner].wedges[cat.id] = true;
   w.q.answer = truth;

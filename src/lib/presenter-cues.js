@@ -9,6 +9,16 @@ import { drumAt, revealAt } from './awards.js';
 const count = (o) => Object.keys(o || {}).length;
 const chance = (p) => Math.random() < p;
 
+const cueTimers = new Set();
+function after(fn, ms) {
+  const id = setTimeout(() => { cueTimers.delete(id); fn(); }, ms);
+  cueTimers.add(id);
+}
+export function clearCueTimers() {
+  for (const id of cueTimers) clearTimeout(id);
+  cueTimers.clear();
+}
+
 // Team name for team games, null for solo (solo lines never say names).
 const teamOf = (s, uid) => (s.teamMode && uid ? s.units[uid]?.name || null : null);
 const byUnit = (s, uid, solo, team) => {
@@ -34,7 +44,7 @@ export function lewisReact(a, b) {
   const crowdA = count(a.audience), crowdB = count(b.audience);
   if (crowdB > crowdA && (crowdA === 0 || chance(0.3))) say(line('crowd'), { maxWait: 2500 });
 
-  if (a.phase !== b.phase) phase(a, b);
+  if (a.phase !== b.phase) { clearCueTimers(); phase(a, b); }
   else step(a, b);
 }
 
@@ -303,13 +313,42 @@ function phase(a, b) {
       break;
     }
 
+    // Emoji Charades
+    case 'echoose': say(line('emojiChoose'), { interrupt: true }); break;
+    case 'eplay': say(line('emojiGo'), { interrupt: true }); break;
+    case 'ereveal':
+      say(line(count(b.emoji?.guessed) ? 'emojiReveal' : 'emojiNobody'), { interrupt: true });
+      break;
+
+    // Caption Clash
+    case 'ccwrite': say(line('capWrite'), { interrupt: true }); break;
+    case 'ccvote': if (b.cap?.idx === 0 || chance(0.35)) say(line('capVote'), { interrupt: true }); break;
+    case 'ccreveal':
+      say(line(b.cap?.winner === 'tie' ? 'capTie' : 'capWin'), { interrupt: true });
+      break;
+
+    // Two Buckets
+    case 'bkq':
+      if (b.buckets?.round === 1 || chance(0.25)) say(line('bkGo'), { interrupt: true, maxWait: 2000 });
+      break;
+    case 'bkreveal':
+      if (Object.values(b.streak || {}).some((n) => n >= 3) && chance(0.5)) say(line('bkStreak'), { interrupt: true });
+      break;
+
+    // Bid & Name
+    case 'aubid': say(line('aucBid'), { interrupt: true }); break;
+    case 'auplay': say(line('aucGo'), { interrupt: true }); break;
+    case 'aureveal':
+      say(line(b.auc?.won ? 'aucWin' : 'aucBust'), { interrupt: true });
+      break;
+
     case 'end': {
       const r = b.results;
       if (!r) break;
       hush();
       // The drum roll line goes with the drum roll, after the other places are shown.
-      setTimeout(() => say(line('drumroll'), { interrupt: true, maxWait: 1500 }), Math.max(0, drumAt(b) - 300));
-      setTimeout(() => {
+      after(() => say(line('drumroll'), { interrupt: true, maxWait: 1500 }), Math.max(0, drumAt(b) - 300));
+      after(() => {
         if (r.winners.length > 1) say(line('tie'));
         else say(byUnit(b, r.winners[0], 'winner', 'winnerTeam'));
         // Then the awards, in the order the cards appear.
@@ -333,14 +372,25 @@ function step(a, b) {
     const opt = b.fake.options.find((o) => o.id === b.fake.order[b.fake.step]);
     say(line(opt?.kind === 'truth' ? 'truth' : 'fooled'), { interrupt: true });
   }
+  // Who Wrote That? deferred reveal: each revealed answer card.
+  if (b.phase === 'wshow' && a.phase === 'wshow' && b.who && a.who && b.who.idx !== a.who.idx) {
+    const w = b.who;
+    const right = Object.values(w?.guesses || {}).filter((p) => p === w.author).length;
+    if (!right && count(w?.guesses)) say(line('whoFooled'), { interrupt: true });
+    else if (right && chance(0.6)) say(line('whoRight'), { interrupt: true });
+  }
   // Doodle Dash: first correct guess.
   if (b.phase === 'ddraw' && b.doodle && a.doodle && count(b.doodle.guessed) === 1 && count(a.doodle.guessed) === 0) {
+    say(line('doodleGot'), { maxWait: 1500 });
+  }
+  // Emoji Charades: first correct guess.
+  if (b.phase === 'eplay' && b.emoji && a.emoji && count(b.emoji.guessed) === 1 && count(a.emoji.guessed) === 0) {
     say(line('doodleGot'), { maxWait: 1500 });
   }
 }
 
 // Long timed phases where a "hurry up" fits at 5 seconds left.
-const HURRY = new Set(['lie', 'pick', 'ddraw', 'pguess', 'finalBet', 'finalQ', 'wq', 'cguess', 'tguess', 'wwrite', 'oclue', 'ovote', 'scdraw', 'mdraw', 'mchoose', 'hrate', 'kwrite', 'kguess', 't5pick', 'sdbet', 'sdchoose']);
+const HURRY = new Set(['lie', 'pick', 'ddraw', 'eplay', 'ccwrite', 'ccvote', 'auplay', 'pguess', 'finalBet', 'finalQ', 'wq', 'cguess', 'tguess', 'wwrite', 'oclue', 'ovote', 'scdraw', 'mdraw', 'mchoose', 'hrate', 'kwrite', 'kguess', 't5pick', 'sdbet', 'sdchoose']);
 
 /** Call once when a countdown reaches 5 seconds. */
 export function lewisHurry(s) {

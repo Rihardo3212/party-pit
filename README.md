@@ -49,7 +49,7 @@ One screen everyone can see shows the game. Everyone else joins from their phone
 
 ## Games
 
-Twenty-two games in four groups, plus **🎉 Party Mix**, which plays a bit of every game back to back.
+Twenty-six games in four groups, plus **🎉 Party Mix**, which plays a bit of every game back to back (with customizable group filters).
 
 ### 🧠 Trivia
 
@@ -61,6 +61,8 @@ Twenty-two games in four groups, plus **🎉 Party Mix**, which plays a bit of e
 | 🪜 **Clue Ladder** | Fewer clues, more points. How brave are you? | 1+ |
 | 🏅 **Top 5** | Five are in the list. Five are fakes. | 1+ |
 | ⚖️ **Higher or Lower** | Which is bigger, older, taller? Quick! | 1+ |
+| 🗂️ **Two Buckets** | IKEA or Swedish town? Sort fast! | 1+ |
+| 🔨 **Bid & Name** | Bid high, then prove you can name them all. | 1+ |
 | 🤥 **Fake Out** | Write a believable lie. Find the truth. | 2+ |
 | 📍 **Pin Drop** | Where in the world is this? Drop a pin. | 1+ |
 | 🎯 **Closest Call** | Guess the number. Closest wins. | 1+ |
@@ -72,6 +74,7 @@ Twenty-two games in four groups, plus **🎉 Party Mix**, which plays a bit of e
 
 | Game | | Players |
 | --- | --- | :---: |
+| 📸 **Caption Clash** | Caption the scene, then battle head to head. | 2+ |
 | 📝 **Who Wrote That?** | How well do you know your friends? | 3+ |
 | 🕵️ **Odd One Out** | One of you is the spy. Who? | 3+ |
 | 🌶️ **Hot Take** | Do you know what your friends think? | 3+ |
@@ -83,6 +86,7 @@ Twenty-two games in four groups, plus **🎉 Party Mix**, which plays a bit of e
 | Game | | Players |
 | --- | --- | :---: |
 | ✏️ **Doodle Dash** | One draws, everyone else guesses. | 2+ |
+| 🎭 **Emoji Charades** | Clues in emojis only. Can they guess it? | 2+ |
 | 🔗 **Scribble Chain** | Draw it, guess it, pass it on. | 3+ |
 | 🧠 **Memory Sketch** | Look, remember, redraw. | 1+ |
 
@@ -124,10 +128,14 @@ Open the address Vite prints. To play with phones on the same Wi-Fi, open the **
 Phones talk to the big screen through a Firebase Realtime Database.
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project.
-2. Go to **Build → Realtime Database → Create database** and start in locked mode.
-3. In the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and press **Publish**.
-4. Go to **Project settings → Your apps → Web (`</>`)** and register the app.
-5. Put the config, including `databaseURL`, in [`src/firebase-config.js`](src/firebase-config.js).
+2. Go to **Build → Authentication → Get started → Sign-in method** and enable **Anonymous** sign-in (silent per-tab session auth — players still never create accounts or see a login screen).
+3. Go to **Build → Realtime Database → Create database** and start in locked mode.
+4. In the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and press **Publish**.
+5. Go to **Project settings → Your apps → Web (`</>`)** and register the app.
+6. Put the config, including `databaseURL`, in [`src/firebase-config.js`](src/firebase-config.js).
+
+> [!IMPORTANT]
+> For an existing live Firebase project, **enable Anonymous Authentication in Firebase Console BEFORE publishing the updated `database.rules.json`**, so live players aren't rejected by `auth != null` rules. The client code (`src/lib/db.js`) falls back gracefully if Anonymous Auth isn't enabled yet while older rules are still active.
 
 > [!NOTE]
 > Firebase web keys are public by design. The database rules decide what is allowed.
@@ -169,4 +177,4 @@ public/             Favicon, Pin Drop places, voice clips
 
 Made by **Riddo**.
 
-Built with [Svelte](https://svelte.dev), [Vite](https://vite.dev) and [Firebase](https://firebase.google.com). Maps by [Leaflet](https://leafletjs.com) with © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Fonts: [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito). Lewis's voice is synthetic, made with [Chatterbox](https://github.com/resemble-ai/chatterbox) from a [Kokoro](https://github.com/hexgrad/kokoro) voice.
+Built with [Svelte](https://svelte.dev), [Vite](https://vite.dev) and [Firebase](https://firebase.google.com). Maps by [Leaflet](https://leafletjs.com) with [CARTO](https://carto.com/attributions) Voyager tiles and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Fonts: [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito). Lewis's voice is synthetic, made with [Chatterbox](https://github.com/resemble-ai/chatterbox) from a [Kokoro](https://github.com/hexgrad/kokoro) voice.

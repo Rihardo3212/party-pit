@@ -17,12 +17,25 @@
   let drawing = false;
   let buf = [];
   let lastSent = null;
+  let curSid = null;
+  let sidSeq = 0;
   let flushTimer = null;
   const unsubs = [];
+  let chunks = [];
+  let undone = new Set();
+  let mySids = $state([]);
 
   function clearCanvas() {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, SIZE, SIZE);
+  }
+
+  function redrawAll() {
+    clearCanvas();
+    for (const st of chunks) {
+      if (st.sid && undone.has(st.sid)) continue;
+      drawStroke(ctx, st, SIZE);
+    }
   }
 
   onMount(() => {
@@ -30,10 +43,24 @@
     clearCanvas();
     let v = null;
     unsubs.push(db.onValue(`${path}/v`, (val) => {
-      if (v !== null && val !== v) clearCanvas();
+      if (v !== null && val !== v) {
+        chunks = [];
+        undone = new Set();
+        mySids = [];
+        clearCanvas();
+      }
       v = val;
     }));
-    unsubs.push(db.onChildAdded(`${path}/s`, (_k, st) => st && drawStroke(ctx, st, SIZE)));
+    unsubs.push(db.onChildAdded(`${path}/s`, (_k, st) => {
+      if (!st) return;
+      if (st.undo) {
+        undone.add(st.undo);
+        redrawAll();
+      } else {
+        chunks.push(st);
+        if (!st.sid || !undone.has(st.sid)) drawStroke(ctx, st, SIZE);
+      }
+    }));
   });
   onDestroy(() => { unsubs.forEach((u) => u && u()); clearInterval(flushTimer); });
 
@@ -46,7 +73,7 @@
 
   function flush() {
     if (buf.length < 2) return;
-    const st = { c: pen, w: width, p: lastSent ? [...lastSent, ...buf] : [...buf] };
+    const st = { c: pen, w: width, p: lastSent ? [...lastSent, ...buf] : [...buf], sid: curSid };
     lastSent = buf.slice(-2);
     buf = [];
     db.push(`${path}/s`, st);
@@ -57,6 +84,8 @@
     canvas.setPointerCapture(e.pointerId);
     drawing = true;
     lastSent = null;
+    curSid = `s${Date.now().toString(36)}${(sidSeq++).toString(36)}`;
+    mySids = [...mySids, curSid];
     buf = pos(e);
     drawStroke(ctx, { c: pen, w: width, p: buf }, SIZE);
     flushTimer = setInterval(flush, 120);
@@ -72,13 +101,22 @@
     if (!drawing) return;
     drawing = false;
     clearInterval(flushTimer);
-    if (buf.length === 2 && !lastSent) db.push(`${path}/s`, { c: pen, w: width, p: buf });
+    if (buf.length === 2 && !lastSent) db.push(`${path}/s`, { c: pen, w: width, p: buf, sid: curSid });
     else flush();
     buf = [];
     lastSent = null;
+    curSid = null;
+  }
+
+  function undo() {
+    if (!mySids.length) return;
+    const sid = mySids[mySids.length - 1];
+    mySids = mySids.slice(0, -1);
+    db.push(`${path}/s`, { undo: sid });
   }
 
   async function wipe() {
+    mySids = [];
     await db.remove(`${path}/s`);
     await db.set(`${path}/v`, Date.now());
   }
@@ -109,6 +147,7 @@
           <span class="dot" style="width:{w}px;height:{w}px"></span>
         </button>
       {/each}
+      <button class="btn ghost small" disabled={!mySids.length} onclick={undo}>↩ Undo</button>
       <button class="btn ghost small" onclick={wipe}>🧽 Clear</button>
     </div>
   {/if}

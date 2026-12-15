@@ -6,7 +6,7 @@
   import { MODES } from '../../lib/modes.js';
   import { sfx } from '../../lib/sound.js';
 
-  let { s, id, me, avatars, send, isVip, onRedraw } = $props();
+  let { s, id, me, avatars, send, isVip, priv = null, onRedraw } = $props();
   const n = $derived(s.order.length);
   const mode = $derived(MODES[s.settings.game]);
 </script>
@@ -41,7 +41,7 @@
   {/if}
 
   {#if mode.needsPack}
-    <div class="wide"><PackForm {s} {id} {send} {isVip} /></div>
+    <div class="wide"><PackForm {s} {id} {send} {isVip} {priv} /></div>
   {/if}
 
   {#if isVip}

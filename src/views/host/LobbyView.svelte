@@ -3,11 +3,11 @@
   // the players and one status line. No how-to steps here: the intro shows them before every game.
   import Avatar from '../../components/Avatar.svelte';
   import { MAX_SOLO, TEAMS, TEAM_KEYS } from '../../lib/room.js';
-  import { MODES, lengthOf } from '../../lib/modes.js';
+  import { MODES, GROUPS, MIX_GROUP_IDS, lengthOf } from '../../lib/modes.js';
   import { isLocal } from '../../lib/db.js';
   import { getWins } from '../../lib/wins.js';
 
-  let { s, avatars, qr, url, wins, here, watching = false } = $props();
+  let { s, avatars, qr, url, wins, here, watching = false, onKick = null, onPassVip = null } = $props();
 
   const players = $derived(s.order.map((id) => ({ id, ...s.players[id] })));
   const mode = $derived(MODES[s.settings.game]);
@@ -20,6 +20,11 @@
   // The address people type, without http(s):// so it reads short on the TV.
   const site = $derived(url.split('#')[0].replace(/^https?:\/\//, '').replace(/\/$/, ''));
   const packN = $derived(Object.keys(s.pack || {}).length);
+  const mixGroups = $derived(
+    s.settings.game === 'mix' && (s.settings.mixGroups?.length || 0) < MIX_GROUP_IDS.length
+      ? GROUPS.filter((g) => (s.settings.mixGroups || []).includes(g.id))
+      : []
+  );
 </script>
 
 <section class="lobby">
@@ -45,6 +50,11 @@
         </div>
       </div>
     {/key}
+    {#if mixGroups.length}
+      <div class="mixchips pop-in">
+        {#each mixGroups as g (g.id)}<span class="pill">{g.icon} {g.label}</span>{/each}
+      </div>
+    {/if}
     {#if mode.needsPack}
       {#key packN}<p class="packn pop-in">✍️ <b>{packN}</b> secret questions written</p>{/key}
     {/if}
@@ -52,6 +62,16 @@
     <div class="slots" class:many>
       {#each players as p (p.id)}
         <div class="slot pop-in">
+          {#if !watching && (onKick || onPassVip)}
+            <div class="pctrl">
+              {#if s.vip !== p.id && onPassVip}
+                <button class="pact" title="Make VIP" aria-label="Make {p.name} VIP" onclick={() => onPassVip(p.id)}>👑</button>
+              {/if}
+              {#if onKick}
+                <button class="pact kick" title="Kick {p.name}" aria-label="Kick {p.name}" onclick={() => onKick(p.id)}>✕</button>
+              {/if}
+            </div>
+          {/if}
           {#key p.ready ? JSON.stringify(avatars[p.id]) : ''}<span class="rv" class:on={p.ready}><span class="bob" style="animation-delay:-{(p.name?.length || 1) * 0.31}s"><Avatar src={p.ready ? avatars[p.id] : null} mystery={!p.ready} color={p.color} name={p.name} size={many ? 84 : 132} crown={s.vip === p.id} dim={!here(p.id)} /></span></span>{/key}
           <div class="pname">
             {#if many}<span class="tdot" style="--c:{p.team ? TEAMS[p.team].color : '#8a85a6'}">{p.team ? TEAMS[p.team].emoji : '?'}</span>{/if}
@@ -124,11 +144,20 @@
     display: inline-block; vertical-align: middle; margin-left: 0.4rem; color: #fff; font-family: var(--font-display); font-size: 1.1rem;
     padding: 0.25em 0.9em 0.3em; border-radius: 999px; background: var(--surface-hi); box-shadow: none;
   }
+  .mixchips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -1.3rem 0 0; }
   .packn { margin: -1rem 0 0; font-size: 1.3rem; font-weight: 800; }
 
   .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
   .slots.many { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.8rem 0.6rem; }
-  .slot { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+  .slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+  .pctrl { position: absolute; top: 0; right: 0; display: flex; gap: 0.25rem; opacity: 0; transition: opacity 0.15s; z-index: 3; }
+  .slot:hover .pctrl, .slot:focus-within .pctrl { opacity: 1; }
+  .pact {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-hi); color: #fff; font-size: 0.85rem; font-weight: 900;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  }
+  .pact.kick { background: rgba(255, 59, 79, 0.9); color: #fff; }
   .empty {
     width: 132px; height: 132px; border-radius: 30%; display: grid; place-items: center;
     font-family: var(--font-display); font-size: 2.6rem; color: color-mix(in srgb, var(--muted) 60%, transparent);

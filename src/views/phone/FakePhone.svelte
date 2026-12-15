@@ -1,7 +1,7 @@
 <script>
   import ReactBar from '../../components/ReactBar.svelte';
 
-  let { s, myUnit, send, now, react } = $props();
+  let { s, myUnit, send, now, react, priv = null } = $props();
   let lie = $state('');
   let rejected = $state(false);
   const f = $derived(s.fake);
@@ -30,7 +30,7 @@
       <div class="stack center pop-in">
         <div class="bigemoji">🤫</div>
         <h2>Lie locked in!</h2>
-        <p class="answertext lie">{f.lies[myUnit].text}</p>
+        <p class="answertext lie">{priv?.fake?.ownLie || f.lies[myUnit]?.text || ''}</p>
         <p class="muted">Waiting for the other liars… {secs(f.until)}</p>
         <ReactBar onReact={react} />
       </div>
@@ -61,7 +61,7 @@
         <p class="qmini">🕵️ Find the truth · ⏱ {secs(f.until)}</p>
         <div class="card prompt small">{parts[0]}<span class="blank">_____</span>{parts[1]}</div>
         {#each f.options as o, i (o.id)}
-          {@const mine = o.authors.includes(myUnit)}
+          {@const mine = priv?.fake?.ownOptId ? o.id === priv.fake.ownOptId : (o.authors || []).includes(myUnit)}
           <button class="opt" class:faded={mine} disabled={mine} onclick={() => { navigator.vibrate?.(30); send('fpick', { id: o.id }); }}>
             <span class="coin l{i % 4}">{i + 1}</span>{o.text}{#if mine}<span class="yours">your lie</span>{/if}
           </button>

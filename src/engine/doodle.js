@@ -6,12 +6,13 @@ import { shuffle, pick, matchGuess } from './util.js';
 export const T = { choose: 12000, draw: 75000, reveal: 5000 };
 const FEED = 9;
 
-function chooseWords(d) {
+function chooseWords(g) {
+  const used = (g.mem.doodleUsed = g.mem.doodleUsed || {});
   const out = [];
   for (const diff of ['easy', 'medium', 'hard']) {
-    const free = DOODLE[diff].filter((w) => !d.used[w]);
+    const free = DOODLE[diff].filter((w) => !used[w]);
     const word = pick(free.length ? free : DOODLE[diff]);
-    d.used[word] = true;
+    used[word] = true;
     out.push({ word, diff });
   }
   return out;
@@ -33,7 +34,10 @@ function startRound(g) {
   }
   if (!drawer) drawer = d.artists[(d.round - 1) % d.artists.length];
   d.drawer = drawer;
-  d.choices = chooseWords(d);
+  const choices = chooseWords(g);
+  g.mem.doodleChoices = choices;
+  g.mem.doodleWord = null;
+  d.choices = [];
   d.word = null;
   d.diff = null;
   d.hint = '';
@@ -41,9 +45,12 @@ function startRound(g) {
   d.guessed = {};
   d.close = {};
   d.feed = [];
+  d.artistPts = 0;
   d.until = g.now() + T.choose;
   d.canvas = `doodle/r${d.round}`;
   g.db.remove(g.path(d.canvas));
+  g.clearPrivate();
+  g.setPrivate(drawer, { doodle: { choices, word: null } });
   s.phase = 'dchoose';
   g.save();
 }
@@ -51,14 +58,18 @@ function startRound(g) {
 function chooseWord(g, i) {
   const s = g.state;
   const d = s.doodle;
-  const c = d.choices[i] || d.choices[1];
-  d.word = c.word;
+  const choices = g.mem.doodleChoices || d.choices;
+  const c = choices[i] || choices[1] || choices[0];
+  if (!c) return;
+  g.mem.doodleWord = c.word;
+  d.word = null; // kept secret in g.mem + private/$drawer until dreveal
   d.diff = c.diff;
   d.shown = {};
-  d.hint = maskWord(d.word, d.shown);
+  d.hint = maskWord(c.word, d.shown);
   d.startAt = g.now();
   d.until = g.now() + g.pace(T.draw);
   d.hintsGiven = 0;
+  g.setPrivate(d.drawer, { doodle: { choices: [], word: c.word } });
   s.phase = 'ddraw';
   g.save();
 }
@@ -71,7 +82,8 @@ function guessers(g) {
 function guess(g, from, text) {
   const s = g.state;
   const d = s.doodle;
-  if (s.phase !== 'ddraw' || from === d.drawer || !s.players[from] || d.guessed[from]) return;
+  const word = g.mem.doodleWord || d.word;
+  if (s.phase !== 'ddraw' || !word || from === d.drawer || !s.players[from] || d.guessed[from]) return;
   const now = Date.now();
   g.mem.lastGuess = g.mem.lastGuess || {};
   if (now - (g.mem.lastGuess[from] || 0) < 500) return;
@@ -79,12 +91,13 @@ function guess(g, from, text) {
   const clean = String(text || '').trim().slice(0, 30);
   if (!clean) return;
 
-  const m = matchGuess(clean, [d.word]);
+  const m = matchGuess(clean, [word]);
   if (m === 'exact') {
     const t = g.now() - d.startAt;
+    const drawMs = Math.max(1, d.until - d.startAt);
     const mult = DIFFICULTY[d.diff].mult;
     const order = Object.keys(d.guessed).length;
-    const pts = Math.round((100 + 400 * Math.max(0, 1 - t / T.draw) + Math.max(0, 100 - order * 25)) * mult);
+    const pts = Math.round((100 + 400 * Math.max(0, 1 - t / drawMs) + Math.max(0, 100 - order * 25)) * mult);
     d.guessed[from] = { pts, order };
     const uid = g.unitOf(from);
     if (uid) s.units[uid].score += pts;
@@ -109,7 +122,9 @@ function guess(g, from, text) {
 function endDrawing(g) {
   const s = g.state;
   const d = s.doodle;
-  d.reveal = d.word;
+  const word = g.mem.doodleWord || d.word || '';
+  d.reveal = word;
+  d.history = [...(d.history || []), { round: d.round, drawer: d.drawer, word, canvas: d.canvas, guessed: Object.keys(d.guessed).length }];
   d.until = g.now() + T.reveal;
   s.phase = 'dreveal';
   g.save();
@@ -117,10 +132,12 @@ function endDrawing(g) {
 
 function giveHint(g) {
   const d = g.state.doodle;
-  const hidden = [...d.word].map((ch, i) => i).filter((i) => d.word[i] !== ' ' && !d.shown[i]);
+  const word = g.mem.doodleWord || d.word;
+  if (!word) return;
+  const hidden = [...word].map((ch, i) => i).filter((i) => word[i] !== ' ' && !d.shown[i]);
   if (hidden.length <= 1) return;
   d.shown[pick(hidden)] = true;
-  d.hint = maskWord(d.word, d.shown);
+  d.hint = maskWord(word, d.shown);
   d.hintsGiven += 1;
   g.save();
 }
@@ -130,10 +147,11 @@ export default {
     s.doodle = s.doodle ?? null;
     if (s.doodle) {
       const d = s.doodle;
-      for (const k of ['guessed', 'close', 'shown', 'used']) d[k] = d[k] || {};
+      for (const k of ['guessed', 'close', 'shown']) d[k] = d[k] || {};
       d.feed = d.feed || [];
       d.choices = d.choices || [];
       d.artists = d.artists || [];
+      d.history = d.history || [];
       for (const k of ['word', 'diff', 'reveal', 'drawer']) d[k] = d[k] ?? null;
     }
   },
@@ -143,7 +161,8 @@ export default {
     const len = lengthOf(s.settings);
     const artists = shuffle(s.order);
     const rounds = Math.max(len.minRounds, Math.min(len.maxRounds, artists.length * len.perPlayer));
-    s.doodle = { rounds, round: 0, artists, used: {}, feed: [], guessed: {}, close: {}, shown: {}, choices: [] };
+    g.mem.doodleUsed = {};
+    s.doodle = { rounds, round: 0, artists, feed: [], guessed: {}, close: {}, shown: {}, choices: [], history: [] };
     startRound(g);
   },
   input(g, from, input) {
@@ -157,7 +176,8 @@ export default {
     if (!d) return;
     if (s.phase === 'dchoose' && now >= d.until) chooseWord(g, 1);
     else if (s.phase === 'ddraw') {
-      const frac = (now - d.startAt) / T.draw;
+      const drawMs = Math.max(1, d.until - d.startAt);
+      const frac = (now - d.startAt) / drawMs;
       if (frac >= 0.5 && d.hintsGiven < 1) giveHint(g);
       else if (frac >= 0.75 && d.hintsGiven < 2) giveHint(g);
       if (now >= d.until) endDrawing(g);

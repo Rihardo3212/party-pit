@@ -28,19 +28,30 @@ function startRound(g) {
   const { cat, icon, word } = chooseWord();
   o.cat = cat;
   o.icon = icon;
-  o.word = word;
+  o.word = null; // revealed in oresult
   // Spies: players who were spy the least so far, picked at random.
-  const pool = shuffle(playing(g)).sort((a, b) => (o.wasSpy[a] || 0) - (o.wasSpy[b] || 0));
+  const wasSpy = (g.mem.oddWasSpy = g.mem.oddWasSpy || {});
+  const pool = shuffle(playing(g)).sort((a, b) => (wasSpy[a] || 0) - (wasSpy[b] || 0));
   const n = pool.length >= 7 ? 2 : 1;
-  o.spies = pool.slice(0, n);
-  o.spies.forEach((p) => (o.wasSpy[p] = (o.wasSpy[p] || 0) + 1));
+  const spies = pool.slice(0, n);
+  spies.forEach((p) => (wasSpy[p] = (wasSpy[p] || 0) + 1));
+  g.mem.oddWord = word;
+  g.mem.oddSpies = spies;
+  o.spyCount = spies.length;
+  o.spies = []; // revealed in oresult
   o.clues = {};
   o.rejects = {};
   o.votes = {};
+  o.crowd = {};
   o.caught = [];
   o.guesses = {};
   o.stole = {};
   o.gained = {};
+  g.clearPrivate();
+  for (const pid of s.order) {
+    const isSpy = spies.includes(pid);
+    g.setPrivate(pid, { odd: { spy: isSpy, word: isSpy ? null : word } });
+  }
   o.until = g.now() + (o.round === 1 ? T.intro : 0) + g.pace(T.clue);
   s.phase = 'oclue';
   g.save();
@@ -53,9 +64,9 @@ function clue(g, from, text) {
   const clean = String(text || '').trim().replace(/\s+/g, ' ').slice(0, 24);
   if (!clean) return;
   // The clue can't give the word away.
-  const w = squash(o.word);
+  const w = squash(g.mem.oddWord || o.word || '');
   const c = squash(clean);
-  if (c === w || (w.length >= 4 && c.includes(w)) || (c.length >= 4 && w.includes(c))) {
+  if (w && (c === w || (w.length >= 4 && c.includes(w)) || (c.length >= 4 && w.includes(c)))) {
     o.rejects[from] = (o.rejects[from] || 0) + 1;
     g.save();
     return;
@@ -68,6 +79,7 @@ function clue(g, from, text) {
 function startVote(g) {
   const s = g.state;
   const o = s.odd;
+  o.crowd = {};
   o.until = g.now() + g.pace(T.vote);
   s.phase = 'ovote';
   g.save();
@@ -82,14 +94,23 @@ function vote(g, from, pid) {
   else g.save();
 }
 
+function crowdVote(g, from, pid) {
+  const s = g.state;
+  const o = s.odd;
+  if (s.phase !== 'ovote' || !s.audience[from] || o.crowd[from] || !s.players[pid]?.unit) return;
+  o.crowd[from] = pid;
+  g.save();
+}
+
 function endVote(g) {
   const s = g.state;
   const o = s.odd;
+  const spies = g.mem.oddSpies || o.spies;
   const tally = {};
   for (const p of Object.values(o.votes)) tally[p] = (tally[p] || 0) + 1;
   // A spy is caught with more votes than any innocent player.
-  const topInnocent = Math.max(0, ...Object.entries(tally).filter(([p]) => !o.spies.includes(p)).map(([, n]) => n));
-  o.caught = o.spies.filter((p) => (tally[p] || 0) > topInnocent);
+  const topInnocent = Math.max(0, ...Object.entries(tally).filter(([p]) => !spies.includes(p)).map(([, n]) => n));
+  o.caught = spies.filter((p) => (tally[p] || 0) > topInnocent);
   o.tally = tally;
   if (o.caught.length) {
     o.until = g.now() + g.pace(T.guess);
@@ -110,13 +131,17 @@ function spyGuess(g, from, text) {
 function result(g) {
   const s = g.state;
   const o = s.odd;
+  const word = g.mem.oddWord || o.word || '';
+  const spies = g.mem.oddSpies || o.spies || [];
+  o.word = word;
+  o.spies = spies;
   o.gained = {};
-  const innocents = Object.keys(s.players).filter((p) => s.players[p]?.unit && !o.spies.includes(p) && (o.clues[p] || o.votes[p]));
-  for (const spy of o.spies) {
+  const innocents = Object.keys(s.players).filter((p) => s.players[p]?.unit && !spies.includes(p) && (o.clues[p] || o.votes[p]));
+  for (const spy of spies) {
     if (o.caught.includes(spy)) {
       innocents.forEach((p) => g.award(p, POINTS.caught, o.gained));
       const guessed = o.guesses[spy];
-      if (guessed && matchGuess(guessed, [o.word])) {
+      if (guessed && matchGuess(guessed, [word])) {
         o.stole[spy] = true;
         g.award(spy, POINTS.steal, o.gained);
       }
@@ -125,7 +150,7 @@ function result(g) {
       g.stat(spy, 'spy');
     }
   }
-  for (const [p, target] of Object.entries(o.votes || {})) if (!o.spies.includes(p) && o.spies.includes(target)) g.stat(p, 'eye');
+  for (const [p, target] of Object.entries(o.votes || {})) if (!spies.includes(p) && spies.includes(target)) g.stat(p, 'eye');
   o.until = g.now() + T.result;
   s.phase = 'oresult';
   g.save();
@@ -142,7 +167,7 @@ export default {
     s.odd = s.odd ?? null;
     if (s.odd) {
       const o = s.odd;
-      for (const k of ['clues', 'rejects', 'votes', 'guesses', 'stole', 'gained', 'wasSpy', 'tally']) o[k] = o[k] || {};
+      for (const k of ['clues', 'rejects', 'votes', 'guesses', 'stole', 'gained', 'tally', 'crowd']) o[k] = o[k] || {};
       o.spies = o.spies || [];
       o.caught = o.caught || [];
     }
@@ -150,12 +175,14 @@ export default {
   reset(s) { s.odd = null; },
   start(g) {
     const s = g.state;
-    s.odd = { rounds: lengthOf(s.settings).rounds, round: 0, wasSpy: {} };
+    g.mem.oddWasSpy = {};
+    s.odd = { rounds: lengthOf(s.settings).rounds, round: 0 };
     startRound(g);
   },
   input(g, from, input) {
     if (input.type === 'oclue') clue(g, from, input.text);
     if (input.type === 'ovote') vote(g, from, String(input.pid || ''));
+    if (input.type === 'ocrowd') crowdVote(g, from, String(input.pid || ''));
     if (input.type === 'oguess') spyGuess(g, from, input.text);
   },
   tick(g, now) {

@@ -19,19 +19,29 @@
   let taps = $state(0);
   let tooEarly = $state(false);
 
-  // Shake sensor
+  // Shake sensor (dt-weighted dynamic acceleration so 120 Hz and 60 Hz phones score equally)
   let motionOk = $state(false);
   let needsPermission = $state(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function');
   let power = 0;
-  let lastA = null;
+  let grav = null;
+  let lastMotionAt = 0;
   function onMotion(e) {
     const a = e.accelerationIncludingGravity;
     if (!a || a.x === null) return;
     motionOk = true;
+    const nowTs = performance.now();
+    const dt = lastMotionAt ? Math.min(0.1, Math.max(0.001, (nowTs - lastMotionAt) / 1000)) : 1 / 60;
+    lastMotionAt = nowTs;
+    if (!grav) { grav = { x: a.x, y: a.y, z: a.z }; return; }
+    // Exponential low-pass filter with 0.15 s time constant to isolate gravity from shake acceleration.
+    const alpha = Math.exp(-dt / 0.15);
+    grav.x = alpha * grav.x + (1 - alpha) * a.x;
+    grav.y = alpha * grav.y + (1 - alpha) * a.y;
+    grav.z = alpha * grav.z + (1 - alpha) * a.z;
     if (s.phase === 'rgo' && r?.game === 'shake' && !sent && t < SHAKE_TIME) {
-      if (lastA) power += Math.hypot(a.x - lastA.x, a.y - lastA.y, a.z - lastA.z);
+      const dyn = Math.hypot(a.x - grav.x, a.y - grav.y, a.z - grav.z);
+      power += dyn * dt * 60;
     }
-    lastA = { x: a.x, y: a.y, z: a.z };
   }
   if (typeof window !== 'undefined') window.addEventListener('devicemotion', onMotion);
   async function askMotion() {
@@ -60,7 +70,8 @@
     local = null;
     taps = 0;
     power = 0;
-    lastA = null;
+    grav = null;
+    lastMotionAt = 0;
     tooEarly = false;
     if (key) {
       startAt = performance.now();

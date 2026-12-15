@@ -5,7 +5,7 @@
   import { sfx, unlockAudio } from '../../lib/sound.js';
   import { ownJoke } from '../../engine/jokes.js';
 
-  let { s, id, myUnit, avatars, send, now, react, k, p, icon, ask } = $props();
+  let { s, id, myUnit, avatars, send, now, react, k, p, icon, ask, priv = null } = $props();
 
   const r = $derived(s[k]);
   const PH = $derived({ play: `${p}play`, answer: `${p}answer`, reveal: `${p}reveal` });
@@ -14,9 +14,10 @@
   const locked = $derived(!!r?.lockedOut?.[myUnit]);
   const started = $derived(r && now >= r.startAt);
   // Inside Jokes: the question text, and whether I wrote it (then I can't buzz).
-  const joke = $derived(k === 'jokes' && r ? s.pack?.[r.id] : null);
-  const own = $derived(!!joke && ownJoke(s, id, r.id));
-  const ownTeam = $derived(own && joke.by !== id);
+  const joke = $derived(k === 'jokes' && r && typeof s.pack?.[r.id] === 'object' ? s.pack[r.id] : null);
+  const qText = $derived(k === 'jokes' ? (r?.q || joke?.q || '') : '');
+  const own = $derived(k === 'jokes' && (priv?.jokes ? !!priv.jokes.own : (!!joke && ownJoke(s, id, r.id))));
+  const ownTeam = $derived(k === 'jokes' && (priv?.jokes ? !!priv.jokes.ownTeam : (own && joke?.by !== id)));
 
   let buzzedLocal = $state(false);
   $effect(() => {
@@ -64,7 +65,7 @@
     {:else}
       <div class="stack center">
         <p class="qmini">{icon} {r.round} of {r.rounds} · {ask}</p>
-        {#if joke}<p class="jq">{joke.q}</p>{/if}
+        {#if qText}<p class="jq">{qText}</p>{/if}
         <button class="buzzer" class:open={started} class:sent={buzzedLocal} onpointerdown={buzz}>
           <span>{#if buzzedLocal}Buzzed!{:else if started}BUZZ!{:else}Wait…{/if}</span>
         </button>

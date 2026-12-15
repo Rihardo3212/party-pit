@@ -8,8 +8,16 @@
   import AwardCards from '../../components/AwardCards.svelte';
   import { MODES } from '../../lib/modes.js';
   import { AWARDS_AT, placeGroups, placeAt, drumAt, revealAt } from '../../lib/awards.js';
+  import { canSaveKeepsake, downloadKeepsake } from '../../lib/keepsake.js';
 
-  let { s, avatars } = $props();
+  let { s, avatars, db = null } = $props();
+  let saving = $state(false);
+  const canSave = $derived(!!db && canSaveKeepsake(s));
+  async function saveStrip() {
+    if (saving || !canSave) return;
+    saving = true;
+    try { await downloadKeepsake(s, db); } finally { saving = false; }
+  }
   const U = (id) => (id && s.units[id] ? { id, ...s.units[id] } : null);
   const ctrlName = $derived(s.players[s.vip]?.name);
   // Tonight's wins (from the 2nd game on), most first; players still in the room only.
@@ -205,7 +213,12 @@
       {#each night as p, i (p.id)}<span class="nw" class:lead={i === 0 && p.n > 0}>{i === 0 && p.n > 0 ? '👑 ' : ''}{p.name} <b>×{p.n}</b></span>{/each}
     </p>
   {/if}
-  <p class="muted hint" class:on={t >= AWARDS_AT(s)}>{ctrlName} can start a new round from their phone.</p>
+  <div class="end-foot hint" class:on={t >= AWARDS_AT(s)}>
+    {#if canSave}
+      <button class="btn ghost small" disabled={saving} onclick={saveStrip}>{saving ? 'Saving…' : '🖼️ Save highlight strip'}</button>
+    {/if}
+    <p class="muted">{ctrlName} can start a new round from their phone.</p>
+  </div>
 </section>
 
 <style>
@@ -385,6 +398,8 @@
   .runner b { font-family: var(--font-display); font-weight: normal; font-size: 1.25rem; }
   .rscore { font-family: var(--font-display); font-size: 1.05rem; color: #3a2a00; background: var(--sun); border-radius: 999px; padding: 0 0.7rem; }
 
+  .end-foot { display: flex; align-items: center; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin: 0.2rem 0 0; }
+  .end-foot p { margin: 0; }
   .hint { margin: 0.2rem 0 0; opacity: 0; transition: opacity 0.5s; }
   .hint.on { opacity: 1; }
   @keyframes hop { to { transform: translateY(-8px) rotate(8deg); } }

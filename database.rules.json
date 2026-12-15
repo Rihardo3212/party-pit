@@ -2,43 +2,89 @@
   "rules": {
     "rooms": {
       "$code": {
-        ".read": true,
-        ".write": true,
+        ".write": "auth != null && !newData.exists() && (data.child('hostUid').val() == auth.uid || (!data.child('presence').exists() && (!data.child('updatedAt').exists() || data.child('updatedAt').val() < now - 86400000)))",
         ".validate": "$code.matches(/^[A-Z]{4}$/)",
+        "hostUid": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.val() == auth.uid && (!data.exists() || data.val() == auth.uid || (!data.parent().child('presence').exists() && (!data.parent().child('updatedAt').exists() || data.parent().child('updatedAt').val() < now - 86400000)))",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "updatedAt": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.parent().child('hostUid').exists() || data.parent().child('hostUid').val() == auth.uid)",
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
         "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
           ".validate": true
         },
-        "avatars": {
+        "hostSecret": {
+          ".read": "auth != null && data.parent().child('hostUid').val() == auth.uid",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
+          ".validate": true
+        },
+        "private": {
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
           "$pid": {
+            ".read": "auth != null && ($pid == auth.uid || data.parent().parent().child('hostUid').val() == auth.uid)",
+            ".validate": "$pid.length <= 40"
+          }
+        },
+        "avatars": {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
+          "$pid": {
+            ".write": "auth != null && $pid == auth.uid",
             ".validate": "newData.hasChildren() && $pid.length <= 40"
           }
         },
         "presence": {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
           "$pid": {
+            ".write": "auth != null && $pid == auth.uid",
             ".validate": "newData.isBoolean() && $pid.length <= 40"
           }
         },
         "inputs": {
+          ".read": "auth != null && data.parent().child('hostUid').val() == auth.uid",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
           "$id": {
-            ".validate": "newData.hasChildren(['type', 'from', 'ts']) && newData.child('type').isString() && newData.child('type').val().length <= 20 && newData.child('from').isString() && newData.child('from').val().length <= 40"
+            ".write": "auth != null && !data.exists() && newData.child('from').val() == auth.uid",
+            ".validate": "newData.hasChildren(['type', 'from', 'ts']) && newData.child('type').isString() && newData.child('type').val().length <= 20 && newData.child('from').isString() && newData.child('from').val().length <= 40 && newData.child('ts').isNumber() && (!newData.hasChild('name') || (newData.child('name').isString() && newData.child('name').val().length <= 40)) && (!newData.hasChild('text') || (newData.child('text').isString() && newData.child('text').val().length <= 200)) && (!newData.hasChild('q') || (newData.child('q').isString() && newData.child('q').val().length <= 200))"
           }
         },
         "reacts": {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
           "$id": {
-            ".validate": "newData.hasChildren(['e', 't']) && newData.child('e').isString() && newData.child('e').val().length <= 8"
+            ".validate": "newData.hasChildren(['e', 't']) && newData.child('e').isString() && newData.child('e').val().length <= 8 && newData.child('t').isNumber()"
           }
         },
         "doodle": {
+          ".read": "auth != null",
+          ".write": "auth != null && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('state/doodle/drawer').val() == auth.uid)",
           ".validate": true
         },
         "sketch": {
-          ".validate": true
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().child('hostUid').val() == auth.uid",
+          "$round": {
+            "$pid": {
+              ".write": "auth != null && $pid == auth.uid",
+              ".validate": "$pid.length <= 40"
+            }
+          }
         },
         "chain": {
-          ".validate": true
-        },
-        "teamdraw": {
-          ".validate": true
+          ".read": "auth != null",
+          ".write": "auth != null && (data.parent().child('hostUid').val() == auth.uid || data.parent().child('state/players').hasChild(auth.uid))",
+          "$round": {
+            "$step": {
+              ".validate": "$step.matches(/^c[0-9]{1,2}s[0-9]{1,2}$/)"
+            }
+          }
         },
         "$other": {
           ".validate": false
@@ -47,8 +93,8 @@
     },
     "roomDays": {
       "$day": {
-        ".read": "!data.exists() || data.child('end').val() < now - 86400000",
-        ".write": true,
+        ".read": "auth != null && (!data.exists() || data.child('end').val() < now - 86400000)",
+        ".write": "auth != null",
         ".validate": "$day.matches(/^[0-9]{5,6}$/)",
         "end": {
           ".validate": "newData.isNumber() && newData.val() > now - 3600000"

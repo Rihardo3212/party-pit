@@ -10,7 +10,7 @@
 
 import { PLAYER_COLORS, MAX_SOLO, MAX_PLAYERS, TEAMS, TEAM_KEYS, REACTIONS } from '../lib/room.js';
 const MAX_AUDIENCE = 40;
-import { MODES, PACE } from '../lib/modes.js';
+import { MODES, PACE, MIX_GROUP_IDS } from '../lib/modes.js';
 import { addWin } from '../lib/wins.js';
 import { pickAwards } from '../lib/awards.js';
 import { shuffle } from './util.js';
@@ -39,9 +39,13 @@ import ladder from './ladder.js';
 import top5 from './top5.js';
 import hilo from './hilo.js';
 import showdown from './showdown.js';
+import emoji from './emoji.js';
+import caption from './caption.js';
+import buckets from './buckets.js';
+import auction from './auction.js';
 
 export const ENGINES = { board, wedge, fakeout, doodle, pindrop, closest, timeline, mix, scribble, oddone, whowrote, reflex, sketch, hottake, peek, hum, know, jokes,
-  blackjack, ladder, top5, hilo, showdown };
+  blackjack, ladder, top5, hilo, showdown, emoji, caption, buckets, auction };
 setEngines(ENGINES);
 // 'teamdraw' phase: the teams are shown as group shots of their characters (no drawing any more).
 export const TEAM_DRAW_TIME = 12000;
@@ -55,6 +59,20 @@ export const WAIT_MAX = { normal: 60000, relaxed: 90000 };
 // so a new room deletes rooms that are at least a day old and have nobody connected.
 const DAY = 24 * 3600 * 1000;
 const CLEAN_DAYS = 14; // how many past days a new room looks back
+export const VIP_GRACE_MS = 12000; // auto-promote a connected player if the VIP is offline this long
+const TIME_KEYS = new Set([
+  'until', 'startAt', 'openAt', 'closeAt', 'answerUntil', 'betUntil',
+  'revealUntil', 'nextAt', 'hintAt', 'lookUntil', 'readyUntil',
+  'clueAt', 'revealAt', 'pickUntil', 'drawUntil', 'introUntil', 'at', 'from'
+]);
+
+function shiftTimestamps(obj, delta) {
+  if (!obj || typeof obj !== 'object' || !delta) return;
+  for (const [k, v] of Object.entries(obj)) {
+    if (TIME_KEYS.has(k) && typeof v === 'number' && v > 1e12) obj[k] = v + delta;
+    else if (v && typeof v === 'object') shiftTimestamps(v, delta);
+  }
+}
 
 /* ---------- helpers shared with the UI ---------- */
 
@@ -63,6 +81,10 @@ export function normalize(s) {
   s.players = s.players || {};
   s.order = s.order || [];
   s.settings = { game: 'board', length: 'quick', pace: 'normal', ...(s.settings || {}) };
+  const validGroups = Array.isArray(s.settings.mixGroups)
+    ? s.settings.mixGroups.filter((g, i, a) => MIX_GROUP_IDS.includes(g) && a.indexOf(g) === i)
+    : [];
+  s.settings.mixGroups = validGroups.length ? validGroups : [...MIX_GROUP_IDS];
   s.units = s.units || {};
   s.unitOrder = s.unitOrder || [];
   s.teamReady = s.teamReady || {};
@@ -75,7 +97,7 @@ export function normalize(s) {
   s.night.wins = s.night.wins || {};
   s.audience = s.audience || {}; // watchers (late joiners or "Just watch"): { id: { name, fan } }
   for (const a of Object.values(s.audience)) a.fan = a.fan ?? null;
-  for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil', 'wait']) s[k] = s[k] ?? null;
+  for (const k of ['vip', 'turn', 'results', 'drawUntil', 'introUntil', 'wait', 'pausedAt']) s[k] = s[k] ?? null;
   s.teamMode = !!s.teamMode;
   for (const u of Object.values(s.units)) {
     u.members = u.members || [];
@@ -98,7 +120,7 @@ export function newLobbyState(code) {
     code,
     phase: 'lobby',
     vip: null,
-    settings: { game: 'board', length: 'quick', pace: 'normal' },
+    settings: { game: 'board', length: 'quick', pace: 'normal', mixGroups: [...MIX_GROUP_IDS] },
     players: {},
     order: [],
     teamMode: false,
@@ -108,6 +130,7 @@ export function newLobbyState(code) {
     drawUntil: null,
     turn: null,
     results: null,
+    pausedAt: null,
     game: 0
   });
 }
@@ -127,10 +150,34 @@ export class GameHost {
     this.unsubs = [];
     this.busy = false;
     this.mem = {}; // per-mode scratch space that doesn't need saving
+    this.pack = {}; // Inside Jokes host-only pack { [id]: { q, a, by } }
     this.written = null; // the state as last written (flattened, see statediff.js)
     this.writing = null; // promise of the next database write
     this.lastWrite = 0;
     this.reactCount = 0;
+    this.vipOffAt = null;
+  }
+
+  setPrivate(pid, data) {
+    if (!pid || !data) return;
+    return this.db.update(this.path(`private/${pid}`), data);
+  }
+
+  clearPrivate() {
+    return this.db.remove(this.path('private'));
+  }
+
+  syncPackPrivate(pid) {
+    if (!pid) return;
+    const items = Object.entries(this.pack)
+      .filter(([, x]) => x.by === pid)
+      .map(([id, x]) => ({ id, q: x.q, a: x.a }));
+    return this.setPrivate(pid, { pack: items.length ? items : null });
+  }
+
+  syncAllPackPrivate() {
+    const authors = new Set(Object.values(this.pack).map((x) => x.by));
+    for (const pid of authors) this.syncPackPrivate(pid);
   }
 
   path(p) { return `rooms/${this.code}/${p}`; }
@@ -255,7 +302,12 @@ export class GameHost {
     const saved = resume ? await this.db.get(this.path('state')) : null;
     this.state = normalize(saved) || newLobbyState(this.code);
     if (!saved) {
-      for (const p of ['inputs', 'avatars', 'teamdraw', 'doodle', 'sketch', 'chain', 'reacts']) await this.db.remove(this.path(p));
+      if (this.db.uid) await this.db.set(this.path('hostUid'), this.db.uid);
+      await this.db.set(this.path('updatedAt'), this.db.serverTime());
+      for (const p of ['inputs', 'avatars', 'private', 'hostSecret', 'doodle', 'sketch', 'chain', 'reacts']) await this.db.remove(this.path(p));
+    } else {
+      if (this.db.uid) await this.db.set(this.path('hostUid'), this.db.uid).catch(() => {});
+      await this.db.set(this.path('updatedAt'), this.db.serverTime()).catch(() => {});
     }
     this.written = null; // first write sends the whole state
     await this.save();
@@ -349,6 +401,7 @@ export class GameHost {
     const from = input.from;
     const p = s.players[from];
     const isVip = from === s.vip;
+    if (s.pausedAt && !['react', 'join', 'leave', 'watch', 'cheer'].includes(input.type)) return;
 
     switch (input.type) {
       case 'join': {
@@ -409,6 +462,10 @@ export class GameHost {
         }
         const len = MODES[s.settings.game].lengths[input.length];
         if (len && (!len.hidden || this.allowTiny)) s.settings.length = input.length;
+        if (Array.isArray(input.mixGroups)) {
+          const groups = input.mixGroups.filter((g, i, a) => MIX_GROUP_IDS.includes(g) && a.indexOf(g) === i);
+          if (groups.length) s.settings.mixGroups = groups;
+        }
         // The pace picker was removed (user's choice): phones never send a pace, so any settings change
         // puts it back to normal. The bots still send one to test the other paces.
         s.settings.pace = PACE[input.pace] ? input.pace : 'normal';
@@ -419,13 +476,35 @@ export class GameHost {
         const q = String(input.q || '').trim().slice(0, MAX_Q);
         const a = String(input.a || '').trim().slice(0, MAX_A);
         if (!p || s.phase !== 'lobby' || !q || !a || Object.keys(s.pack).length >= MAX_PACK) return;
-        s.pack[`j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`] = { q, a, by: from };
+        const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+        this.pack[id] = { q, a, by: from };
+        s.pack[id] = true;
+        this.syncPackPrivate(from);
         break;
       }
       case 'packDel': {
-        const x = s.pack[input.id];
+        const x = this.pack[input.id] || (typeof s.pack[input.id] === 'object' ? s.pack[input.id] : null);
         if (!x || s.phase !== 'lobby' || (x.by !== from && !isVip)) return;
+        delete this.pack[input.id];
         delete s.pack[input.id];
+        this.syncPackPrivate(x.by);
+        break;
+      }
+      case 'packImport': {
+        if (!p || s.phase !== 'lobby' || !Array.isArray(input.items)) return;
+        let added = 0;
+        for (const item of input.items) {
+          if (Object.keys(s.pack).length >= MAX_PACK) break;
+          const q = String(item?.q || '').trim().slice(0, MAX_Q);
+          const a = String(item?.a || '').trim().slice(0, MAX_A);
+          if (!q || !a) continue;
+          const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+          this.pack[id] = { q, a, by: from };
+          s.pack[id] = true;
+          added += 1;
+        }
+        if (!added) return;
+        this.syncPackPrivate(from);
         break;
       }
       case 'start':
@@ -489,7 +568,59 @@ export class GameHost {
     const s = this.state;
     delete s.players[pid];
     s.order = s.order.filter((id) => id !== pid);
-    if (s.vip === pid) s.vip = s.order[0] || null;
+    if (s.vip === pid) {
+      s.vip = s.order.find((id) => this.isHere(id)) || s.order[0] || null;
+      this.vipOffAt = null;
+    }
+  }
+
+  /* ---------- host direct controls (big screen fallback) ---------- */
+
+  advance() {
+    const s = this.state;
+    if (!s) return;
+    if (s.phase === 'intro') { this.beginMode(); return; }
+    if (s.wait && s.wait.phase === s.phase) {
+      s.wait.next = true;
+      this.tick();
+    }
+  }
+
+  kick(pid) {
+    const s = this.state;
+    if (!s || s.phase !== 'lobby' || !s.players[pid]) return;
+    this.removePlayer(pid);
+    this.save();
+  }
+
+  passVip(pid) {
+    const s = this.state;
+    if (!s || s.phase !== 'lobby' || !s.players[pid] || s.vip === pid) return;
+    s.vip = pid;
+    this.vipOffAt = null;
+    this.save();
+  }
+
+  forceLobby() {
+    const s = this.state;
+    if (!s || s.phase === 'lobby') return;
+    this.backToLobby();
+    this.save();
+  }
+
+  togglePause() {
+    const s = this.state;
+    if (!s || s.phase === 'lobby' || s.phase === 'end') return;
+    if (!s.pausedAt) {
+      s.pausedAt = this.now();
+      if (this.mem.buzzTimer) { clearTimeout(this.mem.buzzTimer); this.mem.buzzTimer = null; this.mem.pendingBuzzes = null; }
+    } else {
+      const delta = Math.max(0, this.now() - s.pausedAt);
+      shiftTimestamps(s, delta);
+      if (typeof this.mem.buzzOpenAt === 'number') this.mem.buzzOpenAt += delta;
+      s.pausedAt = null;
+    }
+    this.save();
   }
 
   /* ---------- start / teams ---------- */
@@ -498,6 +629,7 @@ export class GameHost {
     const s = this.state;
     s.teamMode = s.order.length > MAX_SOLO;
     this.markUsed().catch(() => {}); // still in use today
+    this.db.set(this.path('updatedAt'), this.db.serverTime()).catch(() => {});
     s.units = {};
     s.unitOrder = [];
     s.results = null;
@@ -534,6 +666,8 @@ export class GameHost {
 
   beginMode() {
     const s = this.state;
+    s.pausedAt = null;
+    this.clearPrivate();
     s.unitOrder.forEach((u) => { s.units[u].score = 0; s.units[u].wedges = {}; });
     s.pscore = {};
     s.stats = {};
@@ -597,6 +731,8 @@ export class GameHost {
     s.night.games += 1;
     for (const u of winners) for (const m of s.units[u].members) s.night.wins[m] = (s.night.wins[m] || 0) + 1;
     s.phase = 'end';
+    s.pausedAt = null;
+    this.clearPrivate();
     this.save();
   }
 
@@ -608,6 +744,8 @@ export class GameHost {
     const same = s.unitOrder.length > 0 && members.length === s.order.length && members.every((m) => s.players[m]);
     this.engine.stop?.(this);
     this.engine.reset(s);
+    s.pausedAt = null;
+    this.clearPrivate();
     s.results = null;
     s.turn = null;
     s.wait = null;
@@ -618,6 +756,7 @@ export class GameHost {
       return;
     }
     this.markUsed().catch(() => {});
+    this.db.set(this.path('updatedAt'), this.db.serverTime()).catch(() => {});
     s.unitOrder.forEach((u) => { s.units[u].score = 0; s.units[u].wedges = {}; });
     this.startIntro();
   }
@@ -626,6 +765,9 @@ export class GameHost {
     const s = this.state;
     this.engine.stop?.(this);
     this.engine.reset(s);
+    s.pausedAt = null;
+    this.clearPrivate();
+    this.syncAllPackPrivate();
     s.phase = 'lobby';
     s.units = {};
     s.unitOrder = [];
@@ -639,8 +781,22 @@ export class GameHost {
 
   tick() {
     const s = this.state;
-    if (!s) return;
+    if (!s || s.pausedAt) return;
     const now = this.now();
+    // Auto-promote a connected player if the VIP disconnects for more than VIP_GRACE_MS.
+    if (s.vip && !this.isHere(s.vip)) {
+      if (this.vipOffAt == null) this.vipOffAt = now;
+      else if (now - this.vipOffAt >= VIP_GRACE_MS) {
+        const nextVip = s.order.find((id) => id !== s.vip && this.isHere(id));
+        if (nextVip) {
+          s.vip = nextVip;
+          this.vipOffAt = null;
+          this.save();
+        }
+      }
+    } else {
+      this.vipOffAt = null;
+    }
     if (s.phase === 'teamdraw') {
       if (now >= s.drawUntil) this.finishTeamDraw();
       return;

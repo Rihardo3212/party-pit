@@ -22,7 +22,7 @@
     send('mdone');
   }
   // Out of time: send what is drawn so far.
-  $effect(() => { if (s.phase === 'mdraw' && !sent && strokes.length && m.until - now < 1200) submit(strokes); });
+  $effect(() => { if (!s.pausedAt && s.phase === 'mdraw' && !sent && strokes.length && m.until - now < 1200) submit(strokes); });
 
   const res = $derived(m?.results?.[id]);
   const counted = $derived(m?.best?.[myUnit] === id);

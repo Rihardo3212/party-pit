@@ -10,7 +10,7 @@
   const h = $derived(b?.hands?.[id]);
   const mine = $derived(h && h.cards?.[0] !== '?' ? h.cards : []);
   const t = $derived(total(mine));
-  const OUT = { win: ['🎉', 'You win!'], blackjack: ['🂡', 'BLACKJACK!'], push: ['🤝', 'Tie: half back'], lose: ['😬', `${DEALER.name} wins`], bust: ['💥', 'Bust!'] };
+  const OUT = { win: ['🎉', 'You win!'], blackjack: ['🂡', 'BLACKJACK!'], push: ['🤝', 'Push: keep your chips'], lose: ['😬', `${DEALER.name} wins`], bust: ['💥', 'Bust!'] };
 
   function bet(v) { sfx.pick(); send('bjbet', { bet: v }); }
   function act(move) { sfx.pop(); navigator.vibrate?.(20); send('bjact', { move }); }
@@ -29,7 +29,7 @@
             <button class="chipbtn" style="--c:{['#2563eb', '#dc2626', '#111827'][i]}" onclick={() => bet(v)}>{v}</button>
           {/each}
         </div>
-        <p class="muted">Win = 2× your bet. Lose = 0.</p>
+        <p class="muted">Win = +bet · Blackjack = +2× · Lose = −bet.</p>
       {/if}
     </div>
 
@@ -55,11 +55,12 @@
   {:else if s.phase === 'bjresult'}
     <div class="stack center pop-in">
       {#if h?.out}
+        {@const dp = b.points[id] || 0}
         <div class="bigemoji">{OUT[h.out][0]}</div>
         <h2>{OUT[h.out][1]}</h2>
         <p class="muted">You {t} · {DEALER.name} {total(b.dealer)}</p>
-        {#if b.points[id] && b.best[myUnit] === id}<p class="pts">+{b.points[id]}</p>
-        {:else if b.points[id]}<p class="muted">{b.points[id]} points. A teammate did better.</p>{/if}
+        {#if dp && b.best[myUnit] === id}<p class="pts" class:neg={dp < 0}>{dp > 0 ? `+${dp}` : `−${-dp}`}</p>
+        {:else if b.best[myUnit] && b.best[myUnit] !== id}<p class="muted">A teammate had a better hand.</p>{/if}
       {:else}
         <div class="bigemoji">👀</div><h2>Next hand soon!</h2>
       {/if}
@@ -82,4 +83,5 @@
   .tot.bust { color: var(--red); }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; width: 100%; }
   .pts { font-family: var(--font-display); font-size: 2.2rem; color: var(--green); margin: 0; }
+  .pts.neg { color: var(--red); }
 </style>

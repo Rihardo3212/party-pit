@@ -35,7 +35,7 @@ export function makeBuzzPick(cfg) {
     const r = s[key];
     r.round += 1;
     r.id = r.list[r.round - 1];
-    const it = cfg.item(r.id, s);
+    const it = cfg.item(r.id, s, g);
     r.options = it.options;
     r.answer = null; // filled in at the reveal
     r.correctIndex = null;
@@ -51,7 +51,7 @@ export function makeBuzzPick(cfg) {
     r.by = null;
     r.gained = {};
     r.elapsed = 0;
-    Object.assign(r, cfg.extra?.(it, r.round, r.rounds) || {});
+    Object.assign(r, cfg.extra?.(it, r.round, r.rounds, g, r) || {});
     r.startAt = g.now() + (r.round === 1 ? T.intro : 1500);
     r.until = r.startAt + T.play;
     g.mem.pending = [];
@@ -65,7 +65,7 @@ export function makeBuzzPick(cfg) {
     const uid = g.unitOf(from);
     const now = g.now();
     if (s.phase !== PH.play || !uid || r.lockedOut[uid] || now < r.startAt) return;
-    if (cfg.canBuzz && !cfg.canBuzz(s, from, r)) return;
+    if (cfg.canBuzz && !cfg.canBuzz(s, from, r, g)) return;
     const pending = (g.mem.pending = g.mem.pending || []);
     if (pending.some((b) => b.id === from)) return;
     pending.push({ id: from, uid, ts: typeof ts === 'number' ? Math.max(ts, r.startAt) : now });
@@ -93,7 +93,7 @@ export function makeBuzzPick(cfg) {
     const r = s[key];
     if (s.phase !== PH.answer || r.buzzer !== from || !Number.isInteger(i) || i < 0 || i >= r.options.length) return;
     if (r.wrongs.some((w) => w.i === i)) return;
-    const it = cfg.item(r.id, s);
+    const it = cfg.item(r.id, s, g);
     if (r.options[i] === it.answer) {
       r.chosen = i;
       r.pts = pointsAt(r.elapsed, T.play);
@@ -118,7 +118,9 @@ export function makeBuzzPick(cfg) {
     r.wrongs = [...r.wrongs, { id: r.buzzer, uid: r.buzzUnit, i }];
     r.buzzer = null;
     r.buzzUnit = null;
-    const left = s.unitOrder.filter((u) => !r.lockedOut[u] && g.unitHere(u));
+    const left = s.unitOrder.filter((u) =>
+      !r.lockedOut[u] && (s.units[u]?.members || []).some((pid) => g.isHere(pid) && (!cfg.canBuzz || cfg.canBuzz(s, pid, r, g)))
+    );
     if (!left.length || r.elapsed >= T.play) { reveal(g, 'nobody'); return; }
     // Resume where the clue stopped.
     r.startAt = g.now() + 800 - r.elapsed;
@@ -130,10 +132,11 @@ export function makeBuzzPick(cfg) {
   function reveal(g, result) {
     const s = g.state;
     const r = s[key];
-    const it = cfg.item(r.id, s);
+    const it = cfg.item(r.id, s, g);
     r.answer = it.answer;
     r.correctIndex = r.options.indexOf(it.answer);
     r.result = result;
+    cfg.onReveal?.(r, it, g);
     // Streaks: the unit that won keeps its streak going, everyone else's ends.
     for (const u of s.unitOrder) {
       const bonus = g.streak(u, result === 'right' && u === r.winner, STREAK);
@@ -173,7 +176,7 @@ export function makeBuzzPick(cfg) {
     stop(g) { clearTimeout(g.mem.buzzTimer); g.mem.buzzTimer = null; },
     start(g) {
       const s = g.state;
-      const list = cfg.choose(lengthOf(s.settings).rounds, s);
+      const list = cfg.choose(lengthOf(s.settings).rounds, s, g);
       s[key] = { rounds: list.length, round: 0, list };
       startRound(g);
     },

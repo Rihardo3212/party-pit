@@ -118,29 +118,51 @@ const { GameHost, normalize } = await import('../src/engine/core.js');
 const { MODES } = await import('../src/lib/modes.js');
 const { TEAM_KEYS } = await import('../src/lib/room.js');
 
-const GAME_INPUTS = ['answer', 'bet', 'bjact', 'bjbet', 'buzz', 'cguess', 'dChoose', 'finalAnswer', 'finalBet',
-  'finalDone', 'fpick', 'guess', 'hcrowd', 'hvote', 'kpick', 'kwrite', 'lie', 'mc', 'mdone', 'num', 'oclue', 'oguess', 'ovote',
+const GAME_INPUTS = ['answer', 'bet', 'bjact', 'bjbet', 'buzz', 'cguess', 'dChoose', 'finalAnswer',
+  'fpick', 'guess', 'hcrowd', 'hvote', 'kpick', 'kwrite', 'lie', 'mdone', 'oclue', 'oguess', 'ovote',
   'pick', 'pin', 'rres', 'scstep', 'scvote', 'torder', 'wAnswer', 'wguess', 'wwrite',
+  'xbuzz', 'xpick', 'ubuzz', 'upick', 'jbuzz', 'jpick',
   'mchoose', 'lpick', 't5lock', 'hlpick', 'sdcat', 'sdbet', 'sdans', 'sdback', 'next',
+  'eChoose', 'eEmoji', 'eGuess', 'ccWrite', 'ccVote', 'bkpick', 'aubid', 'aupass', 'auitem',
   'react', 'cheer'];
-const WORDS = ['paris', 'banana', 'yes', 'no', '42', 'the moon', 'cat', 'red', ''];
+const AUDIENCE_INPUTS = ['cheer', 'hcrowd', 'fcrowd', 'ocrowd', 'sccrowd', 'sdcrowd', 'sdfcrowd', 'wcrowd', 'ccCrowd', 'react'];
+const WORDS = ['paris', 'banana', 'yes', 'no', '42', 'the moon', 'cat', 'red', 'apple', 'piano', ''];
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const int = (n) => Math.floor(Math.random() * n);
 
 function payload(s) {
   const pids = Object.keys(s.players);
+  const cols = s.board?.cats?.length || 4;
+  const rows = s.board?.rows || 4;
+  const fakeIds = (s.fake?.options || []).map((o) => o.id);
+  const lineIds = (s.line?.cards || []).map((c) => c.id);
+  const knowLen = s.know?.prompts?.length || 2;
+  const whoSuspects = s.who?.suspects?.length ? s.who.suspects : pids;
+  const sdFin = s.sd?.final ? [s.sd.final.a, s.sd.final.b] : [];
+  const chainLen = s.chain?.len || 4;
+  const aucFloor = s.auc ? (s.auc.bid ? s.auc.bid + 1 : s.auc.minBid || 3) : 3;
   return {
-    i: int(6), n: int(12), k: int(4), v: int(100), p: int(101), r: int(4), w: int(4),
-    c: s.phase === 'sdchoose' ? pick([...(s.sd?.options || []), 'nope']) : int(4),
-    text: pick(WORDS), a: pick(WORDS), q: pick(WORDS), guess: pick(WORDS), label: pick(WORDS), x: pick(['', '🍳']),
+    i: s.phase === 'bkq' || s.phase === 'hlq' ? int(2) : int(s.sd?.question?.options?.length || 6),
+    n: s.phase === 'aubid' ? aucFloor + int(3) : int(12),
+    k: int(chainLen), v: int(100), p: int(101), r: int(rows), w: int(4),
+    c: s.phase === 'sdchoose' ? pick([...(s.sd?.options || []), 'nope']) : int(cols),
+    text: pick(WORDS),
+    a: s.phase === 'kwrite' ? Array.from({ length: knowLen }, () => pick(WORDS) || 'blue') : pick(WORDS),
+    q: pick(WORDS),
+    guess: s.phase === 'hrate' ? int(11) : pick(WORDS),
+    label: pick(WORDS), x: pick(['', '🍳']),
     ok: Math.random() < 0.5, foul: Math.random() < 0.1, miss: Math.random() < 0.3, alt: Math.random() < 0.5,
-    pid: pick(pids), uid: pick(s.unitOrder.length ? s.unitOrder : pids), id: pick(Object.keys(s.pack).concat('x')),
-    move: pick(['hit', 'stand', 'double', 'up', 'down', 'left', 'right']), e: '😂',
-    rate: int(11), bet: pick([0, 100, 200, 300, 5000]), amount: int(3000), score: int(1000) - 1,
+    pid: s.phase === 'wguess' ? pick(whoSuspects) : pick(pids),
+    uid: s.phase === 'sdback' && sdFin.length ? pick(sdFin) : pick(s.unitOrder.length ? s.unitOrder : pids),
+    id: s.phase === 'ccvote' ? pick(['a', 'b']) : s.phase === 'pick' && fakeIds.length ? pick(fakeIds) : pick(Object.keys(s.pack).concat('x')),
+    move: pick(['hit', 'stand', 'double']), e: pick(['😂', '🍕', '🚀', '🦁', '❄️']),
+    rate: int(11),
+    bet: s.phase === 'sdbet' ? pick([1, 2, 3]) : pick([100, 200, 300]),
+    amount: int(3000), score: int(1000) - 1,
     lat: Math.random() * 160 - 80, lng: Math.random() * 340 - 170, at: clock - int(5000),
-    order: [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5),
-    m: pick([...(s.mix?.options || []), 'closest', 'nope']), 
+    order: lineIds.length ? [...lineIds].sort(() => Math.random() - 0.5) : [0, 1, 2, 3].sort(() => Math.random() - 0.5),
+    m: pick([...(s.mix?.options || []), 'closest', 'nope']),
     picks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, int(7)), done: Math.random() < 0.7, dbl: Math.random() < 0.3
   };
 }
@@ -164,13 +186,15 @@ async function play(game, scenario) {
     try { db.push(`rooms/${code}/inputs`, { ...data, type, from, ts: clock }); } catch (e) { problem(`input ${type}`, e); }
   };
   const ids = Array.from({ length: players }, (_, i) => `bot${i}`);
-  for (const id of ids) db.set(`rooms/${code}/presence/${id}`, true);
-  host.presence = Object.fromEntries(ids.map((id) => [id, true]));
+  const audIds = ['aud0', 'aud1'];
+  for (const id of [...ids, ...audIds]) db.set(`rooms/${code}/presence/${id}`, true);
+  host.presence = Object.fromEntries([...ids, ...audIds].map((id) => [id, true]));
   ids.forEach((id, i) => {
     send(id, 'join', { name: `Bot ${i + 1}` });
     send(id, 'avatarDone');
     if (scenario === 'teams') send(id, 'pickTeam', { team: TEAM_KEYS[i % 3] });
   });
+  audIds.forEach((id, i) => send(id, 'watch', { name: `Fan ${i + 1}` }));
   if (mode.needsPack) for (const id of ids) send(id, 'packAdd', { q: `Question from ${id}?`, a: `Answer ${id}` });
   const vip = ids[0];
   const seen = new Set();
@@ -187,7 +211,8 @@ async function play(game, scenario) {
     writeFileSync(`${SNAP}/${game}-${key}.json`, JSON.stringify({ game, phase: key, clock, ids, room }));
   };
   const length = mode.lengths.tiny ? 'tiny' : 'quick';
-  send(vip, 'settings', { game, length, pace: pick(['quick', 'normal', 'relaxed']) });
+  const extraSettings = game === 'mix' ? { mixGroups: scenario === 'teams' ? ['drawing', 'action'] : ['trivia', 'social'] } : {};
+  send(vip, 'settings', { game, length, pace: pick(['quick', 'normal', 'relaxed']), ...extraSettings });
   send(vip, 'start');
   await advance(50);
   if (host.state.phase === 'lobby') return { result: 'FAILED: did not start' };
@@ -204,6 +229,7 @@ async function play(game, scenario) {
   host.save = () => { saves++; return save(); };
   while (host.state.phase !== 'end' && clock < limit) {
     for (const id of ids) if (Math.random() < 0.3) send(id, pick(GAME_INPUTS), payload(host.state));
+    for (const id of audIds) if (Math.random() < 0.35) send(id, pick(AUDIENCE_INPUTS), payload(host.state));
     try { host.tick(); } catch (e) { problem(`tick in ${host.state.phase}`, e); await advance(1000); }
     await advance(250);
     await snap();

@@ -46,22 +46,59 @@ function raster(strokes, grow) {
   return out;
 }
 
-// How well a drawing matches the original: does the drawing sit on the original lines (precision),
-// and does it cover all of them (recall)? Lines get some slack, nobody draws perfectly from memory.
-export function compare(target, drawing) {
-  if (!drawing?.length) return 0;
-  const slack = 20; // extra line width in 320px-canvas units
-  const t = raster(target, 0), tWide = raster(target, slack);
-  const d = raster(drawing, 0), dWide = raster(drawing, slack);
+function centroid(mask) {
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < GRID; y++) {
+    const row = y * GRID;
+    for (let x = 0; x < GRID; x++) {
+      if (mask[row + x]) { sx += x; sy += y; n++; }
+    }
+  }
+  return n ? { x: sx / n, y: sy / n, n } : null;
+}
+
+function f1Overlap(t, tWide, d, dWide, dx = 0, dy = 0) {
   let dn = 0, dHit = 0, tn = 0, tHit = 0;
-  for (let i = 0; i < t.length; i++) {
-    if (d[i]) { dn++; if (tWide[i]) dHit++; }
-    if (t[i]) { tn++; if (dWide[i]) tHit++; }
+  for (let y = 0; y < GRID; y++) {
+    const row = y * GRID;
+    const sy = y + dy;
+    const inY = sy >= 0 && sy < GRID;
+    for (let x = 0; x < GRID; x++) {
+      const i = row + x;
+      const sx = x + dx;
+      const inXY = inY && sx >= 0 && sx < GRID;
+      if (d[i]) {
+        dn++;
+        if (inXY && tWide[sy * GRID + sx]) dHit++;
+      }
+      if (t[i]) {
+        tn++;
+        const rx = x - dx, ry = y - dy;
+        if (rx >= 0 && rx < GRID && ry >= 0 && ry < GRID && dWide[ry * GRID + rx]) tHit++;
+      }
+    }
   }
   if (!dn || !tn) return 0;
   const p = dHit / dn;
   const r = tHit / tn;
-  const f = (2 * p * r) / (p + r || 1);
+  return (2 * p * r) / (p + r || 1);
+}
+
+// How well a drawing matches the original: does the drawing sit on the original lines (precision),
+// and does it cover all of them (recall)? Lines get some slack and a small centroid shift tolerance
+// (±14 px on the 96×96 grid), so a great drawing drawn slightly off-centre still scores fairly.
+export function compare(target, drawing) {
+  if (!drawing?.length || typeof document === 'undefined') return 0;
+  const slack = 20; // extra line width in 320px-canvas units
+  const t = raster(target, 0), tWide = raster(target, slack);
+  const d = raster(drawing, 0), dWide = raster(drawing, slack);
+  let f = f1Overlap(t, tWide, d, dWide, 0, 0);
+  const ct = centroid(t), cd = centroid(d);
+  if (ct && cd) {
+    const dx = Math.max(-14, Math.min(14, Math.round(ct.x - cd.x)));
+    const dy = Math.max(-14, Math.min(14, Math.round(ct.y - cd.y)));
+    if (dx || dy) f = Math.max(f, f1Overlap(t, tWide, d, dWide, dx, dy));
+  }
   // A careful copy scores about 0.9, a different picture about 0.5–0.7.
   return Math.round(1000 * Math.max(0, Math.min(1, (f - 0.4) / 0.48)));
 }
@@ -110,24 +147,32 @@ async function startReveal(g) {
   const s = g.state;
   const m = s.sketch;
   if (g.mem.scoring) return;
+  const round = m.round;
+  const game = s.game;
   g.mem.scoring = true;
-  let drawings = {};
-  try { drawings = (await g.db.get(g.path(m.path))) || {}; } catch { drawings = {}; }
-  const target = figureFor(m.target);
-  const byPlayer = {};
-  for (const [pid, strokes] of Object.entries(drawings)) {
-    if (!s.players[pid]?.unit) continue;
-    const pts = compare(target, Object.values(strokes || {}));
-    m.results[pid] = { pts };
-    byPlayer[pid] = pts;
+  try {
+    let drawings = {};
+    try { drawings = (await g.db.get(g.path(m.path))) || {}; } catch { drawings = {}; }
+    if (g.state.phase !== 'mdraw' || g.state.sketch?.round !== round || g.state.game !== game) return;
+    const target = figureFor(m.target);
+    const byPlayer = {};
+    for (const [pid, strokes] of Object.entries(drawings)) {
+      if (!s.players[pid]?.unit) continue;
+      const pts = compare(target, Object.values(strokes || {}));
+      m.results[pid] = { pts };
+      byPlayer[pid] = pts;
+    }
+    g.statTop(byPlayer, 'art');
+    const best = g.awardBest(byPlayer, m.gained);
+    for (const [uid, b] of Object.entries(best)) m.best[uid] = b.by;
+    const topEntry = Object.entries(byPlayer).sort((a, b) => b[1] - a[1])[0];
+    m.history = [...(m.history || []), { round: m.round, target: m.target, path: m.path, bestPid: topEntry?.[0] || null, bestPts: topEntry?.[1] || 0 }];
+    m.nextAt = g.now() + T.reveal + Math.min(4000, Object.keys(byPlayer).length * 300);
+    s.phase = 'mreveal';
+    g.save();
+  } finally {
+    g.mem.scoring = false;
   }
-  g.statTop(byPlayer, 'art');
-  const best = g.awardBest(byPlayer, m.gained);
-  for (const [uid, b] of Object.entries(best)) m.best[uid] = b.by;
-  m.nextAt = g.now() + T.reveal + Math.min(4000, Object.keys(byPlayer).length * 300);
-  g.mem.scoring = false;
-  s.phase = 'mreveal';
-  g.save();
 }
 
 function next(g) {
@@ -143,6 +188,7 @@ export default {
       const m = s.sketch;
       for (const k of ['done', 'results', 'best', 'gained']) m[k] = m[k] || {};
       m.list = m.list || [];
+      m.history = m.history || [];
       m.target = m.target ?? null;
     }
   },
@@ -150,7 +196,7 @@ export default {
   start(g) {
     const s = g.state;
     const list = chooseTargets(lengthOf(s.settings).rounds);
-    s.sketch = { rounds: list.length, round: 0, list };
+    s.sketch = { rounds: list.length, round: 0, list, history: [] };
     startRound(g);
   },
   input(g, from, input) {

@@ -7,21 +7,23 @@
   let { s, avatars, now } = $props();
   const r = $derived(s.jokes);
   const PH = { play: 'jplay', answer: 'janswer', reveal: 'jreveal' };
-  const joke = $derived(r ? s.pack?.[r.id] : null);
-  const author = $derived(joke ? s.players[joke.by] : null);
+  const joke = $derived(r && typeof s.pack?.[r.id] === 'object' ? s.pack[r.id] : null);
+  const qText = $derived(r?.q || joke?.q || '');
+  const writerId = $derived(r?.writer || joke?.by || null);
+  const author = $derived(writerId ? s.players[writerId] : null);
 </script>
 
-{#if r && joke}
+{#if r && qText}
   <section class="main">
     <div class="qhead">
       <span class="chip sun">Question {r.round} of {r.rounds}</span>
     </div>
     {#key r.id}
       <div class="qcard card pop-in">
-        <p class="q">{joke.q}</p>
+        <p class="q">{qText}</p>
         {#if s.phase === PH.reveal && author}
           <div class="by pop-in">
-            <Avatar src={avatars[joke.by]} color={author.color} name={author.name} size={44} />
+            <Avatar src={avatars[writerId]} color={author.color} name={author.name} size={44} />
             <span>Written by <b style="color:{author.color}">{author.name}</b></span>
           </div>
         {:else}

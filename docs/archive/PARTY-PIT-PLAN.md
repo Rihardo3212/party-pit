@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Archived historical planning document.** This document predates several mode changes (including the later removal of **Party Tour**, **Bomb Pass**, and **Move games**). See [`README.md`](../../README.md) for the current list of modes and architecture.
+
 # Party Pit — plan
 
 Rename **Brain Brawl → Party Pit** and add 7 new modes. Build everything, test, then release in one go.

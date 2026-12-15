@@ -23,9 +23,11 @@
   let timers = [];
   let ready = $state(false);
 
-  // Free OpenStreetMap tiles (no key; light use + attribution required).
-  const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  // Clean Carto Voyager tiles: no labels while guessing (prevents zooming in for landmark names),
+  // labeled on reveal so everyone sees the country & city clearly.
+  const TILES_PICK = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png';
+  const TILES_SHOW = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>';
 
   const pinIcon = (c, inner = '') => L.divIcon({
     className: 'bb-pin',
@@ -56,7 +58,7 @@
       maxBounds: [[-88, -400], [88, 400]],
       maxBoundsViscosity: 0.8
     });
-    L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
+    L.tileLayer(mode === 'pick' ? TILES_PICK : TILES_SHOW, { attribution: ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map);
     map.fitBounds([[-50, -150], [70, 160]]);
     if (mode === 'pick') {
       map.on('click', (e) => {
@@ -101,7 +103,12 @@
 
     pins.forEach((p, i) => {
       timers.push(setTimeout(() => {
-        L.marker([p.lat, p.lng], { icon: avatarIcon(p), zIndexOffset: p.best ? 500 : 0 }).addTo(layer);
+        let lng = p.lng;
+        if (answer) {
+          while (lng - answer.lng > 180) lng -= 360;
+          while (answer.lng - lng > 180) lng += 360;
+        }
+        L.marker([p.lat, lng], { icon: avatarIcon(p), zIndexOffset: p.best ? 500 : 0 }).addTo(layer);
       }, 200 + i * 150));
     });
     if (!answer) return;

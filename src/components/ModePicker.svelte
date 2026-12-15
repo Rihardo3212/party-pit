@@ -2,7 +2,8 @@
   // Game mode and length pickers and the Start button (VIP phone). Pace is always normal (picker removed on purpose).
   // Kept clean on purpose (user asked): no panel around it, a 3-wide tile grid, one line about
   // the chosen game, and the length as one small row.
-  import { MODES, GROUP_LIST, modesIn } from '../lib/modes.js';
+  import { MODES, GROUPS, GROUP_LIST, MIX_GROUP_IDS, modesIn } from '../lib/modes.js';
+  import { MIX_MODES } from '../engine/mix.js';
   import { MAX_SOLO } from '../lib/room.js';
   import { sfx } from '../lib/sound.js';
 
@@ -16,10 +17,38 @@
   // "~15 min" from a length's detail, shown small under its button
   const mins = (l) => (l.detail || '').match(/~\s*\d+\s*min/)?.[0].replace(/\s+/g, ' ') || '';
   const blocked = $derived(n < mode.min || (mode.needsPack && !Object.keys(s.pack || {}).length));
+
+  const playable = $derived(
+    Object.keys(MODES).filter((id) => id !== 'mix' && n >= (MODES[id].min || 1) && !MODES[id].needsPack)
+  );
+  function surprise() {
+    if (!playable.length) return;
+    const pool = playable.length > 1 ? playable.filter((id) => id !== s.settings.game) : playable;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    sfx.pop();
+    picked = MODES[chosen].group;
+    send('settings', { game: chosen });
+  }
+
+  const mixGroupDefs = GROUPS.filter((g) => MIX_GROUP_IDS.includes(g.id));
+  const mixGroups = $derived(s.settings.mixGroups?.length ? s.settings.mixGroups : MIX_GROUP_IDS);
+  const mixPoolCount = $derived(
+    MIX_MODES.filter((m) => MODES[m] && n >= (MODES[m].min || 1) && mixGroups.includes(MODES[m].group)).length
+  );
+  function toggleMixGroup(gid) {
+    const has = mixGroups.includes(gid);
+    const next = has ? mixGroups.filter((g) => g !== gid) : [...mixGroups, gid];
+    if (!next.length) return;
+    sfx.pop();
+    send('settings', { mixGroups: next });
+  }
 </script>
 
 <div class="picker">
-  <h3>{title}</h3>
+  <div class="phead">
+    <h3>{title}</h3>
+    <button type="button" class="surprise" disabled={!playable.length} onclick={surprise}>🎲 Surprise me</button>
+  </div>
   {#if GROUP_LIST.length > 1}
     <div class="tabs">
       {#each GROUP_LIST as g}
@@ -52,6 +81,26 @@
         {/each}
       </div>
     </div>
+    {#if s.settings.game === 'mix'}
+      <div class="row">
+        <span class="lab">Groups</span>
+        <div class="mxg">
+          {#each mixGroupDefs as g (g.id)}
+            {@const active = mixGroups.includes(g.id)}
+            <button
+              type="button"
+              class="mxpill"
+              class:on={active}
+              disabled={active && mixGroups.length <= 1}
+              onclick={() => toggleMixGroup(g.id)}
+            >{g.icon} {g.label}</button>
+          {/each}
+        </div>
+      </div>
+      {#if mixPoolCount === 0}
+        <p class="hint">Need more players for those groups — will include other playable games until friends join.</p>
+      {/if}
+    {/if}
   </div>
 
   {#if n < mode.min}
@@ -66,7 +115,15 @@
 
 <style>
   .picker { display: flex; flex-direction: column; gap: 0.8rem; text-align: center; }
-  .picker h3 { font-size: 1.2rem; }
+  .phead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .picker h3 { font-size: 1.2rem; margin: 0; }
+  .surprise {
+    padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--surface-hi); color: #fff;
+    font-weight: 900; font-size: 0.82rem; border: 2px solid color-mix(in srgb, var(--sun) 65%, transparent);
+    transition: transform 0.12s;
+  }
+  .surprise:active { transform: scale(0.95); }
+  .surprise:disabled { opacity: 0.45; }
   .tabs { display: flex; gap: 0.3rem; background: var(--well); padding: 0.3rem; border-radius: 18px; }
   .tab {
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.05rem;
@@ -105,6 +162,14 @@
   }
   .len small { font-family: var(--font-body); font-weight: 800; font-size: 0.66rem; opacity: 0.8; }
   .len.on { background: var(--surface-hi); color: #fff; }
+  .mxg { flex: 1; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .mxpill {
+    flex: 1 1 auto; padding: 0.35rem 0.5rem; border-radius: 999px; font-weight: 900; font-size: 0.78rem;
+    background: var(--well); color: var(--muted); border: 2px solid transparent;
+  }
+  .mxpill.on { background: var(--surface-hi); color: #fff; border-color: #a855f7; }
+  .mxpill:disabled { opacity: 0.85; }
+  .hint { margin: 0; font-size: 0.78rem; color: var(--muted); }
   .warn { color: var(--sun); margin: 0; font-weight: 900; }
 
   @media (max-height: 700px) {

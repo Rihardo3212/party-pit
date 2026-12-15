@@ -21,6 +21,17 @@ async function firebaseBackend() {
   const { initializeApp } = await import('firebase/app');
   const fb = await import('firebase/database');
   const app = initializeApp(firebaseConfig);
+  let uid = null;
+  try {
+    const authMod = await import('firebase/auth');
+    const auth = authMod.getAuth(app);
+    await authMod.setPersistence(auth, authMod.browserSessionPersistence);
+    const cred = auth.currentUser ? { user: auth.currentUser } : await authMod.signInAnonymously(auth);
+    uid = cred?.user?.uid || null;
+  } catch (e) {
+    // Graceful fallback if Anonymous sign-in is not yet enabled in Firebase Console.
+    console.debug('anonymous auth unavailable, continuing without auth', e?.code || e);
+  }
   const db = fb.getDatabase(app);
   const r = (p) => fb.ref(db, p);
 
@@ -28,6 +39,9 @@ async function firebaseBackend() {
   fb.onValue(r('.info/serverTimeOffset'), (s) => (offset = s.val() || 0));
 
   return {
+    uid,
+    ready: true,
+    isLocal: false,
     get: async (p) => (await fb.get(r(p))).val(),
     set: (p, v) => fb.set(r(p), v),
     update: (p, v) => fb.update(r(p), v),
@@ -95,6 +109,9 @@ function localBackend() {
   let pushCount = 0;
 
   return {
+    uid: null,
+    ready: true,
+    isLocal: true,
     get: async (p) => getAt(read(), p),
     set: async (p, v) => { const t = read(); setAt(t, p, v); write(t); },
     update: async (p, obj) => {

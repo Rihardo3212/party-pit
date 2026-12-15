@@ -11,6 +11,8 @@
   const players = $derived(s.order.filter((pid) => s.players[pid]?.unit).map(P));
   const colorOf = (p) => (s.teamMode ? s.units[p.unit]?.color : p.color) || p.color;
   const votersFor = (pid) => Object.keys(o.votes).filter((v) => o.votes[v] === pid);
+  const crowdFor = (pid) => Object.values(o?.crowd || {}).filter((v) => v === pid).length;
+  const crowdTotal = $derived(Object.keys(o?.crowd || {}).length);
   const caughtNames = $derived(o ? o.caught.map((p) => s.players[p]?.name).join(' & ') : '');
   const escaped = $derived(o ? o.spies.filter((p) => !o.caught.includes(p)) : []);
   const showClues = $derived(s.phase !== 'oclue');
@@ -21,7 +23,8 @@
   <section class="main">
     <div class="qhead">
       <span class="chip sun">Round {o.round} of {o.rounds}</span>
-      {#if o.spies.length > 1}<span class="chip">2 spies!</span>{/if}
+      {#if (o.spyCount || o.spies.length) > 1}<span class="chip">2 spies!</span>{/if}
+      {#if showClues && crowdTotal}<span class="chip crowd-chip">👀 {crowdTotal} crowd</span>{/if}
     </div>
 
     <div class="cat pop-in">
@@ -69,6 +72,9 @@
                 {/each}
               </span>
             {/if}
+            {#if crowdFor(p.id)}
+              <span class="crowd-tag">👀 {crowdFor(p.id)}</span>
+            {/if}
             {#if isResult && o.guesses[p.id] !== undefined}
               <span class="pill" class:ok={o.stole[p.id]}>Guessed “{o.guesses[p.id]}” {o.stole[p.id] ? `✅ +${POINTS.steal}` : '❌'}</span>
             {/if}
@@ -90,6 +96,8 @@
     padding: 0.3rem 2.5rem 1rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
+  .crowd-chip { --c: #ff4fa3; --cd: #a31d5f; }
+  .crowd-tag { background: #ff4fa3; color: #fff; border-radius: 999px; padding: 0.08rem 0.55rem; font-weight: 900; font-size: 0.85rem; }
   .cat {
     display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; justify-content: center;
     background: #fff; color: var(--paper-ink); border-radius: 30px; padding: 0.9rem 2.2rem; box-shadow: var(--paper-lift);

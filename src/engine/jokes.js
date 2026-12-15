@@ -13,10 +13,13 @@ export const MAX_A = 40;
 // Silly fillers for when the pack doesn't have enough answers yet.
 const HOUSE = ['Nobody knows', 'Last Tuesday', 'A very confused goat', 'Your mum', '42', 'In the fridge', 'Absolutely nobody', 'Grandma', 'The cat did it', 'Never, ever'];
 
-export const packList = (s) => Object.entries(s.pack || {}).map(([id, x]) => ({ id, ...x }));
+const packOf = (s, g) => (g?.pack && Object.keys(g.pack).length ? g.pack : s.pack || {});
+export const packList = (s, g) => Object.entries(packOf(s, g))
+  .filter(([, x]) => x && typeof x === 'object')
+  .map(([id, x]) => ({ id, ...x }));
 
-function choose(n, s) {
-  return shuffle(packList(s).map((x) => x.id)).slice(0, n);
+function choose(n, s, g) {
+  return shuffle(packList(s, g).map((x) => x.id)).slice(0, n);
 }
 
 // A shuffle that always gives the same order for the same seed, so a question's options never change.
@@ -32,9 +35,9 @@ function seeded(list, seed) {
   return a;
 }
 
-function item(id, s) {
-  const x = s.pack?.[id];
-  if (!x) return { answer: '?', options: ['?'] };
+function item(id, s, g) {
+  const x = packOf(s, g)?.[id];
+  if (!x || typeof x !== 'object') return { answer: '?', options: ['?'] };
   const used = new Set([squash(x.a)]);
   const wrong = [];
   const add = (t) => {
@@ -43,16 +46,19 @@ function item(id, s) {
     used.add(k);
     wrong.push(t);
   };
-  const others = packList(s).filter((o) => o.id !== id).sort((p, q) => (p.id < q.id ? -1 : 1));
+  const others = packList(s, g).filter((o) => o.id !== id).sort((p, q) => (p.id < q.id ? -1 : 1));
   for (const o of seeded(others, id)) add(o.a);
   for (const h of seeded(HOUSE, id)) add(h);
-  return { answer: x.a, options: seeded([x.a, ...wrong], id + '!') };
+  return { answer: x.a, options: seeded([x.a, ...wrong], id + '!'), q: x.q, by: x.by };
 }
 
-export const jokeOf = (s, id) => s.pack?.[id] || null;
+export const jokeOf = (s, id, g) => {
+  const x = packOf(s, g)?.[id];
+  return x && typeof x === 'object' ? x : null;
+};
 // Did this player (or, in teams, their team) write this question?
-export function ownJoke(s, pid, id) {
-  const by = s.pack?.[id]?.by;
+export function ownJoke(s, pid, id, g) {
+  const by = jokeOf(s, id, g)?.by;
   if (!by) return false;
   if (by === pid) return true;
   const u = s.players?.[by]?.unit;
@@ -62,6 +68,24 @@ export function ownJoke(s, pid, id) {
 export default makeBuzzPick({
   key: 'jokes', p: 'j', T, choose, item,
   // The writer knows the answer, so they sit this one out (in teams: their whole team).
-  canBuzz: (s, from, r) => !ownJoke(s, from, r.id),
-  extra: () => ({})
+  canBuzz: (s, from, r, g) => !ownJoke(s, from, r.id, g),
+  extra: (it, _round, _rounds, g, r) => {
+    if (g) {
+      g.clearPrivate();
+      const s = g.state;
+      for (const pid of s.order) {
+        if (ownJoke(s, pid, r.id, g)) {
+          g.setPrivate(pid, { jokes: { own: true, ownTeam: pid !== it.by } });
+        }
+      }
+    }
+    return { q: it.q || '', writer: null };
+  },
+  onReveal: (r, it) => {
+    r.writer = it.by || null;
+  },
+  normalize: (r) => {
+    r.q = r.q || '';
+    r.writer = r.writer ?? null;
+  }
 });

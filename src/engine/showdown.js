@@ -51,7 +51,9 @@ const finalists = (sd) => (sd.final ? [sd.final.a, sd.final.b] : []);
 function lastPlace(g) {
   const s = g.state;
   const list = unitsHere(g).length ? unitsHere(g) : s.unitOrder;
-  return list.reduce((a, b) => (s.units[b].score < s.units[a].score ? b : a));
+  const low = Math.min(...list.map((u) => s.units[u].score));
+  const tied = list.filter((u) => s.units[u].score === low);
+  return tied[Math.floor(Math.random() * tied.length)] || list[0];
 }
 
 /* ---------- rounds ---------- */
@@ -119,7 +121,9 @@ function startQuestion(g) {
   const sd = s.sd;
   for (const u of s.unitOrder) if (!sd.bets[u]) sd.bets[u] = 1;
   const tier = Math.min(4, Math.floor(((sd.round - 1) / Math.max(1, sd.rounds)) * 5));
-  sd.question = pickQuestion(sd, sd.cat, tier);
+  const picked = pickQuestion(sd, sd.cat, tier);
+  g.mem.sdAnswer = picked.a;
+  sd.question = { q: picked.q, options: picked.options, cat: picked.cat };
   sd.answer = null;
   sd.startAt = g.now();
   sd.until = g.now() + g.pace(T.q);
@@ -149,10 +153,11 @@ function answer(g, from, i) {
 // The earliest right answer per unit (ms), and each player's result.
 function marks(g) {
   const sd = g.state.sd;
+  const ans = g.mem.sdAnswer ?? sd.answer;
   const results = {};
   const fastest = {};
   for (const [pid, i] of Object.entries(sd.answers)) {
-    const right = i === sd.question.a;
+    const right = i === ans;
     results[pid] = { right, pts: 0 };
     const uid = g.unitOf(pid);
     if (right && uid && (fastest[uid] === undefined || sd.took[pid] < fastest[uid])) fastest[uid] = sd.took[pid];
@@ -163,7 +168,7 @@ function marks(g) {
 function reveal(g) {
   const s = g.state;
   const sd = s.sd;
-  sd.answer = sd.question.a;
+  sd.answer = g.mem.sdAnswer ?? 0;
   const { results, fastest } = marks(g);
   for (const [pid, r] of Object.entries(results)) g.stat(pid, r.right ? 'right' : 'wrong');
   const total = sd.until - sd.startAt;
@@ -203,7 +208,7 @@ function startFinal(g) {
   const sd = s.sd;
   if (s.unitOrder.length < 2) { g.finish(); return; }
   const top = [...s.unitOrder].sort((a, b) => s.units[b].score - s.units[a].score || s.unitOrder.indexOf(a) - s.unitOrder.indexOf(b));
-  sd.final = { a: top[0], b: top[1], stars: { [top[0]]: 0, [top[1]]: 0 }, round: 0, backs: {}, point: null, winner: null, history: [] };
+  sd.final = { a: top[0], b: top[1], stars: { [top[0]]: 0, [top[1]]: 0 }, round: 0, backs: {}, crowdBacks: {}, crowdPicks: {}, point: null, winner: null, history: [] };
   sd.answers = {};
   sd.question = null;
   const backers = g.playersHere().filter((pid) => !finalists(sd).includes(g.unitOf(pid)));
@@ -222,16 +227,27 @@ function back(g, from, uid) {
   g.save();
 }
 
+function crowdBack(g, from, uid) {
+  const s = g.state;
+  const sd = s.sd;
+  if (s.phase !== 'sdback' || !sd.final || !s.audience[from] || !finalists(sd).includes(uid)) return;
+  sd.final.crowdBacks[from] = uid;
+  g.save();
+}
+
 function startFinalQ(g) {
   const s = g.state;
   const sd = s.sd;
   const f = sd.final;
   f.round += 1;
   f.point = null;
+  f.crowdPicks = {};
   sd.answers = {};
   sd.took = {};
   sd.cat = shuffle(WHEEL.map((c) => c.id))[0];
-  sd.question = pickQuestion(sd, sd.cat, 3);
+  const picked = pickQuestion(sd, sd.cat, 3);
+  g.mem.sdAnswer = picked.a;
+  sd.question = { q: picked.q, options: picked.options, cat: picked.cat };
   sd.answer = null;
   sd.startAt = g.now() + 1200;
   sd.until = sd.startAt + g.pace(T.fq);
@@ -239,14 +255,30 @@ function startFinalQ(g) {
   g.save();
 }
 
+function crowdFinalAnswer(g, from, i) {
+  const s = g.state;
+  const sd = s.sd;
+  if (s.phase !== 'sdfq' || !sd.final || !s.audience[from] || sd.final.crowdPicks[from] !== undefined) return;
+  if (!Number.isInteger(i) || i < 0 || i >= (sd.question?.options.length || 0)) return;
+  sd.final.crowdPicks[from] = i;
+  g.save();
+}
+
 function finalReveal(g) {
   const s = g.state;
   const sd = s.sd;
   const f = sd.final;
-  sd.answer = sd.question.a;
-  const { results, fastest } = marks(g);
+  sd.answer = g.mem.sdAnswer ?? 0;
+  const { results } = marks(g);
   for (const [pid, r] of Object.entries(results)) g.stat(pid, r.right ? 'right' : 'wrong');
-  const contenders = finalists(sd).filter((u) => fastest[u] !== undefined).sort((a, b) => fastest[a] - fastest[b]);
+  const avg = g.unitAverages(results);
+  const meanTook = (u) => {
+    const times = Object.entries(results)
+      .filter(([pid, r]) => r.right && g.unitOf(pid) === u && typeof sd.took[pid] === 'number')
+      .map(([pid]) => sd.took[pid]);
+    return times.length ? times.reduce((a, b) => a + b, 0) / times.length : Infinity;
+  };
+  const contenders = finalists(sd).filter((u) => avg[u]?.right).sort((a, b) => meanTook(a) - meanTook(b));
   f.point = contenders[0] || null;
   if (f.point) f.stars[f.point] = (f.stars[f.point] || 0) + 1;
   f.history = [...f.history, f.point || 'none'];
@@ -302,7 +334,7 @@ export default {
       if (sd.question) sd.question.options = sd.question.options || [];
       if (sd.final) {
         const f = sd.final;
-        for (const k of ['stars', 'backs', 'paid']) f[k] = f[k] || {};
+        for (const k of ['stars', 'backs', 'paid', 'crowdBacks', 'crowdPicks']) f[k] = f[k] || {};
         f.history = f.history || [];
         for (const k of ['point', 'winner']) f[k] = f[k] ?? null;
       }
@@ -320,6 +352,8 @@ export default {
     else if (input.type === 'sdbet') bet(g, from, Number(input.bet));
     else if (input.type === 'sdans') answer(g, from, Number(input.i));
     else if (input.type === 'sdback') back(g, from, input.uid);
+    else if (input.type === 'sdcrowd') crowdBack(g, from, String(input.uid || ''));
+    else if (input.type === 'sdfcrowd') crowdFinalAnswer(g, from, Number(input.i));
   },
   tick(g, now) {
     const s = g.state;

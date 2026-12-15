@@ -41,7 +41,7 @@
     if (!canvas || !img || !ready || !r) return;
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
-    const p = progress(performance.now() + offset);
+    const p = progress(s?.pausedAt ? now : performance.now() + offset);
     const zoom = 1 + 5 * Math.pow(1 - p, 1.6);
     const cell = s.phase === PH.reveal ? 1 : Math.max(1, Math.round(1 + 44 * Math.pow(1 - p, 2)));
     // Crop: cover the canvas, then zoom in around (fx, fy).

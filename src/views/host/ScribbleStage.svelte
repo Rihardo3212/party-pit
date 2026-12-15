@@ -41,6 +41,8 @@
   );
   const shown = $derived(steps.filter((st) => s.phase === 'scvote' || st.k <= c.showStep));
   const votesFor = (k) => Object.keys(c.votes).filter((v) => c.votes[v] === k);
+  const crowdFor = (k) => Object.values(c?.crowd || {}).filter((v) => v === k).length;
+  const crowdTotal = $derived(Object.keys(c?.crowd || {}).length);
   const size = $derived(c ? Math.min(230, Math.floor(1200 / c.len) - 30) : 200);
 </script>
 
@@ -49,6 +51,7 @@
     <div class="qhead">
       {#if c.rounds > 1}<span class="chip sun">Round {c.round} of {c.rounds}</span>{/if}
       {#if making}<span class="chip">Step {c.step + 1} of {c.len}</span>{:else}<span class="chip">Chain {c.showIdx + 1} of {c.order.length}</span>{/if}
+      {#if s.phase === 'scvote' && !c.tallied && crowdTotal}<span class="chip crowd-chip">👀 {crowdTotal} crowd</span>{/if}
     </div>
 
     {#if making}
@@ -87,6 +90,7 @@
                 {#each votesFor(st.k) as v (v)}<Avatar src={avatars[v]} color={colorOf(P(v))} name={s.players[v]?.name} size={22} />{/each}
               </span>
               {#if votesFor(st.k).length}<span class="pill ok">+{votesFor(st.k).length * POINTS.vote}</span>{/if}
+              {#if crowdFor(st.k)}<span class="crowd-tag">👀 {crowdFor(st.k)} crowd</span>{/if}
             {/if}
           </div>
         {/each}
@@ -104,6 +108,8 @@
     padding: 0.3rem 2rem 1rem; max-width: 1500px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
+  .crowd-chip { --c: #ff4fa3; --cd: #a31d5f; }
+  .crowd-tag { background: #ff4fa3; color: #fff; border-radius: 999px; padding: 0.08rem 0.55rem; font-weight: 900; font-size: 0.85rem; }
   .sticker.big { font-size: 1.8rem; }
   .hint { margin: 0; font-size: 1.3rem; opacity: 0.85; text-align: center; }
   .locks { display: flex; gap: 1.1rem; flex-wrap: wrap; justify-content: center; }

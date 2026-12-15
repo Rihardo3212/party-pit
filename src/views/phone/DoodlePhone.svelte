@@ -5,13 +5,15 @@
   import { DIFFICULTY } from '../../content/doodle.js';
   import { sfx } from '../../lib/sound.js';
 
-  let { s, id, avatars, send, now, react, db } = $props();
+  let { s, id, avatars, send, now, react, db, priv = null } = $props();
   let guess = $state('');
   let closeFlash = $state(false);
   const d = $derived(s.doodle);
   const amArtist = $derived(d?.drawer === id);
   const artist = $derived(d?.drawer ? { id: d.drawer, ...s.players[d.drawer] } : null);
   const mine = $derived(d?.guessed?.[id]);
+  const myChoices = $derived(priv?.doodle?.choices?.length ? priv.doodle.choices : (d?.choices || []));
+  const myWord = $derived(priv?.doodle?.word || d?.word || '');
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
 
   let lastClose = 0;
@@ -39,7 +41,7 @@
       <div class="stack">
         <h2 class="center-text">🎨 You're the artist!</h2>
         <p class="muted center-text">Pick a word to draw · {secs(d.until)}</p>
-        {#each d.choices as c, i}
+        {#each myChoices as c, i}
           <button class="word {c.diff}" onclick={() => { sfx.pop(); send('dChoose', { i }); }}>
             <span class="w">{c.word}</span>
             <span class="dl">{DIFFICULTY[c.diff].label} · ×{DIFFICULTY[c.diff].mult}</span>
@@ -57,7 +59,7 @@
   {:else if s.phase === 'ddraw'}
     {#if amArtist}
       <div class="stack center">
-        <p class="qmini">Draw: <b class="secret">{d.word}</b> · ⏱ {secs(d.until)}</p>
+        <p class="qmini">Draw: <b class="secret">{myWord}</b> · ⏱ {secs(d.until)}</p>
         {#key d.round}
           <LiveCanvas {db} path={`rooms/${s.code}/${d.canvas}`} color={artist.color} />
         {/key}

@@ -11,7 +11,7 @@
   const PH = { play: 'uplay', answer: 'uanswer', reveal: 'ureveal' };
   const tune = $derived(r ? tuneById(r.id) : null);
   const started = $derived(!!r && now >= r.startAt);
-  const playing = $derived(s.phase === PH.play && started);
+  const playing = $derived(s.phase === PH.play && started && !s.pausedAt);
 
   let stop = null;
   let playingKey = null;
@@ -19,7 +19,7 @@
 
   // Play while the clue runs; stop when someone buzzes; play it once more, normally, on the reveal.
   $effect(() => {
-    if (!r || !tune) { halt(); return; }
+    if (!r || !tune || s.pausedAt) { halt(); return; }
     const key = `${s.phase}|${r.round}|${r.wrongs.length}|${playing}`;
     if (key === playingKey) return;
     if (playing) {
@@ -53,7 +53,7 @@
         <div class="eq" class:on={playing}>
           {#each Array(9) as _, i}<span style="animation-delay:{i * 90}ms"></span>{/each}
         </div>
-        <div class="ask">{playing ? 'Name that tune!' : s.phase === PH.answer ? 'Paused…' : 'Listen…'}</div>
+        <div class="ask">{s.pausedAt ? 'Paused…' : playing ? 'Name that tune!' : s.phase === PH.answer ? 'Paused…' : 'Listen…'}</div>
       {/if}
     </div>
 

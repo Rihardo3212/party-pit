@@ -32,7 +32,9 @@ function write(g, from, input) {
     if (t) mine[slot(i)] = t;
   });
   if (!Object.keys(mine).length) return;
-  k.answers[from] = mine;
+  g.mem.knowAnswers = g.mem.knowAnswers || {};
+  g.mem.knowAnswers[from] = mine;
+  k.answers[from] = true;
   if (!writersLeft(g).length) startGuessing(g);
   else g.save();
 }
@@ -41,9 +43,13 @@ function write(g, from, input) {
 function startGuessing(g) {
   const s = g.state;
   const k = s.know;
+  const ans = g.mem.knowAnswers || {};
   const queue = [];
   k.prompts.forEach((_, i) => {
-    for (const p of shuffle(Object.keys(k.answers))) if (k.answers[p][slot(i)]) queue.push({ s: p, k: i });
+    for (const p of shuffle(Object.keys(k.answers))) {
+      const a = ans[p] || (typeof k.answers[p] === 'object' ? k.answers[p] : null);
+      if (a?.[slot(i)]) queue.push({ s: p, k: i });
+    }
   });
   // Make sure everyone gets asked about at least once before anyone gets a second question.
   const firsts = [];
@@ -61,7 +67,9 @@ function nextQuestion(g) {
   const k = s.know;
   k.idx += 1;
   const { s: who, k: i } = k.queue[k.idx];
-  const real = k.answers[who][slot(i)];
+  const ans = g.mem.knowAnswers || {};
+  const ansOf = (p) => ans[p] || (typeof k.answers[p] === 'object' ? k.answers[p] : null);
+  const real = ansOf(who)?.[slot(i)] || '';
   const used = new Set([squash(real)]);
   const decoys = [];
   const add = (t) => {
@@ -70,13 +78,14 @@ function nextQuestion(g) {
     used.add(sq);
     decoys.push(t);
   };
-  for (const p of shuffle(Object.keys(k.answers))) if (p !== who) add(k.answers[p][slot(i)]);
+  for (const p of shuffle(Object.keys(k.answers))) if (p !== who) add(ansOf(p)?.[slot(i)]);
   for (const h of shuffle(ABOUT_ME[k.prompts[i]].house)) add(h);
   const options = shuffle([real, ...decoys]);
   k.subject = who;
   k.slot = i;
   k.options = options;
-  k.correct = options.indexOf(real);
+  g.mem.knowCorrect = options.indexOf(real);
+  k.correct = null; // revealed in kreveal
   k.picks = {};
   k.gained = {};
   k.until = g.now() + g.pace(T.guess);
@@ -100,6 +109,7 @@ function pick(g, from, input) {
 function reveal(g) {
   const s = g.state;
   const k = s.know;
+  k.correct = g.mem.knowCorrect ?? 0;
   k.gained = {};
   let knew = 0;
   for (const [p, i] of Object.entries(k.picks)) {
@@ -133,16 +143,17 @@ export default {
       for (const key of ['subject', 'until']) k[key] = k[key] ?? null;
       k.idx = k.idx ?? -1;
       k.slot = k.slot || 0;
-      k.correct = k.correct || 0;
+      k.correct = k.correct ?? null;
     }
   },
   reset(s) { s.know = null; },
   start(g) {
     const s = g.state;
     const len = lengthOf(s.settings);
+    g.mem.knowAnswers = {};
     s.know = {
       prompts: choose(len.rounds), max: len.qs || 8, idx: -1, until: g.now() + T.intro + g.pace(T.write),
-      answers: {}, picks: {}, gained: {}, queue: [], options: [], subject: null, slot: 0, correct: 0
+      answers: {}, picks: {}, gained: {}, queue: [], options: [], subject: null, slot: 0, correct: null
     };
     s.phase = 'kwrite';
     g.save();

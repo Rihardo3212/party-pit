@@ -60,7 +60,7 @@
   }
   // Out of time: send what is there.
   $effect(() => {
-    if (!c || sent || done || myChain < 0 || c.until - now > 1200) return;
+    if (s.pausedAt || !c || sent || done || myChain < 0 || c.until - now > 1200) return;
     if (s.phase === 'scdraw' && strokes.length) sendDrawing(strokes);
     if ((s.phase === 'scwrite' || s.phase === 'scdesc') && text.trim()) { sent = true; send('scstep', { text: text.trim() }); }
   });

@@ -60,15 +60,24 @@ export async function preload(text) {
 /* ---------- queue and playback ---------- */
 
 let queue = [];        // { id, text, until }
-let current = null;    // { src, gain }
+let current = null;    // { src, gain } | { subTimer }
 let busy = false;
 let undock = null;
 let raf = 0;
 
 function stopCurrent() {
   if (!current) return;
-  const { src, gain } = current;
+  const cur = current;
   current = null;
+  if (cur.subTimer) {
+    clearTimeout(cur.subTimer);
+    cancelAnimationFrame(raf);
+    lewis.level = 0;
+    lewis.speaking = false;
+    cur.resolve?.();
+    return;
+  }
+  const { src, gain } = cur;
   try {
     const c = ac();
     gain.gain.setTargetAtTime(0, c.currentTime, 0.03);
@@ -89,15 +98,14 @@ export function hush() {
  */
 export async function say(text, { interrupt = false, maxWait = 3500 } = {}) {
   if (!lewis.on || !text) return;
-  const c = ac();
-  if (!c || c.state !== 'running') { console.debug('[lewis] (sound off)', text); return; }
   if (interrupt) hush(); // even without a clip: the moment has moved on
   await loadManifest();
   const id = voiceId(text);
-  console.debug('[lewis]', manifest[id] ? '' : '(no audio)', spoken(text));
-  if (!manifest[id]) return;
-  buffer(id);
-  queue.push({ id, text: spoken(text), until: performance.now() + maxWait });
+  const clean = spoken(text);
+  const c = ac();
+  const audioOk = !!c && c.state === 'running' && !!manifest[id];
+  if (audioOk) buffer(id);
+  queue.push({ id, text: clean, until: performance.now() + maxWait, tryAudio: audioOk });
   pump();
 }
 
@@ -107,11 +115,41 @@ async function pump() {
   while (queue.length) {
     const item = queue.shift();
     if (performance.now() > item.until) continue;
-    const buf = await buffer(item.id);
-    if (!buf || !lewis.on || performance.now() > item.until + 800) continue;
-    await play(buf, item.text);
+    let buf = null;
+    if (item.tryAudio) buf = await buffer(item.id);
+    if (!lewis.on || performance.now() > item.until + 800) continue;
+    if (buf) await play(buf, item.text);
+    else await playSubtitle(item.text, manifest?.[item.id]);
   }
   busy = false;
+}
+
+// Timed-subtitle fallback when audio is muted/locked, a clip hasn't been generated yet,
+// or an older browser cannot decode Ogg/Opus.
+function playSubtitle(text, manifestSecs) {
+  const ms = Math.round(Math.max(1.5, Math.min(8, manifestSecs || text.length / 15)) * 1000);
+  return new Promise((resolve) => {
+    clearTimeout(undock);
+    lewis.speaking = true;
+    lewis.text = text;
+    const t0 = performance.now();
+    cancelAnimationFrame(raf);
+    const pulse = () => {
+      const e = (performance.now() - t0) / 1000;
+      lewis.level = 0.25 + 0.35 * Math.abs(Math.sin(e * 11));
+      raf = requestAnimationFrame(pulse);
+    };
+    pulse();
+    const me = { subTimer: null, resolve };
+    me.subTimer = setTimeout(() => {
+      if (current === me) current = null;
+      cancelAnimationFrame(raf);
+      lewis.level = 0;
+      if (!current) lewis.speaking = false;
+      resolve();
+    }, ms);
+    current = me;
+  });
 }
 
 function play(buf, text) {

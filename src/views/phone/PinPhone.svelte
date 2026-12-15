@@ -44,7 +44,7 @@
   });
 
   // Out of time with a pin on the map? Lock it in for them.
-  $effect(() => { if (s.phase === 'pguess' && spot && !locked && f.until - now < 1200) lock(); });
+  $effect(() => { if (!s.pausedAt && s.phase === 'pguess' && spot && !locked && f.until - now < 1200) lock(); });
 
   const res = $derived(f?.results?.[id]);
   const counted = $derived(f?.best?.[myUnit] === id);

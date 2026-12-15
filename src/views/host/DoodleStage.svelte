@@ -45,7 +45,7 @@
 
           {#if s.phase === 'ddraw'}
             <div class="hint">{d.hint}</div>
-            <div class="tw"><Timer until={d.until} total={T.draw} {now} /><span class="secs-big">{secs(d.until)}</span></div>
+            <div class="tw"><Timer until={d.until} total={d.startAt ? Math.max(1, d.until - d.startAt) : T.draw} {now} /><span class="secs-big">{secs(d.until)}</span></div>
           {:else}
             <div class="word pop-in">{d.reveal}</div>
           {/if}

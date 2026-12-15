@@ -4,13 +4,14 @@
   import { POINTS } from '../../engine/oddone.js';
   import { sfx } from '../../lib/sound.js';
 
-  let { s, id, avatars, send, now, react } = $props();
+  let { s, id, avatars, send, now, react, priv = null } = $props();
 
   const o = $derived(s.odd);
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
   const P = (pid) => ({ id: pid, ...s.players[pid] });
   const colorOf = (p) => (s.teamMode ? s.units[p.unit]?.color : p.color) || p.color;
-  const spy = $derived(!!o && o.spies.includes(id));
+  const spy = $derived(s.phase === 'oresult' ? !!o?.spies?.includes(id) : (priv?.odd ? !!priv.odd.spy : !!o?.spies?.includes(id)));
+  const secretWord = $derived(priv?.odd?.word || o?.word || '');
   const others = $derived(s.order.filter((pid) => pid !== id && s.players[pid]?.unit).map(P));
   const gained = $derived(o?.gained?.[id] || 0);
   let text = $state('');
@@ -49,7 +50,7 @@
         <p>You don't know the word. Blend in!</p>
       {:else}
         <span class="lbl">The secret word</span>
-        <h2 class="w">{o.word}</h2>
+        <h2 class="w">{secretWord}</h2>
       {/if}
     </div>
     {#if o.clues[id]}

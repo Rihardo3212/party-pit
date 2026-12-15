@@ -4,13 +4,13 @@
   import { POINTS } from '../../engine/whowrote.js';
   import { sfx } from '../../lib/sound.js';
 
-  let { s, id, avatars, send, now, react } = $props();
+  let { s, id, avatars, send, now, react, priv = null } = $props();
 
   const w = $derived(s.who);
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
   const P = (pid) => ({ id: pid, ...s.players[pid] });
   const colorOf = (p) => (s.teamMode ? s.units[p.unit]?.color : p.color) || p.color;
-  const mineNow = $derived(w && w.queue[w.idx] === id);
+  const mineNow = $derived(priv?.who ? priv.who.ownIdx === w?.idx : (w && w.queue[w.idx] === id));
   const myGuess = $derived(w?.guesses?.[id]);
   let text = $state('');
   let lastRound = null;
@@ -35,7 +35,7 @@
     {#if w.answers[id]}
       <div class="stack center pop-in">
         <div class="bigemoji">🤫</div>
-        <h2>“{w.answers[id]}”</h2>
+        <h2>“{priv?.who?.ownText || (typeof w.answers[id] === 'string' ? w.answers[id] : '')}”</h2>
         <p class="muted">Sent! Waiting for the others… {secs(w.until)}</p>
         <ReactBar onReact={react} />
       </div>
@@ -51,7 +51,7 @@
 
   {:else if s.phase === 'wguess'}
     <div class="stack center">
-      <p class="qmini">Answer {w.idx + 1} of {w.queue.length} · ⏱ {secs(w.until)}</p>
+      <p class="qmini">Answer {w.idx + 1} of {w.total || w.queue.length} · ⏱ {secs(w.until)}</p>
       <div class="answer">“{w.text}”</div>
       {#if mineNow}
         <div class="bigemoji">😏</div>
@@ -62,7 +62,7 @@
       {:else}
         <h3>Who wrote that?</h3>
         <div class="grid">
-          {#each w.queue.filter((pid) => pid !== id) as pid (pid)}
+          {#each (w.suspects || w.queue).filter((pid) => pid !== id) as pid (pid)}
             {@const p = P(pid)}
             <button class="who" onclick={() => pick(pid)}>
               <Avatar src={avatars[pid]} color={colorOf(p)} name={p.name} size={54} />

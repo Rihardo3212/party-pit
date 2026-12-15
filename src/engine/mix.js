@@ -7,10 +7,10 @@
 // "mix" length, and every input and tick is passed to that mode's engine. The engine's finish()
 // is caught and brings the game back to the mix.
 import { MODES } from '../lib/modes.js';
-import { shuffle } from './util.js';
+import { shuffle, pick } from './util.js';
 
 export const MIX_MODES = ['closest', 'timeline', 'pindrop', 'reflex', 'sketch', 'oddone', 'wedge', 'board', 'hottake', 'peek', 'hum',
-  'know', 'blackjack', 'fakeout', 'whowrote', 'ladder', 'top5', 'hilo'];
+  'know', 'blackjack', 'fakeout', 'whowrote', 'ladder', 'top5', 'hilo', 'emoji', 'caption', 'buckets', 'auction'];
 export const T = { choose: 15000, pick: 9000, first: 2500 };
 export const PLACE = [500, 300, 200, 100];
 export const LAST_PLACE = 50;
@@ -22,7 +22,13 @@ export const setEngines = (e) => (ENGINES = e);
 
 const okModes = (g) => {
   const n = g.playersHere().length || g.state.order.length;
-  return MIX_MODES.filter((m) => MODES[m] && n >= (MODES[m].min || 1));
+  const playable = MIX_MODES.filter((m) => MODES[m] && n >= (MODES[m].min || 1));
+  const groups = g.state.settings?.mixGroups;
+  if (Array.isArray(groups) && groups.length) {
+    const filtered = playable.filter((m) => groups.includes(MODES[m].group));
+    if (filtered.length) return filtered;
+  }
+  return playable;
 };
 
 // Up to n games not played yet this mix (then the least recent ones), never the last one again.
@@ -33,15 +39,17 @@ function freshModes(g, n) {
   const fresh = shuffle(ok.filter((m) => !x.played.includes(m)));
   const old = x.played.filter((m) => ok.includes(m) && m !== last && !fresh.includes(m));
   const out = [...fresh, ...old].slice(0, n);
-  return out.length ? out : ['closest'];
+  return out.length ? out : [ok[0] || MIX_MODES[0]];
 }
 
-// The unit in last place picks (ties: the one listed first).
+// The unit in last place picks (ties broken at random).
 function lastPlace(g) {
   const s = g.state;
   const here = s.unitOrder.filter((u) => g.unitHere(u));
   const list = here.length ? here : s.unitOrder;
-  return list.reduce((a, b) => (s.units[b].score < s.units[a].score ? b : a));
+  const low = Math.min(...list.map((u) => s.units[u].score));
+  const tied = list.filter((u) => s.units[u].score === low);
+  return pick(tied) || list[0];
 }
 
 // The engine for the running mini game, with finish() sending the game back to the mix.
@@ -177,7 +185,7 @@ export default {
     if (s.settings.sub) { subEngine(s).tick(subG(g), now); return; }
     const x = s.mix;
     if (!x) return;
-    if (s.phase === 'mchoose' && now >= x.until) pickMode(g, shuffle(x.options)[0] || 'closest');
+    if (s.phase === 'mchoose' && now >= x.until) pickMode(g, shuffle(x.options)[0] || okModes(g)[0] || MIX_MODES[0]);
     else if (s.phase === 'mpick' && now >= x.until) startSub(g);
     else if (s.phase === 'mscore' && g.resultDone(x.until)) next(g);
   }

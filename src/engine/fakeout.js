@@ -22,9 +22,13 @@ function startRound(g) {
   f.rejects = {};
   f.options = [];
   f.picks = {};
+  f.crowd = {};
   f.order = [];
   f.step = -1;
   f.gained = {};
+  g.mem.fakeLies = {};
+  g.mem.fakeOpts = [];
+  g.clearPrivate();
   f.until = g.now() + T.intro + g.pace(T.lie);
   s.phase = 'lie';
   g.save();
@@ -43,7 +47,12 @@ function submitLie(g, from, text) {
     g.save();
     return;
   }
-  f.lies[uid] = { text: clean, by: from };
+  g.mem.fakeLies = g.mem.fakeLies || {};
+  g.mem.fakeLies[uid] = { text: clean, by: from };
+  f.lies[uid] = true;
+  for (const pid of s.units[uid]?.members || [from]) {
+    g.setPrivate(pid, { fake: { ownLie: clean, ownOptId: null } });
+  }
   if (s.unitOrder.every((u) => f.lies[u] || !g.unitHere(u))) startPick(g);
   else g.save();
 }
@@ -52,24 +61,36 @@ function startPick(g) {
   const s = g.state;
   const f = s.fake;
   const p = FAKEOUT[f.idx];
-  const opts = [{ id: 't', text: p.truth, kind: 'truth', authors: [] }];
+  const lies = g.mem.fakeLies || {};
+  let opts = [{ text: p.truth, kind: 'truth', authors: [] }];
   const byText = {};
   for (const u of s.unitOrder) {
-    const l = f.lies[u];
+    const l = lies[u] || (typeof f.lies[u] === 'object' ? f.lies[u] : null);
     if (!l) continue;
     const k = squash(l.text);
     if (byText[k]) byText[k].authors.push(u);
     else {
-      byText[k] = { id: `l${Object.keys(byText).length}`, text: l.text, kind: 'lie', authors: [u] };
+      byText[k] = { text: l.text, kind: 'lie', authors: [u] };
       opts.push(byText[k]);
     }
   }
   for (const h of shuffle(p.lies)) {
     if (opts.length >= Math.max(4, s.unitOrder.length + 1)) break;
-    if (!opts.some((o) => squash(o.text) === squash(h))) opts.push({ id: `h${opts.length}`, text: h, kind: 'house', authors: [] });
+    if (!opts.some((o) => squash(o.text) === squash(h))) opts.push({ text: h, kind: 'house', authors: [] });
   }
-  f.options = shuffle(opts);
+  // Shuffle first, then assign opaque IDs so IDs never reveal truth/lie/house.
+  opts = shuffle(opts).map((o, idx) => ({ ...o, id: `o${idx}` }));
+  g.mem.fakeOpts = opts;
+  f.options = opts.map(({ id, text }) => ({ id, text }));
+  for (const u of s.unitOrder) {
+    const ownOptId = opts.find((o) => o.authors.includes(u))?.id || null;
+    const ownLie = lies[u]?.text || null;
+    for (const pid of s.units[u]?.members || []) {
+      g.setPrivate(pid, { fake: { ownLie, ownOptId } });
+    }
+  }
   f.picks = {};
+  f.crowd = {};
   f.until = g.now() + g.pace(T.pick);
   s.phase = 'pick';
   g.save();
@@ -80,20 +101,32 @@ function choose(g, from, optId) {
   const f = s.fake;
   const uid = g.unitOf(from);
   if (s.phase !== 'pick' || !uid || f.picks[uid]) return;
-  const opt = f.options.find((o) => o.id === optId);
-  if (!opt || opt.authors.includes(uid)) return;
+  const allOpts = g.mem.fakeOpts?.length ? g.mem.fakeOpts : f.options;
+  const opt = allOpts.find((o) => o.id === optId);
+  if (!opt || (opt.authors || []).includes(uid)) return;
   f.picks[uid] = { id: optId, by: from };
   if (s.unitOrder.every((u) => f.picks[u] || !g.unitHere(u))) startReveal(g);
   else g.save();
 }
 
+function crowdPick(g, from, optId) {
+  const s = g.state;
+  const f = s.fake;
+  if (s.phase !== 'pick' || !s.audience[from] || f.crowd[from]) return;
+  if (!f.options.some((o) => o.id === optId)) return;
+  f.crowd[from] = optId;
+  g.save();
+}
+
 function startReveal(g) {
   const s = g.state;
   const f = s.fake;
+  if (g.mem.fakeOpts?.length) f.options = g.mem.fakeOpts;
   const pickedBy = (id) => s.unitOrder.filter((u) => f.picks[u]?.id === id);
+  const truthId = f.options.find((o) => o.kind === 'truth')?.id || 't';
   // Lies that fooled someone first, then the truth.
   f.order = f.options.filter((o) => o.kind !== 'truth' && pickedBy(o.id).length).map((o) => o.id);
-  f.order.push('t');
+  f.order.push(truthId);
   f.step = -1;
   f.truth = FAKEOUT[f.idx].truth;
   f.gained = {};
@@ -133,7 +166,7 @@ export default {
     s.fake = s.fake ?? null;
     if (s.fake) {
       const f = s.fake;
-      for (const k of ['lies', 'rejects', 'picks', 'gained', 'used']) f[k] = f[k] || {};
+      for (const k of ['lies', 'rejects', 'picks', 'gained', 'used', 'crowd']) f[k] = f[k] || {};
       f.options = (f.options || []).map((o) => ({ ...o, authors: o.authors || [] }));
       f.order = f.order || [];
       f.truth = f.truth ?? null;
@@ -148,6 +181,7 @@ export default {
   input(g, from, input) {
     if (input.type === 'lie') submitLie(g, from, input.text);
     if (input.type === 'fpick') choose(g, from, input.id);
+    if (input.type === 'fcrowd') crowdPick(g, from, String(input.id || ''));
   },
   tick(g, now) {
     const s = g.state;

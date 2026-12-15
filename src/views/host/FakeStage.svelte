@@ -12,6 +12,8 @@
   const secs = (until) => Math.max(0, Math.ceil((until - now) / 1000));
   const parts = $derived(f ? f.text.split('____') : ['', '']);
   const pickersOf = (id) => units.filter((u) => f.picks[u.id]?.id === id);
+  const crowdFor = (id) => Object.values(f?.crowd || {}).filter((x) => x === id).length;
+  const crowdTotal = $derived(Object.keys(f?.crowd || {}).length);
   const current = $derived(f && s.phase === 'freveal' && f.step >= 0 ? f.options.find((o) => o.id === f.order[f.step]) : null);
   const revealed = $derived(f && s.phase === 'freveal' ? new Set(f.order.slice(0, f.step + 1)) : new Set());
 </script>
@@ -20,6 +22,7 @@
   <section class="main">
     <div class="qhead">
       <span class="chip sun">Fact {f.round} of {f.rounds}</span>
+      {#if s.phase === 'pick' && crowdTotal}<span class="chip crowd-chip">👀 {crowdTotal} crowd</span>{/if}
     </div>
 
     <div class="qwrap pop-in">
@@ -87,6 +90,9 @@
               {:else}
                 <span class="muted">Nobody picked it.</span>
               {/if}
+              {#if crowdFor(current.id)}
+                <span class="crowd-tag">👀 {crowdFor(current.id)} crowd</span>
+              {/if}
             </div>
           </div>
         {/key}
@@ -108,6 +114,8 @@
     padding: 0.3rem 2.5rem 1rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; font-size: 1.45rem; }
+  .crowd-chip { --c: #ff4fa3; --cd: #a31d5f; }
+  .crowd-tag { background: #ff4fa3; color: #fff; border-radius: 999px; padding: 0.12rem 0.65rem; font-weight: 900; font-size: 0.95rem; }
   .qwrap { width: 100%; max-width: 1260px; }
   .qtext { font-size: clamp(1.9rem, min(calc(3.4 * var(--vw)), calc(5 * var(--vh))), 3.5rem); line-height: 1.2; padding: clamp(1rem, calc(2.6 * var(--vh)), 1.9rem) 2.2rem; text-align: center; }
   .blank {

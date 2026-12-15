@@ -35,6 +35,10 @@
   import KnowStage from '../views/host/KnowStage.svelte';
   import JokesStage from '../views/host/JokesStage.svelte';
   import BlackjackStage from '../views/host/BlackjackStage.svelte';
+  import EmojiStage from '../views/host/EmojiStage.svelte';
+  import CaptionStage from '../views/host/CaptionStage.svelte';
+  import BucketsStage from '../views/host/BucketsStage.svelte';
+  import AuctionStage from '../views/host/AuctionStage.svelte';
   import Backdrop from '../components/Backdrop.svelte';
   import TransitionLayer from '../components/TransitionLayer.svelte';
   import { hostScene, sceneIn } from '../lib/motion.js';
@@ -54,10 +58,11 @@
   import { DEVELOPER } from '../lib/brand.js';
   import Lewis from '../components/Lewis.svelte';
   import { lewis, setLewisOn, hush } from '../lib/presenter.svelte.js';
-  import { lewisReact, lewisHurry } from '../lib/presenter-cues.js';
+  import { lewisReact, lewisHurry, clearCueTimers } from '../lib/presenter-cues.js';
   import { fit } from '../lib/fit.js';
   import { liveAvatars } from '../lib/character.js';
   import { moods, trackMoods } from '../lib/moods.svelte.js';
+  import { keepAwake } from '../lib/wakelock.js';
 
   let { arg = '', watch = '' } = $props();
   // svelte-ignore state_referenced_locally
@@ -70,7 +75,8 @@
   const avatars = $derived(liveAvatars(rawAvatars, s, moods));
   let qr = $state('');
   let url = $state('');
-  let now = $state(Date.now());
+  let dbNow = $state(Date.now());
+  const now = $derived(s?.pausedAt ?? dbNow);
   let muted = $state(isMuted());
   let music = $state(musicEnabled());
   let wins = $state(topWins());
@@ -79,17 +85,36 @@
 
   let host;
   let clock;
+  let releaseWake;
   let unsubAvatars;
   let prev = null;
   let lastTick = null;
 
+  // Track all delayed phase SFX/stamps/music callbacks so they never fire after leaving a phase or unmounting.
+  const phaseTimers = new Set();
+  function after(fn, ms) {
+    const id = setTimeout(() => { phaseTimers.delete(id); fn(); }, ms);
+    phaseTimers.add(id);
+  }
+  function clearPhaseTimers() {
+    for (const id of phaseTimers) clearTimeout(id);
+    phaseTimers.clear();
+  }
+
   async function openRoom(resume) {
+    clearPhaseTimers();
+    clearCueTimers();
     host?.stop();
     unsubAvatars?.();
     prev = null;
     let code = resume ? sessionStorage.getItem('bb-host-code') : null;
     if (!code) {
-      code = newRoomCode();
+      for (let tries = 0; tries < 10; tries++) {
+        const cand = newRoomCode();
+        const exists = await db.get(`rooms/${cand}/state`).catch(() => null);
+        if (!exists) { code = cand; break; }
+      }
+      code = code || newRoomCode();
       sessionStorage.setItem('bb-host-code', code);
     }
     url = joinUrl(code);
@@ -136,17 +161,21 @@
   }
 
   onMount(async () => {
+    releaseWake = keepAwake();
     db = await getDb();
     if (watching) await openWatch();
     else await openRoom(true);
     clock = setInterval(() => {
-      now = db.now();
-      countdownTicks();
+      dbNow = db.now();
+      if (!s?.pausedAt) countdownTicks();
       soundOn = audioReady();
     }, 100);
   });
 
   onDestroy(() => {
+    releaseWake?.();
+    clearPhaseTimers();
+    clearCueTimers();
     host?.stop();
     unsubAvatars?.();
     watchUnsubs.forEach((u) => u && u());
@@ -179,11 +208,15 @@
     bjbet: 'sneaky', bjplay: 'sneaky', bjdealer: 'sneaky', bjresult: 'sneaky',
     lclue: 'think', lreveal: 'think', t5pick: 'think', t5reveal: 'board', hlq: 'think', hlreveal: 'think',
     sdspin: 'board', sdchoose: 'board', sdbet: 'board', sdq: 'think', sdreveal: 'think',
-    sdback: 'final', sdfq: 'final', sdfreveal: 'final', sdfwin: 'final'
+    sdback: 'final', sdfq: 'final', sdfreveal: 'final', sdfwin: 'final',
+    echoose: 'chill', eplay: 'chill', ereveal: 'chill',
+    ccwrite: 'sneaky', ccvote: 'sneaky', ccreveal: 'sneaky',
+    bkq: 'think', bkreveal: 'think',
+    aubid: 'board', auplay: 'think', aureveal: 'board'
   };
   // Phases where the background music stops (Hum Hunt plays its own tune).
   const SILENT = new Set(['uplay', 'uanswer', 'ureveal']);
-  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'mchoose', 'mpick', 'mscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'bjbet', 'bjplay', 'bjdealer', 'bjresult', 'lclue', 'lreveal', 't5pick', 't5reveal', 'hlq', 'hlreveal', 'sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin']);
+  const STAGE = new Set(['question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal', 'spin', 'wq', 'wreveal', 'lie', 'pick', 'freveal', 'dchoose', 'ddraw', 'dreveal', 'pguess', 'preveal', 'cguess', 'creveal', 'tguess', 'treveal', 'mchoose', 'mpick', 'mscore', 'scwrite', 'scdraw', 'scdesc', 'scshow', 'scvote', 'oclue', 'ovote', 'oguess', 'oresult', 'wwrite', 'wguess', 'wshow', 'rready', 'rgo', 'rresult', 'mlook', 'mdraw', 'mreveal', 'hrate', 'hreveal', 'xplay', 'xanswer', 'xreveal', 'uplay', 'uanswer', 'ureveal', 'kwrite', 'kguess', 'kreveal', 'jplay', 'janswer', 'jreveal', 'bjbet', 'bjplay', 'bjdealer', 'bjresult', 'lclue', 'lreveal', 't5pick', 't5reveal', 'hlq', 'hlreveal', 'sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin', 'echoose', 'eplay', 'ereveal', 'ccwrite', 'ccvote', 'ccreveal', 'bkq', 'bkreveal', 'aubid', 'auplay', 'aureveal']);
   const count = (o) => Object.keys(o || {}).length;
 
   function react(a, b) {
@@ -200,6 +233,7 @@
     // Leftover confetti must not rain over the next question (fresh confetti for this moment stays).
     if (a.phase !== b.phase && b.phase !== 'end') fx.calm();
     if (a.phase !== b.phase) {
+      clearPhaseTimers();
       if (SILENT.has(b.phase)) stopMusic();
       else if (b.phase !== 'end' && MUSIC_FOR[b.phase]) playMusic(MUSIC_FOR[b.phase]);
       if (a.phase === 'intro') { sfx.fanfare(); fx.stamp("LET'S PARTY!", MODES[b.settings.game].color, MODES[b.settings.game].name); }
@@ -210,11 +244,23 @@
     lewisReact(a, b);
   }
 
+  function showWhoReveal(b) {
+    const w = b.who;
+    if (!w?.author) return;
+    const right = Object.values(w.guesses).filter((p) => p === w.author).length;
+    sfx.drumroll(0.6);
+    after(() => {
+      if (right) { sfx.correct(); fx.confetti(60, ['#14b8a6', '#ffffff']); }
+      else { sfx.stamp(); }
+      fx.stamp(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
+    }, 700);
+  }
+
   function phaseEffects(a, b) {
     const cb = b.current;
     switch (b.phase) {
       case 'teamdraw': sfx.whoosh(); fx.stamp('TEAM TIME!', '#2f8cff'); break;
-      case 'intro': sfx.whoosh(); setTimeout(() => sfx.reveal(), 400); break;
+      case 'intro': sfx.whoosh(); after(() => sfx.reveal(), 400); break;
       case 'question': if (a.phase === 'board') sfx.whoosh(); break;
       case 'answer': {
         const u = b.units[cb.buzzUnit];
@@ -226,7 +272,7 @@
         if (cb.result === 'correct') {
           const u = b.units[cb.winner];
           sfx.correct();
-          setTimeout(() => sfx.applause(1.4), 250);
+          after(() => sfx.applause(1.4), 250);
           fx.stamp('CORRECT!', '#22c55e', `+${cb.value} ${u?.name || ''}`);
           fx.confetti(110, [u?.color || '#ffc400', '#ffc400', '#ffffff']);
         } else {
@@ -236,7 +282,7 @@
         break;
       case 'finalBet':
         sfx.rise();
-        setTimeout(() => sfx.fanfare(), 600);
+        after(() => sfx.fanfare(), 600);
         fx.stamp('FINAL ROUND!', '#ff3b4f', 'Place your bets!');
         break;
       case 'finalQ': case 'wq': case 'pick': case 'ddraw': sfx.ding(); break;
@@ -255,7 +301,7 @@
       case 't5reveal': {
         const steps = b.top5?.ordered ? 5 : 1;
         sfx.drumroll(0.6);
-        for (let i = 0; i < steps; i++) setTimeout(() => (i === steps - 1 ? sfx.fanfare() : sfx.reveal()), 300 + i * TOP5_T.step);
+        for (let i = 0; i < steps; i++) after(() => (i === steps - 1 ? sfx.fanfare() : sfx.reveal()), 300 + i * TOP5_T.step);
         break;
       }
       case 'sdback':
@@ -269,7 +315,7 @@
         break;
       case 'sdfwin': {
         sfx.bigDrumroll(1.2);
-        setTimeout(() => {
+        after(() => {
           sfx.fanfare(); sfx.applause(2);
           fx.confetti(160, ['#e11d48', '#ffc400', '#ffffff']);
           fx.stamp('CHAMPION!', '#e11d48', b.units[b.sd?.final?.winner]?.name || '');
@@ -288,7 +334,7 @@
         const o = b.odd;
         const away = o.spies.filter((p) => !o.caught.includes(p));
         sfx.drumroll(0.6);
-        setTimeout(() => {
+        after(() => {
           if (away.length) { sfx.sadTrombone(); fx.stamp('SPY ESCAPED!', '#8b5cf6', away.map((p) => b.players[p]?.name).join(' & ')); }
           else { sfx.correct(); fx.confetti(60, ['#8b5cf6', '#ffffff']); fx.stamp(o.word.toUpperCase(), '#8b5cf6', 'was the word'); }
         }, 700);
@@ -296,17 +342,7 @@
       }
       case 'wwrite': sfx.whoosh(); break;
       case 'wguess': sfx.ding(); break;
-      case 'wshow': {
-        const w = b.who;
-        const right = Object.values(w.guesses).filter((p) => p === w.author).length;
-        sfx.drumroll(0.6);
-        setTimeout(() => {
-          if (right) { sfx.correct(); fx.confetti(60, ['#14b8a6', '#ffffff']); }
-          else { sfx.stamp(); }
-          fx.stamp(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
-        }, 700);
-        break;
-      }
+      case 'wshow': showWhoReveal(b); break;
       case 'rready': sfx.whoosh(); break;
       case 'hrate': sfx.whoosh(); break;
       case 'kwrite': sfx.whoosh(); break;
@@ -331,15 +367,15 @@
         const r = b.phase === 'xreveal' ? b.peek : b.phase === 'jreveal' ? b.jokes : b.hum;
         if (r?.result === 'right') {
           sfx.correct(); fx.confetti(60, [b.units[r.winner]?.color || '#22c55e', '#ffffff']);
-          if (r.bonus) setTimeout(() => fx.stamp(`🔥 ${b.streak?.[r.winner] || ''} IN A ROW!`, '#f97316', `+${r.bonus} streak bonus`), 700);
+          if (r.bonus) after(() => fx.stamp(`🔥 ${b.streak?.[r.winner] || ''} IN A ROW!`, '#f97316', `+${r.bonus} streak bonus`), 700);
         }
         else { if (['xanswer', 'uanswer', 'janswer'].includes(a.phase)) sfx.wrong(); else sfx.sadTrombone(); }
         break;
       }
       case 'hreveal': {
         sfx.drumroll(0.8);
-        setTimeout(() => { sfx.reveal(); fx.stamp(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
-        if (b.hot?.hot) setTimeout(() => fx.confetti(50, ['#e0213a', '#ff7a1a']), 1500);
+        after(() => { sfx.reveal(); fx.stamp(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
+        if (b.hot?.hot) after(() => fx.confetti(50, ['#e0213a', '#ff7a1a']), 1500);
         break;
       }
       case 'rgo': if (b.reflex.game !== 'green') sfx.open(); break;
@@ -363,10 +399,10 @@
         const m = b.sketch;
         sfx.drumroll(0.8);
         const top = Object.entries(m.results).filter(([, r]) => r.pts >= 800);
-        setTimeout(() => {
+        after(() => {
           if (top.length) {
             sfx.correct();
-            setTimeout(() => sfx.applause(1.2), 250);
+            after(() => sfx.applause(1.2), 250);
             fx.confetti(90, ['#ec4899', '#ffffff', '#ffc400']);
             fx.stamp('MASTERPIECE!', '#ec4899', top.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (count(m.results)) sfx.reveal();
@@ -377,12 +413,12 @@
       case 'treveal': {
         const l = b.line;
         sfx.drumroll(0.8);
-        l.answer.forEach((_, i) => setTimeout(() => sfx.pinDrop(), 300 + i * 550));
+        l.answer.forEach((_, i) => after(() => sfx.pinDrop(), 300 + i * 550));
         const perfect = Object.entries(l.results).filter(([, r]) => r.perfect);
-        setTimeout(() => {
+        after(() => {
           if (perfect.length) {
             sfx.correct();
-            setTimeout(() => sfx.applause(1.3), 250);
+            after(() => sfx.applause(1.3), 250);
             fx.confetti(100, ['#eab308', '#ffffff', '#ffc400']);
             fx.stamp('PERFECT!', '#eab308', perfect.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (count(l.orders)) sfx.reveal();
@@ -394,13 +430,13 @@
         const c = b.close;
         const n = Object.keys(c.guesses).length;
         sfx.drumroll(1.1);
-        for (let i = 0; i < n; i++) setTimeout(() => sfx.bloop(), 200 + i * 220);
+        for (let i = 0; i < n; i++) after(() => sfx.bloop(), 200 + i * 220);
         const spots = Object.entries(c.results).filter(([, r]) => r.spot);
-        setTimeout(() => {
+        after(() => {
           sfx.pinDrop();
           if (spots.length) {
             sfx.correct();
-            setTimeout(() => sfx.applause(1.4), 250);
+            after(() => sfx.applause(1.4), 250);
             fx.confetti(110, ['#06b6d4', '#ffc400', '#ffffff']);
             fx.stamp('SPOT ON!', '#06b6d4', spots.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (n) sfx.reveal();
@@ -412,13 +448,13 @@
         const p = b.pin;
         sfx.drumroll(1.1);
         const n = Object.keys(p.results).length;
-        for (let i = 0; i < n; i++) setTimeout(() => sfx.pinDrop(), 250 + i * 150);
+        for (let i = 0; i < n; i++) after(() => sfx.pinDrop(), 250 + i * 150);
         const t = 1300 + n * 150;
         const hits = Object.entries(p.results).filter(([, r]) => r.km <= 25);
-        setTimeout(() => {
+        after(() => {
           if (hits.length) {
             sfx.correct();
-            setTimeout(() => sfx.applause(1.4), 250);
+            after(() => sfx.applause(1.4), 250);
             fx.confetti(110, ['#ff8a1f', '#ffc400', '#ffffff']);
             fx.stamp('BULLSEYE!', '#ff8a1f', hits.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (n) sfx.reveal();
@@ -431,7 +467,7 @@
         const cat = WEDGES[w.spin.to];
         if (w.winner) {
           sfx.correct();
-          setTimeout(() => sfx.applause(1.2), 250);
+          after(() => sfx.applause(1.2), 250);
           fx.confetti(100, [cat.color, '#ffffff', '#ffc400']);
           fx.stamp('WEDGE!', cat.color, b.units[w.winner]?.name || '');
         } else {
@@ -447,6 +483,48 @@
         fx.stamp(String(d.reveal || '').toUpperCase(), '#22c55e', count(d.guessed) ? `${count(d.guessed)} got it!` : 'Nobody got it!');
         break;
       }
+      // Emoji Charades
+      case 'echoose': sfx.whoosh(); break;
+      case 'eplay': sfx.ding(); break;
+      case 'ereveal': {
+        const e = b.emoji;
+        if (count(e?.guessed)) { sfx.reveal(); fx.confetti(70, [b.players[e.drawer]?.color || '#f59e0b', '#ffffff']); }
+        else sfx.sadTrombone();
+        fx.stamp(String(e?.reveal || '').toUpperCase(), '#f59e0b', count(e?.guessed) ? `${count(e.guessed)} got it!` : 'Nobody got it!');
+        break;
+      }
+      // Caption Clash
+      case 'ccwrite': sfx.whoosh(); break;
+      case 'ccvote': sfx.ding(); break;
+      case 'ccreveal': {
+        const c = b.cap;
+        if (c?.winner === 'tie') sfx.stamp();
+        else { sfx.correct(); fx.confetti(65, ['#ec4899', '#ffc400', '#ffffff']); }
+        break;
+      }
+      // Two Buckets
+      case 'bkq': sfx.open(); break;
+      case 'bkreveal': {
+        const won = Object.values(b.buckets?.unitPts || {}).some((r) => r.pts > 0);
+        if (won) { sfx.correct(); fx.confetti(35, ['#14b8a6', '#ffc400', '#ffffff']); }
+        else sfx.wrong();
+        break;
+      }
+      // Bid & Name
+      case 'aubid': sfx.whoosh(); break;
+      case 'auplay': sfx.ding(); fx.stamp(`BID: ${b.auc?.bid || 0}!`, '#f97316', b.units[b.auc?.bidder]?.name || ''); break;
+      case 'aureveal': {
+        if (b.auc?.won) {
+          sfx.correct();
+          after(() => sfx.applause(1.2), 250);
+          fx.confetti(90, ['#22c55e', '#ffc400', '#ffffff']);
+          fx.stamp('DELIVERED!', '#22c55e', b.units[b.auc.bidder]?.name || '');
+        } else {
+          sfx.sadTrombone();
+          fx.stamp('BUSTED!', '#ef4444', 'Bluff bonus for rivals!');
+        }
+        break;
+      }
       case 'end':
         stopMusic();
         {
@@ -454,19 +532,19 @@
           const groups = placeGroups(b);
           const win = revealAt(b);
           const winColor = b.units[b.results?.winners?.[0]]?.color;
-          groups.slice(1).reverse().forEach((_, k) => setTimeout(() => sfx.stamp(), placeAt(k)));
-          setTimeout(() => sfx.bigDrumroll((win - drumAt(b)) / 1000), drumAt(b));
-          setTimeout(() => {
+          groups.slice(1).reverse().forEach((_, k) => after(() => sfx.stamp(), placeAt(k)));
+          after(() => sfx.bigDrumroll((win - drumAt(b)) / 1000), drumAt(b));
+          after(() => {
             sfx.crash();
             sfx.fanfare();
             fx.cannon(160, winColor ? [winColor, '#ffc400', '#ffffff'] : null);
             fx.confetti(200);
           }, win);
-          setTimeout(() => fx.cannon(110), win + 1100);
-          setTimeout(() => fx.confetti(140, winColor ? [winColor, '#ffc400', '#ffffff'] : null), win + 2200);
-          setTimeout(() => sfx.applause(3), win + 400);
-          (b.results?.awards || []).forEach((_, i) => setTimeout(() => sfx.ding(), AWARDS_AT(b) + i * AWARD_GAP));
-          setTimeout(() => playMusic('lobby'), win + 4500);
+          after(() => fx.cannon(110), win + 1100);
+          after(() => fx.confetti(140, winColor ? [winColor, '#ffc400', '#ffffff'] : null), win + 2200);
+          after(() => sfx.applause(3), win + 400);
+          (b.results?.awards || []).forEach((_, i) => after(() => sfx.ding(), AWARDS_AT(b) + i * AWARD_GAP));
+          after(() => playMusic('lobby'), win + 4500);
         }
         wins = topWins();
         break;
@@ -480,7 +558,7 @@
       if (b.phase === 'mchoose' && a.phase !== 'mchoose') sfx.whoosh();
       if (b.phase === 'mpick' && a.phase !== 'mpick' && x.mode) {
         sfx.drumroll(0.8);
-        setTimeout(() => { sfx.fanfare(); fx.stamp(MODES[x.mode].name.toUpperCase(), MODES[x.mode].color, 'Next game!'); }, 800);
+        after(() => { sfx.fanfare(); fx.stamp(MODES[x.mode].name.toUpperCase(), MODES[x.mode].color, 'Next game!'); }, 800);
       }
       if (b.phase === 'mscore' && a.phase !== 'mscore') {
         const top = Object.keys(x.place).filter((u) => x.place[u] === 500).map((u) => b.units[u]?.name);
@@ -503,7 +581,7 @@
         const uid = b.final.order[b.final.revealIdx];
         if (b.final.judged[uid]) { sfx.correct(); fx.confetti(70, [b.units[uid].color, '#ffc400']); }
         else sfx.wrong();
-        if (b.final.revealIdx + 1 < b.final.order.length) setTimeout(() => sfx.drumroll(1.6), 1700);
+        if (b.final.revealIdx + 1 < b.final.order.length) after(() => sfx.drumroll(1.6), 1700);
       }
     }
     // Wedge Rush
@@ -514,14 +592,14 @@
       if (b.phase === 'pick' && count(b.fake.picks) > count(a.fake.picks)) sfx.bloop();
       if (b.phase === 'freveal' && b.fake.step > a.fake.step && b.fake.step < b.fake.order.length) {
         const opt = b.fake.options.find((o) => o.id === b.fake.order[b.fake.step]);
-        if (opt?.kind === 'truth') { sfx.correct(); setTimeout(() => sfx.applause(1), 200); fx.confetti(80, ['#22c55e', '#ffffff', '#ffc400']); }
-        else { sfx.stamp(); setTimeout(() => sfx.wrong(), 150); }
+        if (opt?.kind === 'truth') { sfx.correct(); after(() => sfx.applause(1), 200); fx.confetti(80, ['#22c55e', '#ffffff', '#ffc400']); }
+        else { sfx.stamp(); after(() => sfx.wrong(), 150); }
       }
     }
     // Pin Drop
     if (b.pin && a.pin && b.phase === 'pguess' && a.phase === 'pguess') {
       if (count(b.pin.pins) > count(a.pin.pins)) sfx.bloop();
-      if (b.pin.rush > a.pin.rush) setTimeout(() => sfx.rise(), 120);
+      if (b.pin.rush > a.pin.rush) after(() => sfx.rise(), 120);
       if (b.pin.hint && !a.pin.hint) sfx.reveal();
     }
     // Closest Call
@@ -538,7 +616,11 @@
     // Odd One Out
     if (b.odd && a.odd && ['oclue', 'ovote'].includes(b.phase) && (count(b.odd.clues) > count(a.odd.clues) || count(b.odd.votes) > count(a.odd.votes))) sfx.bloop();
     // Who Wrote That?
-    if (b.who && a.who && ['wwrite', 'wguess'].includes(b.phase) && (count(b.who.answers) > count(a.who.answers) || count(b.who.guesses) > count(a.who.guesses))) sfx.bloop();
+    if (b.who && a.who) {
+      if (['wwrite', 'wguess'].includes(b.phase) && (count(b.who.answers) > count(a.who.answers) || count(b.who.guesses) > count(a.who.guesses))) sfx.bloop();
+      if (b.phase === 'wguess' && a.phase === 'wguess' && b.who.idx !== a.who.idx) sfx.ding();
+      if (b.phase === 'wshow' && a.phase === 'wshow' && b.who.idx !== a.who.idx) { clearPhaseTimers(); showWhoReveal(b); }
+    }
     // Hot Take
     if (b.hot && a.hot && b.phase === 'hrate' && count(b.hot.votes) > count(a.hot.votes)) sfx.bloop();
     // Who Knows Who
@@ -555,6 +637,26 @@
       else if (b.doodle.feed.length && b.doodle.feed.at(-1)?.kind === 'close' && JSON.stringify(b.doodle.feed) !== JSON.stringify(a.doodle.feed)) sfx.bloop();
       if (b.doodle.hint !== a.doodle.hint) sfx.reveal();
     }
+    // Emoji Charades
+    if (b.emoji && a.emoji && b.phase === 'eplay' && a.phase === 'eplay') {
+      if (b.emoji.emojis.length > a.emoji.emojis.length) sfx.pop();
+      if (count(b.emoji.guessed) > count(a.emoji.guessed)) sfx.correct();
+      else if (b.emoji.feed.length && b.emoji.feed.at(-1)?.kind === 'close' && JSON.stringify(b.emoji.feed) !== JSON.stringify(a.emoji.feed)) sfx.bloop();
+      if (b.emoji.hint !== a.emoji.hint) sfx.reveal();
+    }
+    // Caption Clash
+    if (b.cap && a.cap) {
+      if (b.phase === 'ccwrite' && count(b.cap.written) > count(a.cap.written)) sfx.bloop();
+      if (b.phase === 'ccvote' && count(b.cap.voted) > count(a.cap.voted)) sfx.bloop();
+    }
+    // Two Buckets
+    if (b.buckets && a.buckets && b.phase === 'bkq' && count(b.buckets.locked) > count(a.buckets.locked)) sfx.bloop();
+    // Bid & Name
+    if (b.auc && a.auc) {
+      if (b.phase === 'aubid' && b.auc.bid > a.auc.bid) sfx.pick();
+      if (b.phase === 'auplay' && b.auc.found.length > a.auc.found.length) sfx.correct();
+      else if (b.phase === 'auplay' && b.auc.lastMiss && b.auc.lastMiss.id !== a.auc.lastMiss?.id) sfx.wrong();
+    }
   }
 
   function deadline() {
@@ -568,6 +670,10 @@
       case 'wq': return s.wedge?.until;
       case 'lie': case 'pick': return s.fake?.until;
       case 'ddraw': return s.doodle?.until;
+      case 'eplay': return s.emoji?.until;
+      case 'ccwrite': case 'ccvote': return s.cap?.until;
+      case 'bkq': return s.buckets?.until;
+      case 'aubid': case 'auplay': return s.auc?.until;
       case 'pguess': return s.pin?.until;
       case 'cguess': return s.close?.until;
       case 'mchoose': return s.mix?.until;
@@ -671,9 +777,30 @@
   let winH = $state(1080);
   let stageH = $state(0);
   const lewisSize = $derived(compact ? (winH / tv.z < 900 ? 112 : 140) : 172);
+  function onKeydown(e) {
+    if (watching || !host || e.repeat) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+    if (e.code === 'Space') {
+      if (s?.phase === 'intro' || (s?.wait && s.wait.phase === s.phase)) {
+        e.preventDefault();
+        host.advance();
+      }
+    } else if (e.code === 'KeyP') {
+      if (s && !['lobby', 'end'].includes(s.phase)) {
+        e.preventDefault();
+        host.togglePause();
+      }
+    }
+  }
+  function confirmHome(e) {
+    if (!watching && s && !['lobby', 'end'].includes(s.phase)) {
+      if (!window.confirm('Leave this game and return home?')) e.preventDefault();
+    }
+  }
 </script>
 
-<svelte:window bind:innerHeight={winH} />
+<svelte:window bind:innerHeight={winH} onkeydown={onKeydown} />
 
 <div class="screen" class:stage>
   <Backdrop {stage} />
@@ -681,7 +808,7 @@
   <TransitionLayer {s} />
 
   <header>
-    <a href="#/" class="home" aria-label="Home"><Logo size={0.5} /></a>
+    <a href="#/" class="home" aria-label="Home" onclick={confirmHome}><Logo size={0.5} /></a>
     {#if s}
       <span class="sticker code">Room <b>{s.code}</b></span>
       {#if watching}<span class="pill mode">👀 Watching</span>{/if}
@@ -706,6 +833,10 @@
         </button>
       {/if}
       {#if !watching}
+        {#if s && !['lobby', 'end'].includes(s.phase)}
+          <button class="icon-btn" onclick={() => host?.togglePause()} aria-label={s.pausedAt ? 'Resume game' : 'Pause game'} title={s.pausedAt ? 'Resume (P)' : 'Pause (P)'}>{s.pausedAt ? '▶️' : '⏸️'}</button>
+          <button class="icon-btn" onclick={() => { if (window.confirm('Return everyone to the lobby? The current game ends.')) host?.forceLobby(); }} aria-label="Return to lobby" title="Return to lobby">🏠</button>
+        {/if}
         <button class="icon-btn" onclick={newRoom} aria-label="New room" title="New room">↻</button>
       {/if}
     </div>
@@ -719,13 +850,13 @@
   {:else if !s}
     <div class="center"><h2>{watching ? 'Connecting to the big screen…' : 'Opening room…'}</h2></div>
   {:else if s.phase === 'lobby'}
-    <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} />
+    <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
   {:else if s.phase === 'teamdraw'}
     <TeamDrawView {s} {avatars} {now} />
   {:else if s.phase === 'intro'}
     <IntroView {s} {now} />
   {:else if s.phase === 'end' && s.results}
-    <EndView {s} {avatars} />
+    <EndView {s} {avatars} {db} />
   {:else if game === 'board'}
     <BoardStage {s} {avatars} {now} />
   {:else if game === 'wedge'}
@@ -772,6 +903,14 @@
     <HiloStage {s} {avatars} {now} />
   {:else if game === 'showdown'}
     <ShowdownStage {s} {avatars} {now} />
+  {:else if game === 'emoji'}
+    <EmojiStage {s} {avatars} {now} />
+  {:else if game === 'caption'}
+    <CaptionStage {s} {avatars} {now} />
+  {:else if game === 'buckets'}
+    <BucketsStage {s} {avatars} {now} />
+  {:else if game === 'auction'}
+    <AuctionStage {s} {avatars} {now} />
   {/if}
   </div>{/key}
   </div></div>
@@ -796,6 +935,22 @@
       {#key lewis.text}<div class="says">{lewis.text}</div>{/key}
     {/if}
   </div>
+
+  {#if s?.pausedAt}
+    <div class="pause-overlay" role="status">
+      <div class="pause-card card pop-in">
+        <div class="bigemoji">⏸️</div>
+        <h1>Game Paused</h1>
+        <p class="muted">Timers are frozen.</p>
+        {#if !watching}
+          <div class="pause-actions">
+            <button class="btn green big" onclick={() => host?.togglePause()}>▶ Resume (P)</button>
+            <button class="btn ghost" onclick={() => { if (window.confirm('Return everyone to the lobby?')) host?.forceLobby(); }}>🏠 Return to lobby</button>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -859,4 +1014,17 @@
   .round .says { bottom: 108px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }
+
+  .pause-overlay {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(15, 8, 42, 0.72); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 2rem;
+  }
+  .pause-card {
+    display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+    padding: 2rem 2.6rem; text-align: center; max-width: 460px; width: 100%;
+  }
+  .pause-card h1 { margin: 0; font-size: 2.6rem; }
+  .pause-card p { margin: 0; font-size: 1.15rem; }
+  .pause-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; margin-top: 0.4rem; }
 </style>

@@ -248,6 +248,38 @@
   "text": "It's Blackjack! Place your bets. Ace the robot is feeling lucky tonight."
  },
  {
+  "id": "dd25affcba0c7875",
+  "text": "Emoji Charades! No words, no drawings, just emojis. Time to prove your texting degree paid off!"
+ },
+ {
+  "id": "d0201af77a633100",
+  "text": "It's Emoji Charades! Build clues with up to six emojis while everyone races to guess."
+ },
+ {
+  "id": "8844751be86fce21",
+  "text": "Caption Clash! Write your funniest caption for the photo, then go head to head for the votes!"
+ },
+ {
+  "id": "bf24452f86b30877",
+  "text": "It's Caption Clash! Holiday snaps, dramatic scenes, and ruthless one-on-one comedy battles."
+ },
+ {
+  "id": "013989c04757abc2",
+  "text": "Two Buckets! Two choices, one quick decision. Keep your streak alive!"
+ },
+ {
+  "id": "a1cf03e036c178d3",
+  "text": "It's Two Buckets! Real or fake, IKEA or Swedish town? Sort fast before the clock runs out!"
+ },
+ {
+  "id": "fa66f495f6e920be",
+  "text": "Bid and Name! Bid how many you can name, then prove you weren't bluffing!"
+ },
+ {
+  "id": "40dec1a08d01f7c3",
+  "text": "It's Bid and Name! Talk big in the auction, deliver under pressure, or hand points to your rivals!"
+ },
+ {
   "id": "a96ca422401fa72c",
   "text": "Pick a tile, any tile!"
  },
@@ -1546,6 +1578,134 @@
  {
   "id": "0173c8b9331401d1",
   "text": "Next up, Who Knows Who! How well do you know each other?"
+ },
+ {
+  "id": "2cea0bd8e48e5000",
+  "text": "Next up, Emoji Charades! Speak fluent emoji!"
+ },
+ {
+  "id": "1f1c5a4e48d43dad",
+  "text": "Next up, Caption Clash! Bring your best jokes."
+ },
+ {
+  "id": "ebbaf718944e40f2",
+  "text": "Next up, Two Buckets! Sort fast, think faster."
+ },
+ {
+  "id": "6b005ff46c671d24",
+  "text": "Next up, Bid and Name! Time to back up your boasts."
+ },
+ {
+  "id": "afb30567a2ceb746",
+  "text": "Picking a secret phrase! Choose something fun to translate into emojis."
+ },
+ {
+  "id": "8362f2b2baf38648",
+  "text": "Time to pick a phrase! Easy, medium, or feeling brave?"
+ },
+ {
+  "id": "07b3dcf0d38e8627",
+  "text": "Emojis incoming! Guess what it means on your phone!"
+ },
+ {
+  "id": "e74ddc0abc2feff3",
+  "text": "No letters allowed! Decode those emojis, quick!"
+ },
+ {
+  "id": "23ccd63b3702c535",
+  "text": "Aha! Now those emojis make complete sense. Mostly."
+ },
+ {
+  "id": "79fdf1572bfbc843",
+  "text": "Brilliant clue-giving! Or brilliant guessing. Either way!"
+ },
+ {
+  "id": "a8d9d40ca662c1e3",
+  "text": "Nobody got it! Those emojis will remain an ancient mystery."
+ },
+ {
+  "id": "74d793c21dd234ab",
+  "text": "Stumped the whole room! Maybe one more emoji next time."
+ },
+ {
+  "id": "82e43f9304c5c65a",
+  "text": "Look at that photo! Write your funniest caption on your phone."
+ },
+ {
+  "id": "1c0369b60dafec9d",
+  "text": "Time to get witty! Caption this scene, everybody."
+ },
+ {
+  "id": "89486f78ea8722e0",
+  "text": "Head to head! Vote for the funnier caption on your phone."
+ },
+ {
+  "id": "c01f2efddeac38ca",
+  "text": "Two captions enter, one caption wins! Cast your votes."
+ },
+ {
+  "id": "93263765c9d68d44",
+  "text": "And the crowd has spoken! Comedy gold!"
+ },
+ {
+  "id": "1dd13ff719368519",
+  "text": "A worthy winner! Somebody book them a comedy special."
+ },
+ {
+  "id": "4374461e5562f709",
+  "text": "A dead heat! Equally hilarious, apparently."
+ },
+ {
+  "id": "64216e2c1679d604",
+  "text": "Split right down the middle! A tie!"
+ },
+ {
+  "id": "6894de8c6dae5661",
+  "text": "Two buckets! Tap the right one fast!"
+ },
+ {
+  "id": "56ed2bbc078e86f2",
+  "text": "Quick decision time! Which bucket does it belong in?"
+ },
+ {
+  "id": "ddc9acaf20457c9b",
+  "text": "What a sorting streak! Unstoppable!"
+ },
+ {
+  "id": "ea1e774433cde33b",
+  "text": "On fire! Right bucket after right bucket!"
+ },
+ {
+  "id": "f6d7bbac9902b0a4",
+  "text": "Bidding is open! How many can you name? Don't get carried away!"
+ },
+ {
+  "id": "5aae38f8cc6c2953",
+  "text": "Place your bids! Talk big, or let someone else walk into the trap."
+ },
+ {
+  "id": "1a9ddcef8bb2b59f",
+  "text": "Sold! Now prove it! Name them all before the clock runs out!"
+ },
+ {
+  "id": "c79d079ef0e4a404",
+  "text": "The gavel's down! Fingers flying, start naming!"
+ },
+ {
+  "id": "ba98b1358070a75e",
+  "text": "They actually did it! Delivered under pressure!"
+ },
+ {
+  "id": "423de1a7f2b96b6b",
+  "text": "Bid met! What an absolute powerhouse of trivia!"
+ },
+ {
+  "id": "99fb0231d13a65d9",
+  "text": "Busted! Overpromised and underdelivered. Bonus points for everyone else!"
+ },
+ {
+  "id": "7a1aebf78d50565c",
+  "text": "Out of time! That bluff just paid out to the whole room!"
  },
  {
   "id": "d11ca54c43b5410e",

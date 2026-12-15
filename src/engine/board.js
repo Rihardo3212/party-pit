@@ -5,6 +5,7 @@ import { lengthOf } from '../lib/modes.js';
 import { shuffle, pick } from './util.js';
 
 export const T = {
+  pick: 25000,          // auto-pick a tile if the chooser is idle
   buzz: 10000,          // buzzers stay open
   answer: 10000,        // pick an option after buzzing
   reveal: 4600,         // answer stays on screen (long enough to read it on the phone too)
@@ -32,18 +33,30 @@ function newBoard(g) {
   for (let c = 0; c < cats.length; c++) {
     for (let r = 0; r < len.rows; r++) q[`${c}-${r}`] = pick(questionsForTier(cats[c].id, r));
   }
-  s.board = { cats: cats.map((c) => ({ id: c.id, name: c.name, icon: c.icon })), rows: len.rows, used: {}, q, noFinal: !!len.noFinal };
+  s.board = { cats: cats.map((c) => ({ id: c.id, name: c.name, icon: c.icon })), rows: len.rows, used: {}, q, noFinal: !!len.noFinal, pickUntil: g.now() + g.pace(T.pick) };
   s.turn = pick(s.unitOrder);
   s.current = null;
   s.final = null;
   s.phase = 'board';
 }
 
-function pickTile(g, from, c, r) {
+function autoPickTile(g) {
+  const s = g.state;
+  const free = [];
+  for (let c = 0; c < s.board.cats.length; c++) {
+    for (let r = 0; r < s.board.rows; r++) if (!s.board.used[`${c}-${r}`]) free.push([c, r]);
+  }
+  if (!free.length) return;
+  const [c, r] = pick(free);
+  const from = s.units[s.turn]?.members?.[0] || s.order[0];
+  if (from) pickTile(g, from, c, r, true);
+}
+
+function pickTile(g, from, c, r, force = false) {
   const s = g.state;
   const uid = g.unitOf(from);
-  if (s.phase !== 'board' || !uid) return;
-  if (uid !== s.turn && g.unitHere(s.turn)) return;
+  if (s.phase !== 'board' || (!force && !uid)) return;
+  if (!force && uid !== s.turn && g.unitHere(s.turn)) return;
   if (!s.board.cats[c] || r < 0 || r >= s.board.rows || s.board.used[`${c}-${r}`]) return;
 
   const cat = s.board.cats[c];
@@ -73,6 +86,7 @@ function pickTile(g, from, c, r) {
   };
   s.phase = 'question';
   g.mem.pendingBuzzes = [];
+  g.mem.buzzOpenAt = null;
   save(g);
 }
 
@@ -97,7 +111,7 @@ function settleBuzz(g) {
   s.current.buzzer = first.id;
   s.current.buzzUnit = first.uid;
   // How fast they buzzed after the buzzers opened (for the Fastest Finger award).
-  g.mem.buzzMs = s.current.closeAt ? first.ts - (s.current.closeAt - T.buzz) : null;
+  g.mem.buzzMs = g.mem.buzzOpenAt ? Math.max(0, first.ts - g.mem.buzzOpenAt) : null;
   s.current.answerUntil = g.now() + g.pace(T.answer);
   s.phase = 'answer';
   save(g);
@@ -133,7 +147,9 @@ function resolve(g, right, chosen) {
   } else {
     s.phase = 'question';
     cur.open = true;
-    cur.closeAt = g.now() + g.pace(T.buzz);
+    const now = g.now();
+    g.mem.buzzOpenAt = now;
+    cur.closeAt = now + g.pace(T.buzz);
     save(g);
   }
 }
@@ -196,7 +212,7 @@ function bet(g, from, amount) {
   if (s.phase !== 'finalBet' || !uid || s.final.bets[uid] !== undefined) return;
   s.final.bets[uid] = Math.max(0, Math.min(maxBet(s, uid), Math.round(Number(amount) || 0)));
   s.final.betBy[uid] = from;
-  if (s.unitOrder.every((u) => s.final.bets[u] !== undefined)) startFinalQuestion(g);
+  if (s.unitOrder.every((u) => s.final.bets[u] !== undefined || !g.unitHere(u))) startFinalQuestion(g);
   else save(g);
 }
 
@@ -214,7 +230,7 @@ function finalAnswer(g, from, input) {
   if (s.phase !== 'finalQ' || !uid || s.final.answers[uid]) return;
   if (!Number.isInteger(input.i) || input.i < 0 || input.i > 3) return;
   s.final.answers[uid] = { i: input.i, by: from };
-  if (s.unitOrder.every((u) => s.final.answers[u])) endFinalQuestion(g);
+  if (s.unitOrder.every((u) => s.final.answers[u] || !g.unitHere(u))) endFinalQuestion(g);
   else save(g);
 }
 
@@ -277,6 +293,7 @@ export default {
 
   stop(g) {
     clearTimeout(g.mem.buzzTimer);
+    g.mem.buzzTimer = null;
   },
 
   input(g, from, input) {
@@ -299,11 +316,15 @@ export default {
     const cur = s.current;
     const f = s.final;
     switch (s.phase) {
+      case 'board':
+        if (s.board?.pickUntil && now >= s.board.pickUntil) autoPickTile(g);
+        break;
       case 'question':
         if (!cur) break;
         if (!cur.open && now >= cur.openAt) {
           cur.open = true;
-          cur.closeAt = now + T.buzz;
+          g.mem.buzzOpenAt = now;
+          cur.closeAt = now + g.pace(T.buzz);
           save(g);
         } else if (cur.open && cur.closeAt && now >= cur.closeAt && !g.mem.buzzTimer) {
           reveal(g, 'nobody');
@@ -317,7 +338,7 @@ export default {
           s.board.used[`${cur.c}-${cur.r}`] = true;
           s.current = null;
           if (Object.keys(s.board.used).length >= s.board.cats.length * s.board.rows) { if (s.board.noFinal) g.finish(); else startFinal(g); }
-          else { s.phase = 'board'; save(g); }
+          else { s.board.pickUntil = now + g.pace(T.pick); s.phase = 'board'; save(g); }
         }
         break;
       case 'finalBet':

@@ -60,7 +60,8 @@
             {#if cards.length}
               <div class="ptot" class:bust={t > 21}>
                 {#if s.phase === 'bjresult' && h.out}
-                  <span class="out {h.out}">{OUT[h.out]}</span> {b.points[p.id] ? `+${b.points[p.id]}` : ''}
+                  {@const dp = b.points[p.id] || 0}
+                  <span class="out {h.out}">{OUT[h.out]}</span> {dp > 0 ? `+${dp}` : dp < 0 ? `−${-dp}` : ''}
                 {:else}
                   {t > 21 ? 'BUST' : isBlackjack(cards) ? '21!' : t}{h.done && s.phase === 'bjplay' ? ' ✋' : ''}
                 {/if}

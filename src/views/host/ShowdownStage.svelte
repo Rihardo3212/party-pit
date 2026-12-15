@@ -23,6 +23,8 @@
   const pickersOf = (i) => answerers.filter((p) => sd.answers[p.id] === i);
   const stars = (uid) => f?.stars?.[uid] || 0;
   const backersOf = (uid) => players.filter((p) => f?.backs?.[p.id] === uid);
+  const crowdBackersOf = (uid) => Object.values(f?.crowdBacks || {}).filter((x) => x === uid).length;
+  const crowdPicksOf = (i) => Object.values(f?.crowdPicks || {}).filter((x) => x === i).length;
 </script>
 
 {#if sd}
@@ -87,7 +89,12 @@
         {#each sd.question.options as o, i}
           <div class="opt big flip-in" style="animation-delay:{120 + i * 80}ms" class:correct={revealQ && i === sd.answer} class:faded={revealQ && i !== sd.answer}>
             <span class="coin l{i}">{'ABCD'[i]}</span> {o}
-            {#if revealQ}<span class="pickers">{#each pickersOf(i) as p (p.id)}<Avatar src={avatars[p.id]} color={colorOf(p)} name={p.name} size={30} />{/each}</span>{/if}
+            {#if revealQ}
+              <span class="pickers">
+                {#each pickersOf(i) as p (p.id)}<Avatar src={avatars[p.id]} color={colorOf(p)} name={p.name} size={30} />{/each}
+                {#if s.phase === 'sdfreveal' && crowdPicksOf(i)}<span class="crowd-tag">👀 {crowdPicksOf(i)}</span>{/if}
+              </span>
+            {/if}
           </div>
         {/each}
       </div>{/key}
@@ -128,6 +135,7 @@
             <Avatar src={avatars[u.id]} color={u.color} name={u.name} size={110} full={!s.teamMode} />
             <span class="dn">{u.name}</span>
             <span class="fans">{#each backersOf(u.id) as p (p.id)}<Avatar src={avatars[p.id]} color={colorOf(p)} name={p.name} size={32} />{/each}</span>
+            {#if crowdBackersOf(u.id)}<span class="crowd-tag">👀 {crowdBackersOf(u.id)} crowd</span>{/if}
           </div>
           {#if i === 0}<span class="vsx">VS</span>{/if}
         {/each}
@@ -144,6 +152,7 @@
         <Avatar src={avatars[w.id]} color={w.color} name={w.name} size={150} full={!s.teamMode} pose="own" />
         <h1>{w.name} {s.teamMode ? 'win' : 'wins'} the Showdown!</h1>
         <span class="pill ok">+{POINTS.win}</span>
+        {#if crowdBackersOf(w.id)}<span class="crowd-tag">👀 {crowdBackersOf(w.id)} in the crowd called it!</span>{/if}
       </div>
       {#if Object.keys(f.paid).length}
         <div class="paid">
@@ -163,6 +172,7 @@
     padding: 0.3rem 2.2rem 0.8rem; max-width: 1400px; width: 100%; margin: 0 auto; position: relative; z-index: 1;
   }
   .qhead { display: flex; gap: 0.7rem; align-items: center; font-size: 1.4rem; }
+  .crowd-tag { background: #ff4fa3; color: #fff; border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 900; font-size: 0.9rem; display: inline-flex; align-items: center; }
   .landed {
     font-family: var(--font-display); font-size: 2.6rem; color: #fff; background: var(--c); border-radius: 999px; padding: 0.1em 0.9em 0.18em;
     box-shadow: none; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);

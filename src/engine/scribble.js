@@ -26,12 +26,15 @@ function startRound(g) {
   const c = s.chain;
   c.round += 1;
   c.order = shuffle(g.playersHere());
-  c.len = Math.max(2, Math.min(c.order.length, c.steps));
+  let len = Math.max(2, Math.min(c.order.length, c.steps));
+  if (len >= 3 && len % 2 === 0) len -= 1; // odd step count so chains end on a text caption
+  c.len = len;
   c.path = `chain/r${c.round}`;
   g.db.remove(g.path(c.path));
   c.texts = {};
   c.drawn = {};
   c.votes = {};
+  c.crowd = {};
   c.gained = {};
   c.step = -1;
   nextStep(g, c.round === 1 ? T.intro : 0);
@@ -87,6 +90,7 @@ function startShow(g) {
   c.showIdx = 0;
   c.showStep = 0;
   c.votes = {};
+  c.crowd = {};
   c.tallied = false;
   c.until = g.now() + T.showText;
   s.phase = 'scshow';
@@ -103,6 +107,7 @@ function advanceShow(g) {
     return;
   }
   c.votes = {};
+  c.crowd = {};
   c.tallied = false;
   c.until = g.now() + g.pace(T.vote);
   s.phase = 'scvote';
@@ -127,6 +132,16 @@ function vote(g, from, k) {
   else g.save();
 }
 
+function crowdVote(g, from, k) {
+  const s = g.state;
+  const c = s.chain;
+  if (s.phase !== 'scvote' || c.tallied || !s.audience[from] || c.crowd[from] !== undefined) return;
+  k = Number(k);
+  if (!Number.isInteger(k) || k < 0 || k >= c.len) return;
+  c.crowd[from] = k;
+  g.save();
+}
+
 function tally(g) {
   const c = g.state.chain;
   c.gained = {};
@@ -143,6 +158,7 @@ function nextChain(g) {
     c.showIdx += 1;
     c.showStep = 0;
     c.votes = {};
+    c.crowd = {};
     c.gained = {};
     c.tallied = false;
     c.until = g.now() + T.showText;
@@ -157,7 +173,7 @@ export default {
     s.chain = s.chain ?? null;
     if (s.chain) {
       const c = s.chain;
-      for (const k of ['texts', 'drawn', 'done', 'votes', 'gained']) c[k] = c[k] || {};
+      for (const k of ['texts', 'drawn', 'done', 'votes', 'gained', 'crowd']) c[k] = c[k] || {};
       c.order = c.order || [];
       c.tallied = !!c.tallied;
     }
@@ -172,6 +188,7 @@ export default {
   input(g, from, input) {
     if (input.type === 'scstep') stepInput(g, from, input.text);
     if (input.type === 'scvote') vote(g, from, input.k);
+    if (input.type === 'sccrowd') crowdVote(g, from, input.k);
   },
   tick(g, now) {
     const s = g.state;
@@ -180,6 +197,9 @@ export default {
     if (['scwrite', 'scdesc'].includes(s.phase) && now >= c.until) endStep(g);
     else if (s.phase === 'scdraw' && now >= c.until + T.grace) endStep(g);
     else if (s.phase === 'scshow' && now >= c.until) advanceShow(g);
-    else if (s.phase === 'scvote' && now >= c.until) { if (c.tallied) nextChain(g); else tally(g); }
+    else if (s.phase === 'scvote') {
+      if (c.tallied) { if (g.resultDone(c.until)) nextChain(g); }
+      else if (now >= c.until) tally(g);
+    }
   }
 };

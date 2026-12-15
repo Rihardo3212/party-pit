@@ -294,8 +294,8 @@ export const MODES = {
     ],
     min: 3,
     lengths: {
-      quick: { label: 'Quick', detail: '4 steps · ~8 min', rounds: 1, steps: 4 },
-      full: { label: 'Full', detail: '6 steps · ~14 min', rounds: 1, steps: 6 },
+      quick: { label: 'Quick', detail: '3 steps · ~7 min', rounds: 1, steps: 3 },
+      full: { label: 'Full', detail: '5 steps · ~12 min', rounds: 1, steps: 5 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 1, steps: 3, hidden: true }
     }
   },
@@ -411,20 +411,20 @@ export const MODES = {
     id: 'blackjack',
     group: 'action',
     steps: [
-      { icon: '🪙', label: 'Bet 100, 200 or 300' },
-      { icon: '🃏', label: 'Hit or stand on your phone' },
-      { icon: '🤖', label: 'Beat Ace, the robot dealer', tag: '2× bet' },
-      { icon: '🂡', label: 'Blackjack!', tag: '3× bet' }
+      { icon: '🪙', label: 'Start with 1000 chips & bet' },
+      { icon: '🃏', label: 'Hit, stand or double' },
+      { icon: '🤖', label: 'Beat Ace, the robot dealer', tag: '+bet' },
+      { icon: '🂡', label: 'Blackjack!', tag: '+2× bet' }
     ],
     name: 'Blackjack',
     icon: '🃏',
     color: '#15803d',
     tagline: 'Get close to 21. Beat the robot.',
     how: [
-      'Everyone plays their own hand against Ace, the robot dealer.',
-      'Bet 100, 200 or 300 on your phone. Then tap Hit for another card or Stand to stop. Double doubles your bet for one last card.',
-      'Get closer to 21 than Ace without going over. Win = 2× your bet, Blackjack = 3×, a tie gives half back.',
-      'Going over 21 is a bust. In teams, the best hand counts for the team.'
+      'Everyone starts with 1000 chips and plays their own hand against Ace, the robot dealer.',
+      'Bet 100, 200 or 300 on your phone. Then tap Hit for another card, Stand to stop, or Double for one last card at 2× bet.',
+      'Beat Ace to win +bet (Blackjack = +2× bet). Lose or bust = −bet (never below 0). Tie = keep your chips.',
+      'In teams, the best hand counts for the team.'
     ],
     min: 1,
     lengths: {
@@ -621,6 +621,113 @@ export const MODES = {
       full: { label: 'Full', detail: '18 questions + final · ~25 min', rounds: 18 },
       tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
     }
+  },
+  emoji: {
+    id: 'emoji',
+    group: 'drawing',
+    steps: [
+      { icon: '🤫', label: 'Pick a secret phrase' },
+      { icon: '🎭', label: 'Build clues with emojis' },
+      { icon: '⌨️', label: 'Everyone guesses live' },
+      { icon: '⚡', label: 'Faster = more points' }
+    ],
+    name: 'Emoji Charades',
+    icon: '🎭',
+    color: '#f59e0b',
+    tagline: 'Clues in emojis only. Can they guess it?',
+    how: [
+      'One player picks a secret movie, food, or phrase.',
+      'They build clues using up to 6 emojis from the palette (no letters!).',
+      'Everyone else types guesses live on their phone. Faster guesses score more.',
+      'The clue-giver scores for every correct guess. Hard phrases pay double.'
+    ],
+    min: 2,
+    lengths: {
+      quick: { label: 'Quick', detail: 'Everyone clues once · ~7 min', perPlayer: 1, minRounds: 3, maxRounds: 6 },
+      full: { label: 'Full', detail: 'Everyone clues twice · ~14 min', perPlayer: 2, minRounds: 6, maxRounds: 12 },
+      mix: { label: 'Mix', detail: 'mix', perPlayer: 1, minRounds: 2, maxRounds: 2, hidden: true },
+      tiny: { label: 'Tiny', detail: 'test', perPlayer: 1, minRounds: 1, maxRounds: 1, hidden: true }
+    }
+  },
+  caption: {
+    id: 'caption',
+    group: 'social',
+    steps: [
+      { icon: '📸', label: 'See the scene' },
+      { icon: '✍️', label: 'Write a funny caption' },
+      { icon: '⚔️', label: 'Captions clash 1v1' },
+      { icon: '🏆', label: 'Funniest line wins' }
+    ],
+    name: 'Caption Clash',
+    icon: '📸',
+    color: '#ec4899',
+    tagline: 'Caption the scene, then battle head to head.',
+    how: [
+      'A landmark photo and prompt appear on the big screen.',
+      'Everyone secretly writes their funniest caption on their phone.',
+      'Captions go head to head in 1v1 battles while everyone else votes.',
+      'Earn +250 per vote, +400 for winning the clash, and +200 for a clean sweep!'
+    ],
+    min: 2,
+    lengths: {
+      quick: { label: 'Quick', detail: '3 scenes · ~8 min', rounds: 3 },
+      full: { label: 'Full', detail: '5 scenes · ~14 min', rounds: 5 },
+      mix: { label: 'Mix', detail: 'mix', rounds: 1, hidden: true },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true }
+    }
+  },
+  buckets: {
+    id: 'buckets',
+    group: 'trivia',
+    steps: [
+      { icon: '🗂️', label: 'See two buckets' },
+      { icon: '⚡', label: 'Sort each item fast' },
+      { icon: '✅', label: 'Right = +points' },
+      { icon: '🔥', label: 'Keep your streak alive' }
+    ],
+    name: 'Two Buckets',
+    icon: '🗂️',
+    color: '#14b8a6',
+    tagline: 'IKEA or Swedish town? Sort fast!',
+    how: [
+      'Each burst gives two buckets — like IKEA vs Swedish Town, or Real Animal vs Fake.',
+      'Tap the right bucket on your phone as fast as you can.',
+      'Right = 300 + speed bonus, plus a growing streak bonus for consecutive hits.'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '10 items · ~5 min', rounds: 10 },
+      full: { label: 'Full', detail: '16 items · ~8 min', rounds: 16 },
+      mix: { label: 'Mix', detail: 'mix', rounds: 4, hidden: true },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 2, hidden: true }
+    }
+  },
+  auction: {
+    id: 'auction',
+    group: 'trivia',
+    steps: [
+      { icon: '🔨', label: 'Bid how many you can name' },
+      { icon: '⬆️', label: 'Outbid or pass' },
+      { icon: '⌨️', label: 'Winner names them fast' },
+      { icon: '💥', label: 'Deliver or bust!' }
+    ],
+    name: 'Bid & Name',
+    icon: '🔨',
+    color: '#f97316',
+    tagline: 'Bid high, then prove you can name them all.',
+    how: [
+      'A broad category appears — like Pixar Movies or European Capitals.',
+      'Bid how many you think you can name before time runs out, or pass.',
+      'The highest bidder has to type that many unique valid answers.',
+      'Hit your bid for big points! Bust, and everyone else scores a bluff bonus.'
+    ],
+    min: 1,
+    lengths: {
+      quick: { label: 'Quick', detail: '4 auctions · ~8 min', rounds: 4 },
+      full: { label: 'Full', detail: '7 auctions · ~14 min', rounds: 7 },
+      mix: { label: 'Mix', detail: 'mix', rounds: 2, hidden: true },
+      tiny: { label: 'Tiny', detail: 'test', rounds: 1, hidden: true }
+    }
   }
 };
 
@@ -632,7 +739,7 @@ export const PACE = {
   relaxed: { label: 'Relaxed', icon: '🛋️', x: 1.9, detail: 'Lots of time to talk it over, the VIP taps Next' }
 };
 
-export const MODE_LIST = ['mix', 'showdown', 'board', 'wedge', 'ladder', 'top5', 'hilo', 'fakeout', 'pindrop', 'closest', 'timeline', 'peek', 'hum', 'whowrote', 'oddone', 'hottake', 'know', 'jokes', 'doodle', 'scribble', 'sketch', 'reflex', 'blackjack'];
+export const MODE_LIST = ['mix', 'showdown', 'board', 'wedge', 'ladder', 'top5', 'hilo', 'buckets', 'auction', 'fakeout', 'pindrop', 'closest', 'timeline', 'peek', 'hum', 'caption', 'whowrote', 'oddone', 'hottake', 'know', 'jokes', 'doodle', 'emoji', 'scribble', 'sketch', 'reflex', 'blackjack'];
 
 // Mode groups for the picker, home page and How to play page.
 export const GROUPS = [
@@ -642,6 +749,7 @@ export const GROUPS = [
   { id: 'drawing', label: 'Drawing', icon: '✏️' },
   { id: 'action', label: 'Action', icon: '⚡' }
 ];
+export const MIX_GROUP_IDS = GROUPS.filter((g) => g.id !== 'mix').map((g) => g.id);
 export const modesIn = (g) => MODE_LIST.filter((id) => MODES[id].group === g);
 export const GROUP_LIST = GROUPS.filter((g) => modesIn(g.id).length);
 
