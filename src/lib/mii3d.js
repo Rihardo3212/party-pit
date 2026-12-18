@@ -1,6 +1,6 @@
 // 3D Nintendo Mii-style character builder & animator using Three.js.
 // Uses the exact same compact character recipe from ./character.js (v: 1) so all existing
-// saved characters, palettes, parts, moods, poses, and face sliders work seamlessly in 3D!
+// saved characters, palettes, parts, moods, poses, and face sliders work seamlessly in 3D.
 
 import {
   SKINS, HAIR_COLORS, EYE_COLORS, COLORS, POSES,
@@ -18,12 +18,15 @@ const grow = (v, down, up) => 1 + v * (v < 0 ? down : up);
 // 6 Mii head shape proportions: [sx, sy, sz, jaw, chin, cheek]
 const HEAD_SHAPES = [
   [1.00, 1.00, 0.96,  0.00,  0.00,  0.04], // 0: classic round Mii
-  [0.88, 1.08, 0.92, -0.04, -0.02,  0.00], // 1: tall oval
-  [1.04, 1.00, 0.95,  0.14,  0.06,  0.00], // 2: square jaw
-  [0.95, 1.02, 0.96,  0.06,  0.02,  0.10], // 3: pear / chubby cheeks
-  [1.02, 1.01, 0.95, -0.10, -0.08,  0.03], // 4: heart / pointed chin
-  [1.10, 0.93, 0.98,  0.04,  0.02,  0.08]  // 5: wide chibi
+  [0.88, 1.10, 0.92, -0.05, -0.02,  0.00], // 1: tall slim oval
+  [1.04, 1.00, 0.95,  0.16,  0.05,  0.02], // 2: square jaw
+  [0.93, 1.02, 0.96,  0.08,  0.02,  0.14], // 3: pear / chubby cheeks
+  [1.03, 1.02, 0.95, -0.10, -0.06,  0.04], // 4: heart / pointed chin
+  [1.12, 0.92, 0.98,  0.04,  0.02,  0.08]  // 5: wide chibi
 ];
+
+// Spherical UV span covering the front face cleanly without edge distortion.
+const UV_SPAN = Math.PI * 0.56;
 
 function paletteOf(c) {
   return {
@@ -34,6 +37,35 @@ function paletteOf(c) {
     x: COLORS[c.xc] || COLORS[0],
     top: COLORS[c.tc] || COLORS[0],
     pants: COLORS[c.pc] || COLORS[0]
+  };
+}
+
+// Convert a 512x512 face-canvas coordinate to the exact 3D point on the sculpted head surface.
+function faceToHead3D(cx, cy, dims, radiusScale = 1.0) {
+  const u = cx / 512;
+  const v = 1 - cy / 512;
+  const theta = ((u - 0.5) / 0.48) * UV_SPAN;
+  const phi = ((v - 0.5) / 0.48) * UV_SPAN;
+  const cp = Math.cos(phi);
+  return {
+    x: Math.sin(theta) * cp * dims.sx * radiusScale,
+    y: Math.sin(phi) * dims.sy * radiusScale,
+    z: Math.cos(theta) * cp * dims.sz * radiusScale,
+    theta,
+    phi
+  };
+}
+
+function faceLayoutCanvas(c) {
+  const half = Math.max(22, 56 + off(c, 'eyX') * 6.0);
+  const y = 248 - off(c, 'eyY') * 7.2;
+  const s = grow(off(c, 'eyS'), 0.055, 0.10);
+  const r = off(c, 'eyR') * 4;
+  const w = off(c, 'eyW');
+  return {
+    L: { x: 256 - half, y: y - w * 4.8, s: s * (1 - w * 0.03), r: -r },
+    R: { x: 256 + half, y: y + w * 4.8, s: s * (1 + w * 0.03), r },
+    half, y, s
   };
 }
 
@@ -157,6 +189,12 @@ function drawEye(ctx, x, y, c, K, mood, side, blink) {
       ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#140f24';
       ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(4, -3.5, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.ellipse(0, 0, 27, 15, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
       break;
   }
   ctx.restore();
@@ -166,7 +204,7 @@ function drawBrows(ctx, c, K, mood, F) {
   if (!c.br) return;
   const col = shade(K.hair, -0.22);
   const bs = grow(off(c, 'brS'), 0.07, 0.07);
-  const by = (e) => e.y - 46 * Math.max(0.75, e.s) - off(c, 'brY') * 5.8;
+  const by = (e) => e.y - 44 * Math.max(0.75, e.s) - off(c, 'brY') * 5.5;
   const bt = off(c, 'brR') * 3;
   const dy = mood === 'shock' ? -18 : mood === 'happy' || mood === 'cheer' ? -7 : 0;
   const tilt = mood === 'sad' ? -16 : mood === 'shock' ? -4 : 0;
@@ -301,35 +339,35 @@ function drawFacialHair(ctx, c, K) {
   if (c.fh === 1) { // stubble
     ctx.globalAlpha = 0.28;
     ctx.beginPath();
-    ctx.moveTo(126, 308);
-    ctx.bezierCurveTo(146, 395, 210, 422, 256, 422);
-    ctx.bezierCurveTo(302, 422, 366, 395, 386, 308);
-    ctx.bezierCurveTo(362, 350, 316, 376, 256, 376);
-    ctx.bezierCurveTo(196, 376, 150, 350, 126, 308);
+    ctx.moveTo(116, 304);
+    ctx.bezierCurveTo(136, 405, 204, 442, 256, 442);
+    ctx.bezierCurveTo(308, 442, 376, 405, 396, 304);
+    ctx.bezierCurveTo(368, 354, 320, 382, 256, 382);
+    ctx.bezierCurveTo(192, 382, 144, 354, 116, 304);
     ctx.fill();
   } else if (c.fh === 4) { // soul patch / goatee
     ctx.beginPath();
     ctx.moveTo(230, 370 + moShift);
-    ctx.bezierCurveTo(235, 408 + moShift, 277, 408 + moShift, 282, 370 + moShift);
+    ctx.bezierCurveTo(235, 412 + moShift, 277, 412 + moShift, 282, 370 + moShift);
     ctx.closePath(); ctx.fill();
   } else if (c.fh === 5) { // full beard
     ctx.beginPath();
-    ctx.moveTo(116, 286);
-    ctx.bezierCurveTo(122, 394, 186, 438, 256, 438);
-    ctx.bezierCurveTo(326, 438, 390, 394, 396, 286);
-    ctx.bezierCurveTo(378, 316, 358, 330, 336, 330);
-    ctx.bezierCurveTo(318, 372, 294, 382, 256, 382);
-    ctx.bezierCurveTo(218, 382, 194, 372, 176, 330);
-    ctx.bezierCurveTo(154, 330, 134, 316, 116, 286);
+    ctx.moveTo(106, 276);
+    ctx.bezierCurveTo(112, 404, 182, 464, 256, 464);
+    ctx.bezierCurveTo(330, 464, 400, 404, 406, 276);
+    ctx.bezierCurveTo(384, 314, 360, 330, 336, 330);
+    ctx.bezierCurveTo(318, 374, 294, 386, 256, 386);
+    ctx.bezierCurveTo(218, 386, 194, 374, 176, 330);
+    ctx.bezierCurveTo(152, 330, 128, 314, 106, 276);
     ctx.fill();
   } else if (c.fh === 6) { // chin strap
     ctx.beginPath();
-    ctx.moveTo(116, 278);
-    ctx.bezierCurveTo(126, 392, 192, 432, 256, 432);
-    ctx.bezierCurveTo(320, 432, 386, 392, 396, 278);
-    ctx.lineTo(380, 278);
-    ctx.bezierCurveTo(372, 376, 314, 412, 256, 412);
-    ctx.bezierCurveTo(198, 412, 140, 376, 132, 278);
+    ctx.moveTo(104, 266);
+    ctx.bezierCurveTo(116, 408, 186, 464, 256, 464);
+    ctx.bezierCurveTo(326, 464, 396, 408, 408, 266);
+    ctx.lineTo(382, 266);
+    ctx.bezierCurveTo(372, 378, 314, 424, 256, 424);
+    ctx.bezierCurveTo(198, 424, 140, 378, 130, 266);
     ctx.closePath(); ctx.fill();
   }
   if (c.fh === 2 || c.fh === 5) { // classic moustache
@@ -360,34 +398,34 @@ function drawFacialHair(ctx, c, K) {
 
 function drawMarks(ctx, c, K) {
   ctx.save();
-  // Subtle natural Mii rosy cheek glow even on default faces (keeps clay warm!)
+  // Subtle natural Mii rosy cheek glow
   ctx.fillStyle = '#ff6b8b';
-  ctx.globalAlpha = c.mk === 2 ? 0.38 : 0.10;
-  ctx.beginPath(); ctx.ellipse(166, 306, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(346, 306, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = c.mk === 2 ? 0.42 : 0.10;
+  ctx.beginPath(); ctx.ellipse(164, 304, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(348, 304, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 1;
 
   switch (c.mk) {
     case 1: // freckles
-      ctx.fillStyle = shade(K.skin, -0.32);
-      for (const [x, y] of [[170, 292], [186, 305], [164, 310], [342, 292], [326, 305], [348, 310]]) {
-        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shade(K.skin, -0.34);
+      for (const [x, y] of [[168, 292], [184, 305], [162, 310], [344, 292], [328, 305], [350, 310]]) {
+        ctx.beginPath(); ctx.arc(x, y, 4.8, 0, Math.PI * 2); ctx.fill();
       }
       break;
     case 3: // war paint
       ctx.strokeStyle = K.x; ctx.lineWidth = 10; ctx.lineCap = 'round';
-      for (const [x1, y1, x2, y2] of [[152, 288, 190, 296], [152, 308, 190, 314], [360, 288, 322, 296], [360, 308, 322, 314]]) {
+      for (const [x1, y1, x2, y2] of [[148, 286, 188, 294], [148, 306, 188, 312], [364, 286, 324, 294], [364, 306, 324, 312]]) {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
       break;
     case 4: // cheek star
       ctx.fillStyle = GOLD;
-      drawStar(ctx, 342, 310, 18);
+      drawStar(ctx, 344, 308, 19);
       ctx.fill();
       break;
     case 5: // beauty mole
-      ctx.fillStyle = shade(K.skin, -0.5);
-      ctx.beginPath(); ctx.arc(320, 322, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = shade(K.skin, -0.52);
+      ctx.beginPath(); ctx.arc(322, 322, 6.2, 0, Math.PI * 2); ctx.fill();
       break;
   }
   ctx.restore();
@@ -399,17 +437,7 @@ export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false) {
   ctx.fillStyle = K.skin;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Layout eyes on the 512x512 face canvas (center = 256, 256)
-  const half = Math.max(22, 56 + off(c, 'eyX') * 6.2);
-  const y = 248 - off(c, 'eyY') * 7.6;
-  const s = grow(off(c, 'eyS'), 0.055, 0.10);
-  const r = off(c, 'eyR') * 4;
-  const w = off(c, 'eyW');
-  const F = {
-    L: { x: 256 - half, y: y - w * 5.0, s: s * (1 - w * 0.03), r: -r },
-    R: { x: 256 + half, y: y + w * 5.0, s: s * (1 + w * 0.03), r },
-    half, y, s
-  };
+  const F = faceLayoutCanvas(c);
 
   drawMarks(ctx, c, K);
   drawFacialHair(ctx, c, K);
@@ -439,16 +467,177 @@ export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false) {
 function clayMat(THREE, color, opts = {}) {
   return new THREE.MeshStandardMaterial({
     color,
-    roughness: opts.roughness ?? 0.52,
+    roughness: opts.roughness ?? 0.48,
     metalness: opts.metalness ?? 0.04,
     ...opts
   });
 }
 
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function smoothstep(a, b, x) {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+/** Build a smooth tapered 3D curved hair lock / horn along control points. */
+function makeTaperedTube(THREE, pts, radiusFn, mat, segs = 22, radialSegs = 12, squashFn = null) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const frames = curve.computeFrenetFrames(segs, false);
+  const positions = [];
+  const indices = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const p = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    const r = Math.max(0.002, radiusFn(t));
+    const [sqN, sqB] = squashFn ? squashFn(t) : [1, 1];
+    for (let j = 0; j <= radialSegs; j++) {
+      const a = (j / radialSegs) * Math.PI * 2;
+      const ca = Math.cos(a) * r * sqN;
+      const sa = Math.sin(a) * r * sqB;
+      positions.push(
+        p.x + N.x * ca + B.x * sa,
+        p.y + N.y * ca + B.y * sa,
+        p.z + N.z * ca + B.z * sa
+      );
+    }
+  }
+  const stride = radialSegs + 1;
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * stride + j;
+      const b = (i + 1) * stride + j;
+      const c = (i + 1) * stride + (j + 1);
+      const d = i * stride + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/**
+ * Build a solid, watertight skull-conforming Nintendo Mii hair shell!
+ * `radiusFn(nx, ny, nz, az, el)` returns the radial distance from head center (head surface is 0.46):
+ *  - > 0.46 sits cleanly outside the head as sculpted hair
+ *  - < 0.45 tucks seamlessly inside the head so the face opening has crisp organic edges with zero paper-thin gaps!
+ */
+function makeHairShell(THREE, mat, radiusFn, segW = 48, segH = 36) {
+  const geo = new THREE.SphereGeometry(1, segW, segH);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = pos.getX(i);
+    const ny = pos.getY(i);
+    const nz = pos.getZ(i);
+    // az = 0 at front (+Z), ±PI at back (-Z), +PI/2 on right (+X), -PI/2 on left (-X)
+    const az = Math.atan2(nx, nz);
+    const el = Math.asin(Math.max(-1, Math.min(1, ny)));
+    const r = radiusFn(nx, ny, nz, az, el);
+    pos.setXYZ(i, nx * r, ny * r, nz * r);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** Build a sculpted back-and-sides hair drape (Long straight / Bob / Long wavy) that blends seamlessly into the crown and NEVER blocks the face. */
+function makeBackDrape(THREE, mat, {
+  topY = 0.36,
+  bottomY = -0.64,
+  openAngle = 0.96, // radians on each side of front +Z left open for the face!
+  topR = 0.495,
+  profileFn = null,
+  segU = 38,
+  segV = 24
+}) {
+  const startA = openAngle;
+  const sweepA = Math.PI * 2 - openAngle * 2;
+  const positions = [];
+  const indices = [];
+
+  const evalPt = (u, v, inner) => {
+    const a = startA + u * sweepA; // a=PI is straight back (-Z)
+    // Taper the front cheek edges back gracefully near the top so there is zero vertical boxy corner!
+    const edgeFade = smoothstep(0, 0.16, u) * smoothstep(0, 0.16, 1 - u);
+    const y = topY + (bottomY - topY) * v;
+    const thick = (0.032 + 0.042 * edgeFade) * (1 - v * 0.25) * smoothstep(0, 0.15, v);
+    // Near the top (v -> 0), curve radius smoothly inward to follow the spherical skull crown!
+    const crownCurve = Math.sqrt(Math.max(0.25, 1 - Math.pow(Math.max(0, y) / 0.56, 2)));
+    const topBlend = smoothstep(0, 0.28, v);
+    const desiredR = profileFn ? profileFn(u, v, a) : topR + v * 0.04;
+    const baseR = desiredR * topBlend + (0.485 * crownCurve) * (1 - topBlend);
+    // Slightly tuck the front-most edge into the temple/cheek contour so 3/4 view is silky-smooth
+    const edgeTuck = (1 - edgeFade) * 0.045;
+    const r = (inner ? Math.max(0.18, baseR - thick) : baseR) - edgeTuck;
+    const yOff = v > 0.85 && !inner ? (1 - edgeFade) * 0.055 : 0;
+    return [Math.sin(a) * r, y + yOff, Math.cos(a) * r];
+  };
+
+  const strideU = segU + 1;
+  const strideV = segV + 1;
+  const ringCount = strideU * strideV;
+
+  for (let side = 0; side < 2; side++) {
+    for (let iv = 0; iv <= segV; iv++) {
+      const v = iv / segV;
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = iu / segU;
+        const [x, y, z] = evalPt(u, v, side === 1);
+        positions.push(x, y, z);
+      }
+    }
+  }
+
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * strideU + iu;
+      const b = a + 1;
+      const c = (iv + 1) * strideU + iu;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+      const ia = ringCount + a;
+      const ib = ringCount + b;
+      const ic = ringCount + c;
+      const id = ringCount + d;
+      indices.push(ia, ib, ic, ib, id, ic);
+    }
+  }
+  // Stitch bottom rim & side edges so drape is watertight
+  for (let iu = 0; iu < segU; iu++) {
+    const o1 = segV * strideU + iu, o2 = o1 + 1;
+    const i1 = ringCount + o1, i2 = ringCount + o2;
+    indices.push(o1, i1, o2, o2, i1, i2);
+  }
+  for (let iv = 0; iv < segV; iv++) {
+    const o1 = iv * strideU, o2 = (iv + 1) * strideU;
+    const i1 = ringCount + o1, i2 = ringCount + o2;
+    indices.push(o1, i1, o2, o2, i1, i2);
+    const r1 = iv * strideU + segU, r2 = (iv + 1) * strideU + segU;
+    const ir1 = ringCount + r1, ir2 = ringCount + r2;
+    indices.push(r1, r2, ir1, r2, ir2, ir1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  return mesh;
+}
+
 function buildHeadGeometry(THREE, hdIndex) {
   const [sx, sy, sz, jaw, chin, cheek] = HEAD_SHAPES[hdIndex] || HEAD_SHAPES[0];
   const R = 0.46;
-  const geo = new THREE.SphereGeometry(R, 40, 32);
+  const geo = new THREE.SphereGeometry(R, 48, 36);
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
 
@@ -458,22 +647,21 @@ function buildHeadGeometry(THREE, hdIndex) {
     let z = pos.getZ(i);
     const nx = x / R, ny = y / R, nz = z / R;
 
-    // Smooth Nintendo Mii sculpting
-    let fx = sx;
-    let fy = sy;
-    let fz = sz;
-    if (ny < 0) {
-      // Lower face: jaw width & chin taper
+    let fx = sx, fy = sy, fz = sz;
+    if (hdIndex === 2) {
+      // Smooth superellipsoid squircle (rounded-square head with zero mid-cheek crease!)
+      const p = 3.2;
+      const superR = Math.pow(Math.pow(Math.abs(nx), p) + Math.pow(Math.abs(ny), p) + Math.pow(Math.abs(nz), p), -1 / p);
+      const blend = 1 + (superR - 1) * 0.58;
+      fx = 0.99 * blend;
+      fy = 0.97 * blend;
+      fz = 0.94 * blend;
+    } else if (ny < 0) {
       const t = -ny;
-      fx *= 1 + jaw * t * 0.7 + cheek * Math.sin(t * Math.PI) * 0.7;
-      fz *= 1 + chin * t * 0.35;
-      if (hdIndex === 2 && t > 0.25 && t < 0.85) {
-        // Gentle squircle jawline
-        fx *= 1 + 0.08 * Math.pow(Math.abs(nx), 1.5);
-      }
-      if (hdIndex === 4 && t > 0.45) {
-        // Heart chin taper
-        fx *= 1 - 0.22 * (t - 0.45);
+      fx *= 1 + jaw * t * 0.55 + cheek * Math.sin(t * Math.PI) * 0.65;
+      fz *= 1 + chin * t * 0.3;
+      if (hdIndex === 4 && t > 0.35) {
+        fx *= 1 - 0.26 * (t - 0.35);
       }
     }
     x *= fx;
@@ -481,14 +669,19 @@ function buildHeadGeometry(THREE, hdIndex) {
     z *= fz;
     pos.setXYZ(i, x, y, z);
 
-    // Front-hemisphere planar-spherical UV mapping for crisp, seam-free face painting.
-    // Back hemisphere maps cleanly to the solid skin corner (0.02, 0.02).
-    if (nz > -0.04) {
-      const u = 0.5 + (nx / 1.0) * 0.44;
-      const v = 0.5 + (ny / 1.0) * 0.44;
-      uv.setXY(i, Math.min(0.98, Math.max(0.02, u)), Math.min(0.98, Math.max(0.02, v)));
+    // True spherical equidistant UV projection on front hemisphere for distortion-free Mii faces
+    if (nz > -0.06) {
+      const theta = Math.atan2(nx, Math.max(0.001, nz));
+      const phi = Math.asin(Math.max(-1, Math.min(1, ny)));
+      const u = 0.5 + (theta / UV_SPAN) * 0.48;
+      const v = 0.5 + (phi / UV_SPAN) * 0.48;
+      if (u >= 0.02 && u <= 0.98 && v >= 0.02 && v <= 0.98) {
+        uv.setXY(i, u, v);
+      } else {
+        uv.setXY(i, 0.01, 0.01);
+      }
     } else {
-      uv.setXY(i, 0.02, 0.02);
+      uv.setXY(i, 0.01, 0.01);
     }
   }
   geo.computeVertexNormals();
@@ -498,64 +691,96 @@ function buildHeadGeometry(THREE, hdIndex) {
 function addNose(THREE, headGroup, c, K, dims) {
   const noseGroup = new THREE.Group();
   const s = grow(off(c, 'noS'), 0.06, 0.12);
-  const ny = -0.05 + off(c, 'noY') * 0.015;
-  noseGroup.position.set(0, ny, dims.sz * 0.96);
+  const noseCanvasY = 294 - off(c, 'noY') * 5.6;
+  const pt = faceToHead3D(256, noseCanvasY, dims, 0.99);
+  noseGroup.position.set(0, pt.y, pt.z);
   noseGroup.scale.setScalar(s);
 
-  const skinDark = clayMat(THREE, shade(K.skin, -0.09), { roughness: 0.45 });
-  const nostrilMat = clayMat(THREE, shade(K.skin, -0.45), { roughness: 0.8 });
+  const skinDark = clayMat(THREE, shade(K.skin, -0.09), { roughness: 0.46 });
+  const nostrilMat = clayMat(THREE, shade(K.skin, -0.45), { roughness: 0.78 });
 
   switch (c.no) {
-    case 0: { // cute button
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), skinDark);
-      m.scale.set(1.1, 0.85, 0.9);
+    case 0: { // cute button nose
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.052, 18, 14), skinDark);
+      m.scale.set(1.18, 0.84, 0.76);
+      m.position.z = 0.012;
       noseGroup.add(m);
       break;
     }
-    case 1: { // round bulb
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 14), skinDark);
-      m.scale.set(1.0, 0.95, 1.05);
+    case 1: { // plump round bulb
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.078, 20, 16), skinDark);
+      m.scale.set(1.02, 0.96, 0.92);
+      m.position.z = 0.024;
       noseGroup.add(m);
       break;
     }
-    case 2: { // classic Nintendo Mii triangular wedge nose!
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.16, 3), skinDark);
-      cone.rotation.x = Math.PI * 0.14;
-      cone.rotation.y = Math.PI;
-      cone.position.set(0, 0.01, 0.03);
-      noseGroup.add(cone);
+    case 2: { // classic sculpted Nintendo Mii triangular wedge nose
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.085);
+      shape.lineTo(0.055, -0.042);
+      shape.quadraticCurveTo(0, -0.058, -0.055, -0.042);
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.045,
+        bevelEnabled: true,
+        bevelThickness: 0.018,
+        bevelSize: 0.014,
+        bevelSegments: 4
+      });
+      // Taper the top of the bridge flush into the face
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        const z = p.getZ(i);
+        const factor = smoothstep(0.095, -0.055, y);
+        p.setZ(i, z * (0.28 + 0.72 * factor));
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, skinDark);
+      m.position.set(0, 0.01, -0.008);
+      noseGroup.add(m);
       break;
     }
     case 3: { // wide friendly nose with nostrils
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), skinDark);
-      m.scale.set(1.45, 0.72, 0.85);
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.068, 18, 14), skinDark);
+      m.scale.set(1.42, 0.70, 0.74);
+      m.position.z = 0.014;
       noseGroup.add(m);
       for (const sx of [-0.042, 0.042]) {
-        const n = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), nostrilMat);
-        n.position.set(sx, -0.02, 0.045);
-        noseGroup.add(n);
-      }
-      break;
-    }
-    case 4: { // tiny subtle nose
-      for (const sx of [-0.032, 0.032]) {
         const n = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), nostrilMat);
-        n.position.set(sx, 0, 0.015);
+        n.scale.set(1.1, 0.8, 0.5);
+        n.position.set(sx, -0.018, 0.056);
         noseGroup.add(n);
       }
       break;
     }
-    default: { // cute pig snout
-      const pig = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.075, 20), clayMat(THREE, '#ff9fbd', { roughness: 0.42 }));
+    case 4: { // minimalist twin nostril dots with tiny bridge bump
+      const tiny = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), clayMat(THREE, shade(K.skin, -0.04)));
+      tiny.scale.set(1.4, 0.65, 0.55);
+      tiny.position.set(0, 0.004, 0.004);
+      noseGroup.add(tiny);
+      for (const sx of [-0.032, 0.032]) {
+        const n = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), nostrilMat);
+        n.scale.set(1, 0.9, 0.45);
+        n.position.set(sx, -0.004, 0.022);
+        noseGroup.add(n);
+      }
+      break;
+    }
+    default: { // cute pink pig snout
+      const pig = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.082, 0.090, 0.065, 24),
+        clayMat(THREE, '#ff9fbd', { roughness: 0.42 })
+      );
       pig.rotation.x = Math.PI / 2;
-      pig.scale.set(1.2, 1, 0.85);
-      pig.position.z = 0.02;
+      pig.scale.set(1.22, 1, 0.84);
+      pig.position.z = 0.022;
       noseGroup.add(pig);
-      const darkPink = clayMat(THREE, '#c2577a', { roughness: 0.7 });
+      const darkPink = clayMat(THREE, '#c2577a', { roughness: 0.72 });
       for (const sx of [-0.036, 0.036]) {
-        const n = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), darkPink);
-        n.scale.set(0.9, 1.25, 0.5);
-        n.position.set(sx, 0, 0.06);
+        const n = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), darkPink);
+        n.scale.set(0.85, 1.32, 0.42);
+        n.position.set(sx, 0, 0.056);
         noseGroup.add(n);
       }
       break;
@@ -566,402 +791,971 @@ function addNose(THREE, headGroup, c, K, dims) {
 
 function addEars(THREE, headGroup, c, K, dims) {
   const skinMat = clayMat(THREE, K.skin);
-  const innerMat = clayMat(THREE, shade(K.skin, -0.14));
+  const innerMat = clayMat(THREE, shade(K.skin, -0.15));
   for (const side of [-1, 1]) {
     if (c.ex === 8) {
-      // Pointed elf ears
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 12), skinMat);
-      cone.position.set(side * (dims.sx + 0.10), 0.04 + off(c, 'exY') * 0.015, -0.02);
-      cone.rotation.z = -side * (Math.PI * 0.42 - off(c, 'exR') * 0.03);
-      cone.scale.setScalar(grow(off(c, 'exS'), 0.05, 0.08));
-      headGroup.add(cone);
-    } else {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), skinMat);
-      ear.scale.set(0.65, 1.0, 0.65);
-      ear.position.set(side * (dims.sx * 0.98), -0.02, -0.03);
+      // Sculpted pointed elf ears sweeping cleanly outward & slightly back
+      const sc = grow(off(c, 'exS'), 0.05, 0.08);
+      const ear = makeTaperedTube(
+        THREE,
+        [
+          [side * (dims.sx * 0.88), -0.02, -0.02],
+          [side * (dims.sx * 1.16), 0.04, -0.04],
+          [side * (dims.sx * 1.44), 0.14, -0.08]
+        ],
+        (t) => 0.085 * (1 - t * 0.88),
+        skinMat,
+        14,
+        10,
+        () => [0.55, 1.0]
+      );
+      ear.position.y = off(c, 'exY') * 0.016;
+      ear.rotation.z = -side * (off(c, 'exR') * 0.025);
+      ear.scale.setScalar(sc);
       headGroup.add(ear);
-      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), innerMat);
-      inner.scale.set(0.5, 0.8, 0.5);
-      inner.position.set(side * (dims.sx * 0.99), -0.02, 0.015);
+    } else {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), skinMat);
+      ear.scale.set(0.58, 1.0, 0.65);
+      ear.position.set(side * (dims.sx * 0.97), -0.025, -0.03);
+      headGroup.add(ear);
+      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), innerMat);
+      inner.scale.set(0.45, 0.78, 0.42);
+      inner.position.set(side * (dims.sx * 0.99), -0.025, 0.01);
       headGroup.add(inner);
     }
   }
 }
 
+/* ---------- Sculpted 3D Nintendo Mii Hairstyles (hr 0..13) ---------- */
+
+// Hats that snugly cover the crown dome (we subtly tuck top crown lift so hair never pokes through!)
+const DOME_HATS = new Set([1, 2, 4, 5, 9]);
+
 function addHair(THREE, headGroup, c, K, dims) {
   if (!c.hr) return;
   const g = new THREE.Group();
-  const mat = clayMat(THREE, K.hair, { roughness: 0.44, metalness: 0.05 });
+  const mat = clayMat(THREE, K.hair, { roughness: 0.42, metalness: 0.06 });
   const tieMat = clayMat(THREE, K.x, { roughness: 0.35 });
   const sx = dims.sx / 0.46;
   const sy = dims.sy / 0.46;
   const sz = dims.sz / 0.46;
   g.scale.set(sx, sy, sz);
 
-  // Helper: smooth Mii hair dome cap wrapping top & back of head
-  const cap = (r = 0.485, phiStart = 0, phiLen = Math.PI * 2, thetaLen = Math.PI * 0.56, yOff = 0.03, zOff = -0.03) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24, phiStart, phiLen, 0, thetaLen), mat);
-    m.position.set(0, yOff, zOff);
-    m.rotation.x = -0.28;
-    return m;
-  };
-  const puff = (x, y, z, r, scx = 1, scy = 1, scz = 1) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
-    m.position.set(x, y, z);
-    m.scale.set(scx, scy, scz);
-    return m;
-  };
+  const hasDomeHat = DOME_HATS.has(c.ht);
+  // Subtle crown tuck when wearing a dome hat so hair never clips through the hat top
+  const crownCap = (r, ny) => (hasDomeHat && ny > 0.32 ? Math.min(r, 0.486) : r);
+
+  // Standard Mii short-crop skull shell with smooth sculpted hairline & temple sideburns
+  const makeShortShell = ({
+    lift = 0.042,
+    bangDip = 0.0,
+    partX = -0.25,
+    napeY = -0.42,
+    sideburns = true,
+    straightFringe = false,
+    centerPart = false,
+    shaggy = false
+  } = {}) => makeHairShell(THREE, mat, (nx, ny, nz, az, el) => {
+    const absAz = Math.abs(az); // 0 = front, PI = back
+    // Face opening mask: 0 = open face, 1 = covered by hair
+    let hairlineEl;
+    if (absAz < 1.18) {
+      // Front forehead & temples
+      const t = absAz / 1.18;
+      if (straightFringe) {
+        // Neat straight bob fringe dipping cleanly down over forehead
+        hairlineEl = 0.36 + 0.04 * t * t;
+      } else if (centerPart) {
+        // Soft M-arch parting in center sweeping down around temples
+        hairlineEl = 0.56 - 0.24 * Math.sin(t * Math.PI * 0.85) - 0.14 * t;
+      } else if (shaggy) {
+        // Jagged playful bangs
+        const jag = Math.sin(az * 7.5) * 0.07 + Math.cos(az * 13) * 0.035;
+        hairlineEl = 0.42 + jag - 0.16 * t;
+      } else {
+        // Classic Nintendo Mii gentle curved swoosh hairline
+        const partNotch = Math.exp(-Math.pow((az - partX) * 4.0, 2)) * 0.11;
+        hairlineEl = 0.48 - bangDip + partNotch - 0.18 * Math.pow(t, 1.5);
+      }
+      // Sideburn dip right in front of ears
+      if (sideburns && absAz > 0.92 && absAz < 1.25) {
+        hairlineEl -= 0.28 * Math.sin(((absAz - 0.92) / 0.33) * Math.PI);
+      }
+    } else {
+      // Sides behind ears & back of head down to nape
+      const backT = (absAz - 1.18) / (Math.PI - 1.18);
+      hairlineEl = Math.asin(napeY) + (1 - backT) * 0.24;
+    }
+
+    const mask = smoothstep(hairlineEl - 0.10, hairlineEl + 0.06, el);
+    const baseThick = 0.495 + lift * Math.max(0, ny) * 0.85;
+    // Slight plush volume around bangs and crown
+    const wave = shaggy ? Math.sin(az * 9 + el * 4) * 0.012 : 0;
+    const r = 0.425 + mask * (baseThick + wave - 0.425);
+    return crownCap(r, ny);
+  });
 
   switch (c.hr) {
-    case 1: // Classic Mii short crop with swoopy bangs
-      g.add(cap(0.488, 0, Math.PI * 2, Math.PI * 0.58, 0.025, -0.035));
-      g.add(puff(-0.18, 0.30, 0.34, 0.16, 1.35, 0.72, 0.85));
-      g.add(puff(0.14, 0.32, 0.34, 0.16, 1.4, 0.68, 0.85));
-      g.add(puff(0.0, 0.38, 0.28, 0.17, 1.35, 0.65, 0.9));
-      break;
-    case 2: { // Close buzz cut
-      const buzzMat = clayMat(THREE, shade(K.hair, 0.08), { roughness: 0.8 });
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.474, 30, 22, 0, Math.PI * 2, 0, Math.PI * 0.5), buzzMat);
-      m.position.set(0, 0.01, -0.02);
-      m.rotation.x = -0.25;
-      g.add(m);
-      break;
-    }
-    case 3: // Spiky tuft crown
-      g.add(cap(0.486, 0, Math.PI * 2, Math.PI * 0.56, 0.02, -0.03));
-      for (const [x, y, z, rx, rz, h] of [
-        [0, 0.58, 0.04, 0.1, 0, 0.34],
-        [-0.22, 0.52, 0.06, 0.12, 0.45, 0.30],
-        [0.22, 0.52, 0.06, 0.12, -0.45, 0.30],
-        [-0.36, 0.38, 0.02, 0.1, 0.82, 0.25],
-        [0.36, 0.38, 0.02, 0.1, -0.82, 0.25],
-        [0, 0.46, 0.28, 0.45, 0, 0.24],
-        [-0.18, 0.44, -0.18, -0.4, 0.35, 0.26],
-        [0.18, 0.44, -0.18, -0.4, -0.35, 0.26]
-      ]) {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.115, h, 12), mat);
-        sp.position.set(x, y, z);
-        sp.rotation.set(rx, 0, rz);
-        g.add(sp);
-      }
-      break;
-    case 4: // Fluffy afro cloud
-      g.add(cap(0.50, 0, Math.PI * 2, Math.PI * 0.62, 0.04, -0.04));
-      for (const [x, y, z, r] of [
-        [0, 0.44, 0.02, 0.32], [-0.30, 0.34, 0.05, 0.27], [0.30, 0.34, 0.05, 0.27],
-        [-0.44, 0.14, -0.04, 0.24], [0.44, 0.14, -0.04, 0.24],
-        [-0.26, 0.30, -0.26, 0.27], [0.26, 0.30, -0.26, 0.27], [0, 0.24, -0.36, 0.28],
-        [-0.22, 0.34, 0.24, 0.20], [0.22, 0.34, 0.24, 0.20], [0, 0.38, 0.26, 0.20]
-      ]) g.add(puff(x, y, z, r));
-      break;
-    case 5: { // Long straight flowing hair
-      g.add(cap(0.492, 0, Math.PI * 2, Math.PI * 0.62, 0.03, -0.03));
-      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.92, 24, 1, false, Math.PI * 0.65, Math.PI * 1.7), mat);
-      back.position.set(0, -0.28, -0.05);
-      g.add(back);
-      g.add(puff(-0.42, -0.22, 0.05, 0.15, 0.85, 3.0, 0.9));
-      g.add(puff(0.42, -0.22, 0.05, 0.15, 0.85, 3.0, 0.9));
-      g.add(puff(-0.18, 0.30, 0.35, 0.15, 1.3, 0.7, 0.8));
-      g.add(puff(0.18, 0.30, 0.35, 0.15, 1.3, 0.7, 0.8));
+    case 1: { // Classic Mii short crop with soft side-parted bangs
+      g.add(makeShortShell({ lift: 0.045, bangDip: 0.05, partX: -0.32, napeY: -0.44 }));
+      // Two subtle sculpted sweeping bang locks tucked cleanly along the brow
+      g.add(makeTaperedTube(
+        THREE,
+        [[-0.14, 0.36, 0.32], [0.05, 0.31, 0.41], [0.24, 0.23, 0.38]],
+        (t) => 0.062 * Math.sin(t * Math.PI * 0.85 + 0.2),
+        mat, 14, 10, () => [0.55, 1.1]
+      ));
+      g.add(makeTaperedTube(
+        THREE,
+        [[-0.14, 0.36, 0.32], [-0.26, 0.28, 0.38], [-0.36, 0.17, 0.32]],
+        (t) => 0.054 * Math.sin(t * Math.PI * 0.85 + 0.2),
+        mat, 12, 10, () => [0.55, 1.05]
+      ));
       break;
     }
-    case 6: { // Neat bob cut with straight bangs
-      g.add(cap(0.494, 0, Math.PI * 2, Math.PI * 0.62, 0.03, -0.03));
-      const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.49, 0.54, 24, 1, false, Math.PI * 0.62, Math.PI * 1.76), mat);
-      bob.position.set(0, -0.10, -0.03);
-      g.add(bob);
-      g.add(puff(0, 0.30, 0.37, 0.14, 2.5, 0.75, 0.75));
-      g.add(puff(-0.42, -0.06, 0.06, 0.13, 0.85, 2.1, 1.0));
-      g.add(puff(0.42, -0.06, 0.06, 0.13, 0.85, 2.1, 1.0));
+    case 2: { // Close buzz cut (tight matte cap)
+      const buzzMat = clayMat(THREE, shade(K.hair, 0.06), { roughness: 0.82, metalness: 0.02 });
+      g.add(makeHairShell(THREE, buzzMat, (nx, ny, nz, az, el) => {
+        const absAz = Math.abs(az);
+        const hairline = absAz < 1.15 ? 0.50 - 0.16 * Math.pow(absAz / 1.15, 1.6) : -0.32;
+        const mask = smoothstep(hairline - 0.08, hairline + 0.06, el);
+        return 0.43 + mask * (0.478 - 0.43);
+      }));
       break;
     }
-    case 7: { // Side ponytail
-      g.add(cap(0.488, 0, Math.PI * 2, Math.PI * 0.58, 0.025, -0.035));
-      g.add(puff(-0.16, 0.31, 0.34, 0.15, 1.3, 0.7, 0.8));
-      g.add(puff(0.16, 0.31, 0.34, 0.15, 1.3, 0.7, 0.8));
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.032, 10, 18), tieMat);
-      tie.position.set(0.44, 0.16, -0.16);
-      tie.rotation.y = Math.PI / 3;
-      g.add(tie);
-      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.42, 10, 16), mat);
-      tail.position.set(0.56, -0.06, -0.22);
-      tail.rotation.z = 0.28;
-      g.add(tail);
-      break;
-    }
-    case 8: { // Top bun
-      g.add(cap(0.488, 0, Math.PI * 2, Math.PI * 0.58, 0.02, -0.03));
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.20, 20, 16), mat);
-      bun.position.set(0, 0.58, -0.06);
-      g.add(bun);
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 10, 20), tieMat);
-      tie.rotation.x = Math.PI / 2;
-      tie.position.set(0, 0.47, -0.05);
-      g.add(tie);
-      break;
-    }
-    case 9: // Mohawk
-      for (let i = 0; i < 6; i++) {
-        const a = -0.75 + i * 0.34;
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 10), mat);
-        sp.position.set(0, Math.cos(a) * 0.54, Math.sin(a) * 0.54);
-        sp.rotation.x = a;
-        g.add(sp);
-      }
-      break;
-    case 10: // Side-swept swoop
-      g.add(cap(0.49, 0, Math.PI * 2, Math.PI * 0.58, 0.025, -0.03));
-      g.add(puff(0.10, 0.32, 0.36, 0.16, 1.9, 0.72, 0.85));
-      g.add(puff(-0.24, 0.28, 0.32, 0.14, 1.1, 0.75, 0.8));
-      break;
-    case 11: // Twin pigtails
-      g.add(cap(0.488, 0, Math.PI * 2, Math.PI * 0.58, 0.02, -0.03));
-      g.add(puff(-0.15, 0.31, 0.34, 0.14, 1.25, 0.65, 0.8));
-      g.add(puff(0.15, 0.31, 0.34, 0.14, 1.25, 0.65, 0.8));
-      for (const side of [-1, 1]) {
-        const tie = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), tieMat);
-        tie.position.set(side * 0.47, -0.02, -0.06);
-        g.add(tie);
-        const pig = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), mat);
-        pig.scale.set(0.95, 1.2, 0.95);
-        pig.position.set(side * 0.58, -0.16, -0.08);
-        g.add(pig);
-      }
-      break;
-    case 12: // Long wavy hair
-      g.add(cap(0.495, 0, Math.PI * 2, Math.PI * 0.62, 0.03, -0.03));
-      for (const side of [-1, 1]) {
-        for (let k = 0; k < 4; k++) {
-          g.add(puff(side * (0.43 + (k % 2 ? 0.04 : -0.02)), 0.06 - k * 0.24, -0.06 - k * 0.02, 0.17));
+    case 3: { // Spiky tuft crown (chunky, broad, stylized Nintendo Mii spikes!)
+      g.add(makeShortShell({ lift: 0.05, bangDip: 0.05, napeY: -0.42 }));
+      const spikes = [
+        // Broad hero center tuft
+        [[0, 0.38, 0.05], [0, 0.58, 0.06], [0, 0.75, 0.02]],
+        // Inner-left & inner-right chunky tufts
+        [[-0.14, 0.36, 0.06], [-0.23, 0.55, 0.06], [-0.32, 0.69, 0.01]],
+        [[0.14, 0.36, 0.06], [0.23, 0.55, 0.06], [0.32, 0.69, 0.01]],
+        // Outer-left & outer-right swept tufts
+        [[-0.27, 0.27, 0.04], [-0.41, 0.41, 0.04], [-0.50, 0.53, -0.01]],
+        [[0.27, 0.27, 0.04], [0.41, 0.41, 0.04], [0.50, 0.53, -0.01]],
+        // Front crown & back volume tufts
+        [[-0.08, 0.34, 0.22], [-0.12, 0.48, 0.30], [-0.14, 0.56, 0.34]],
+        [[0.09, 0.34, 0.22], [0.13, 0.48, 0.30], [0.15, 0.55, 0.34]],
+        [[-0.16, 0.32, -0.20], [-0.22, 0.46, -0.34], [-0.26, 0.55, -0.42]],
+        [[0.16, 0.32, -0.20], [0.22, 0.46, -0.34], [0.26, 0.55, -0.42]],
+        [[0, 0.34, -0.24], [0, 0.49, -0.39], [0, 0.59, -0.46]]
+      ];
+      if (!hasDomeHat) {
+        for (const pts of spikes) {
+          g.add(makeTaperedTube(THREE, pts, (t) => 0.145 * Math.pow(1 - t, 0.9), mat, 12, 10, () => [0.78, 1.05]));
         }
       }
-      for (let k = 0; k < 3; k++) {
-        g.add(puff(0, -0.06 - k * 0.26, -0.36, 0.26, 1.4, 0.9, 0.7));
-      }
-      g.add(puff(-0.18, 0.30, 0.35, 0.15, 1.25, 0.7, 0.8));
-      g.add(puff(0.18, 0.30, 0.35, 0.15, 1.25, 0.7, 0.8));
       break;
-    default: // 13: Shaggy messy spikes
-      g.add(cap(0.49, 0, Math.PI * 2, Math.PI * 0.60, 0.02, -0.03));
-      for (const [x, y, z, rz, rx] of [
-        [-0.28, 0.46, 0.20, 0.5, 0.25], [0.02, 0.54, 0.18, -0.1, 0.3], [0.28, 0.45, 0.18, -0.55, 0.22],
-        [-0.44, 0.24, 0.12, 0.95, 0.1], [0.44, 0.24, 0.12, -0.95, 0.1],
-        [-0.18, 0.42, -0.24, 0.35, -0.45], [0.20, 0.42, -0.24, -0.35, -0.45]
+    }
+    case 4: { // Fluffy afro cloud (lush unified organic curly silhouette!)
+      g.add(makeHairShell(THREE, mat, (nx, ny, nz, az, el) => {
+        const absAz = Math.abs(az);
+        const scallop = Math.cos(az * 7) * 0.04;
+        const hairline = absAz < 1.28 ? 0.44 + scallop - 0.28 * Math.pow(absAz / 1.28, 2.2) : -0.58;
+        const mask = smoothstep(hairline - 0.12, hairline + 0.08, el);
+        const puffBump =
+          Math.sin(nx * 10.5) * Math.cos(ny * 10.5) * 0.028 +
+          Math.cos(nz * 11.0 + nx * 7.0) * 0.022;
+        const topVol = 0.63 + 0.07 * Math.max(0, ny) + puffBump;
+        const r = 0.43 + mask * (topVol - 0.43);
+        return crownCap(r, ny);
+      }, 56, 42));
+      if (!hasDomeHat) {
+        for (const [x, y, z, r] of [
+          [0, 0.46, -0.02, 0.29],
+          [-0.30, 0.38, -0.02, 0.25], [0.30, 0.38, -0.02, 0.25],
+          [-0.46, 0.16, -0.08, 0.23], [0.46, 0.16, -0.08, 0.23],
+          [-0.28, 0.30, -0.28, 0.25], [0.28, 0.30, -0.28, 0.25],
+          [0, 0.22, -0.38, 0.26],
+          [-0.42, -0.08, -0.14, 0.20], [0.42, -0.08, -0.14, 0.20]
+        ]) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
+          m.position.set(x, y, z);
+          m.castShadow = true;
+          g.add(m);
+        }
+      }
+      break;
+    }
+    case 5: { // Long straight flowing hair (parted top + seamless shoulder-length drape!)
+      g.add(makeShortShell({ lift: 0.048, centerPart: true, napeY: -0.45, sideburns: false }));
+      g.add(makeBackDrape(THREE, mat, {
+        topY: 0.36,
+        bottomY: -0.78,
+        openAngle: 0.94,
+        profileFn: (u, v) => 0.495 + v * 0.055
+      }));
+      // Soft side-swept bangs blending smoothly from part down the cheeks
+      g.add(makeTaperedTube(
+        THREE,
+        [[-0.04, 0.42, 0.26], [-0.25, 0.31, 0.35], [-0.41, 0.08, 0.26], [-0.45, -0.24, 0.15]],
+        (t) => 0.062 * Math.sin(t * Math.PI * 0.8 + 0.2),
+        mat, 16, 10, () => [0.50, 1.05]
+      ));
+      g.add(makeTaperedTube(
+        THREE,
+        [[0.02, 0.42, 0.26], [0.24, 0.31, 0.35], [0.41, 0.08, 0.26], [0.45, -0.24, 0.15]],
+        (t) => 0.062 * Math.sin(t * Math.PI * 0.8 + 0.2),
+        mat, 16, 10, () => [0.50, 1.05]
+      ));
+      break;
+    }
+    case 6: { // Neat chin-length bob cut with crisp straight fringe!
+      g.add(makeShortShell({ lift: 0.052, straightFringe: true, napeY: -0.45, sideburns: false }));
+      g.add(makeBackDrape(THREE, mat, {
+        topY: 0.36,
+        bottomY: -0.44,
+        openAngle: 0.98,
+        profileFn: (u, v) => 0.502 + Math.sin(v * Math.PI * 0.85) * 0.042 - v * v * 0.042
+      }));
+      break;
+    }
+    case 7: { // Side ponytail (neat crop + scrunchie + lush curved flowing tail on right!)
+      g.add(makeShortShell({ lift: 0.045, bangDip: 0.04, partX: -0.28, napeY: -0.44 }));
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.032, 12, 20), tieMat);
+      tie.position.set(0.42, 0.14, -0.18);
+      tie.rotation.set(0.2, Math.PI * 0.35, -0.35);
+      g.add(tie);
+      g.add(makeTaperedTube(
+        THREE,
+        [
+          [0.39, 0.14, -0.16],
+          [0.56, 0.12, -0.22],
+          [0.64, -0.08, -0.24],
+          [0.59, -0.34, -0.20],
+          [0.49, -0.54, -0.16]
+        ],
+        (t) => 0.065 + Math.sin(t * Math.PI) * 0.095 * (1 - t * 0.35),
+        mat, 22, 14
+      ));
+      g.add(makeTaperedTube(
+        THREE,
+        [
+          [0.41, 0.12, -0.17],
+          [0.62, 0.04, -0.14],
+          [0.68, -0.20, -0.14],
+          [0.58, -0.46, -0.12]
+        ],
+        (t) => 0.042 + Math.sin(t * Math.PI) * 0.065 * (1 - t * 0.3),
+        mat, 18, 10
+      ));
+      break;
+    }
+    case 8: { // Sleek top bun with colored scrunchie
+      g.add(makeShortShell({ lift: 0.032, bangDip: 0.0, centerPart: false, napeY: -0.44 }));
+      if (!hasDomeHat) {
+        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.034, 12, 24), tieMat);
+        tie.rotation.x = Math.PI / 2;
+        tie.position.set(0, 0.49, -0.05);
+        g.add(tie);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 18), mat);
+        bun.scale.set(1.04, 0.88, 1.04);
+        bun.position.set(0, 0.61, -0.06);
+        bun.castShadow = true;
+        g.add(bun);
+      }
+      break;
+    }
+    case 9: { // Mohawk (plush sculpted triangular-tapered crest fin!)
+      g.add(makeHairShell(THREE, mat, (nx, ny, nz, az, el) => {
+        const inStrip = Math.abs(nx) < 0.19 && el > -0.35 && (nz < 0.72 || ny > 0.30);
+        const stripMask = inStrip ? smoothstep(0.19, 0.05, Math.abs(nx)) * smoothstep(-0.35, -0.15, el) : 0;
+        const frontMask = smoothstep(0.76, 0.56, nz - ny * 0.45);
+        const m = stripMask * frontMask;
+        const r = 0.43 + m * (0.505 - 0.43);
+        return crownCap(r, ny);
+      }));
+      if (!hasDomeHat) {
+        const shape = new THREE.Shape();
+        shape.moveTo(0.32, 0.32);
+        shape.quadraticCurveTo(0.42, 0.58, 0.22, 0.73);
+        shape.quadraticCurveTo(0.04, 0.82, -0.12, 0.75);
+        shape.quadraticCurveTo(-0.36, 0.68, -0.53, 0.47);
+        shape.quadraticCurveTo(-0.62, 0.25, -0.60, 0.02);
+        shape.quadraticCurveTo(-0.56, -0.18, -0.48, -0.26);
+        shape.lineTo(-0.38, -0.20);
+        shape.quadraticCurveTo(-0.42, 0.14, -0.24, 0.38);
+        shape.quadraticCurveTo(0.02, 0.44, 0.32, 0.32);
+        shape.closePath();
+
+        const finGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.14,
+          bevelEnabled: true,
+          bevelThickness: 0.032,
+          bevelSize: 0.028,
+          bevelSegments: 4
+        });
+        finGeo.translate(0, 0, -0.07);
+        finGeo.rotateY(-Math.PI / 2);
+        // Taper the outer crest ridge cleanly to a plush sculpted peak so it isn't a flat wall!
+        const fp = finGeo.attributes.position;
+        for (let i = 0; i < fp.count; i++) {
+          const x = fp.getX(i), y = fp.getY(i), z = fp.getZ(i);
+          const rad = Math.hypot(y, z);
+          const taper = 1 - smoothstep(0.45, 0.80, rad) * 0.72;
+          fp.setX(i, x * taper);
+        }
+        finGeo.computeVertexNormals();
+        const fin = new THREE.Mesh(finGeo, mat);
+        fin.castShadow = true;
+        g.add(fin);
+      }
+      break;
+    }
+    case 10: { // Side-swept swoop (snug, sleek forehead-hugging asymmetrical swoop!)
+      g.add(makeShortShell({ lift: 0.052, bangDip: 0.04, partX: 0.48, napeY: -0.44 }));
+      // Sleek curved swoop hugging the forehead contour cleanly with zero gap!
+      g.add(makeTaperedTube(
+        THREE,
+        [
+          [0.24, 0.36, 0.24],
+          [0.06, 0.35, 0.38],
+          [-0.14, 0.28, 0.41],
+          [-0.31, 0.18, 0.34],
+          [-0.41, 0.06, 0.21]
+        ],
+        (t) => 0.038 + Math.sin(t * Math.PI) * 0.052,
+        mat, 22, 12, () => [0.48, 1.1]
+      ));
+      break;
+    }
+    case 11: { // Twin pigtails (center-parted shell + colored hair ties + cute curved tapered tails!)
+      g.add(makeShortShell({ lift: 0.042, centerPart: true, napeY: -0.44 }));
+      for (const side of [-1, 1]) {
+        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.028, 10, 18), tieMat);
+        tie.position.set(side * 0.46, -0.02, -0.10);
+        tie.rotation.y = side * Math.PI * 0.42;
+        g.add(tie);
+
+        g.add(makeTaperedTube(
+          THREE,
+          [
+            [side * 0.45, -0.02, -0.10],
+            [side * 0.58, -0.08, -0.11],
+            [side * 0.64, -0.24, -0.10],
+            [side * 0.59, -0.42, -0.08]
+          ],
+          (t) => 0.058 + Math.sin(t * Math.PI * 0.92) * 0.095,
+          mat, 18, 14
+        ));
+      }
+      break;
+    }
+    case 12: { // Long wavy flowing hair (undulating sculpted S-curve back & sides drape!)
+      g.add(makeShortShell({ lift: 0.054, centerPart: true, napeY: -0.45, sideburns: false }));
+      g.add(makeBackDrape(THREE, mat, {
+        topY: 0.36,
+        bottomY: -0.80,
+        openAngle: 0.94,
+        segU: 42,
+        segV: 28,
+        profileFn: (u, v, a) => {
+          const waveY = Math.sin(v * Math.PI * 4.5) * 0.040;
+          const waveA = Math.cos(a * 6 + v * 5) * 0.018;
+          return 0.502 + v * 0.072 + waveY + waveA;
+        }
+      }));
+      for (const side of [-1, 1]) {
+        g.add(makeTaperedTube(
+          THREE,
+          [
+            [side * 0.04, 0.42, 0.26],
+            [side * 0.28, 0.30, 0.34],
+            [side * 0.44, 0.08, 0.24],
+            [side * 0.48, -0.18, 0.18],
+            [side * 0.44, -0.44, 0.16],
+            [side * 0.48, -0.68, 0.14]
+          ],
+          (t) => 0.064 * Math.sin(t * Math.PI * 0.85 + 0.15),
+          mat, 22, 10, () => [0.55, 1.05]
+        ));
+      }
+      break;
+    }
+    default: { // 13: Shaggy messy bangs + playful top tufts (zero weird horizontal side pokers!)
+      g.add(makeShortShell({ lift: 0.052, shaggy: true, napeY: -0.46 }));
+      // Chunky jagged forward bangs hugging the brow
+      for (const [x0, x1, y1, z1] of [
+        [-0.26, -0.34, 0.15, 0.36],
+        [-0.10, -0.14, 0.19, 0.43],
+        [0.06, 0.10, 0.18, 0.44],
+        [0.24, 0.32, 0.15, 0.37]
       ]) {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.25, 10), mat);
-        sp.position.set(x, y, z);
-        sp.rotation.set(rx, 0, rz);
-        g.add(sp);
+        g.add(makeTaperedTube(
+          THREE,
+          [[x0, 0.38, 0.24], [(x0 + x1) * 0.5, 0.30, 0.37], [x1, y1, z1]],
+          (t) => 0.064 * (1 - t * 0.78),
+          mat, 10, 8, () => [0.52, 1.05]
+        ));
+      }
+      // Subtle shaggy cowlick tufts on crown
+      if (!hasDomeHat) {
+        for (const pts of [
+          [[-0.08, 0.44, 0.04], [-0.15, 0.57, 0.06], [-0.24, 0.63, 0.05]],
+          [[0.07, 0.45, 0.02], [0.15, 0.58, 0.04], [0.22, 0.64, 0.02]]
+        ]) {
+          g.add(makeTaperedTube(THREE, pts, (t) => 0.085 * (1 - t * 0.82), mat, 10, 8));
+        }
       }
       break;
+    }
   }
   headGroup.add(g);
+}
+
+/* ---------- True Hollow & Shaped 3D Glasses (gl 0..7) ---------- */
+
+function makeRoundedRectShape(THREE, w, h, r) {
+  const s = new THREE.Shape();
+  const hw = w / 2, hh = h / 2;
+  const cr = Math.min(r, hw, hh);
+  s.moveTo(-hw + cr, -hh);
+  s.lineTo(hw - cr, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  s.lineTo(hw, hh - cr);
+  s.quadraticCurveTo(hw, hh, hw - cr, hh);
+  s.lineTo(-hw + cr, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+  s.lineTo(-hw, -hh + cr);
+  s.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+  return s;
+}
+
+function makeRoundedRectPath(THREE, w, h, r) {
+  const p = new THREE.Path();
+  const hw = w / 2, hh = h / 2;
+  const cr = Math.min(r, hw, hh);
+  p.moveTo(-hw + cr, -hh);
+  p.lineTo(hw - cr, -hh);
+  p.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  p.lineTo(hw, hh - cr);
+  p.quadraticCurveTo(hw, hh, hw - cr, hh);
+  p.lineTo(-hw + cr, hh);
+  p.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+  p.lineTo(-hw, -hh + cr);
+  p.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+  return p;
+}
+
+function makeStarShape(THREE, outerR, innerR, points = 5) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < points * 2; i++) {
+    const a = (i / (points * 2)) * Math.PI * 2 + Math.PI / 2;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y);
+    else s.lineTo(x, y);
+  }
+  s.closePath();
+  return s;
+}
+
+function makeHeartShape(THREE, sc = 0.115) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.88 * sc);
+  s.bezierCurveTo(1.25 * sc, -0.15 * sc, 1.15 * sc, 0.92 * sc, 0, 0.42 * sc);
+  s.bezierCurveTo(-1.15 * sc, 0.92 * sc, -1.25 * sc, -0.15 * sc, 0, -0.88 * sc);
+  return s;
 }
 
 function addGlasses(THREE, headGroup, c, dims) {
   if (!c.gl) return;
   const g = new THREE.Group();
-  const eyeY = 0.02 + off(c, 'eyY') * 0.018 + off(c, 'glY') * 0.015;
-  const eyeHalf = Math.max(0.11, 0.165 + off(c, 'eyX') * 0.012);
+  const F = faceLayoutCanvas(c);
+  const avgCanvasY = (F.L.y + F.R.y) / 2 - off(c, 'glY') * 5.2;
+  const ptL = faceToHead3D(F.L.x, avgCanvasY, dims, 1.03);
+  const ptR = faceToHead3D(F.R.x, avgCanvasY, dims, 1.03);
+  const ptC = faceToHead3D(256, avgCanvasY, dims, 1.05);
+
+  const eyeHalf = Math.max(0.115, Math.min(0.24, Math.abs(ptR.x - ptL.x) * 0.5));
   const sc = grow(off(c, 'glS'), 0.05, 0.08);
-  g.position.set(0, eyeY, dims.sz * 0.96);
+  g.position.set(0, ptC.y, ptC.z + 0.015);
   g.rotation.z = -(off(c, 'glR') * 3 * Math.PI) / 180;
   g.scale.setScalar(sc);
 
-  const frameMat = clayMat(THREE, c.gl === 5 ? GOLD : INK, { roughness: 0.25, metalness: 0.35 });
+  const frameMat = clayMat(THREE, c.gl === 5 ? GOLD : INK, { roughness: 0.25, metalness: 0.4 });
   const glassMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff', transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1
-  });
-  const shadeMat = new THREE.MeshStandardMaterial({
-    color: c.gl === 4 ? '#ff5fa2' : c.gl === 7 ? '#e0213a' : '#140f24',
-    roughness: 0.15, metalness: 0.35
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.20,
+    roughness: 0.08,
+    metalness: 0.1,
+    depthWrite: false
   });
 
-  const addBridgeAndTemples = (w = 0.018) => {
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(w, w, eyeHalf * 0.7, 8), frameMat);
-    br.rotation.z = Math.PI / 2;
-    br.position.set(0, 0.01, 0.01);
-    g.add(br);
+  const lensW = c.gl === 3 ? 0.22 : 0.205;
+  const lensH = 0.145;
+  const outerEdgeX = eyeHalf + lensW * 0.48;
+
+  const addBridgeAndTemples = (thick = 0.014) => {
+    // Gently arched nose bridge
+    const span = Math.max(0.03, eyeHalf - lensW * 0.46);
+    g.add(makeTaperedTube(
+      THREE,
+      [[-span, 0.01, 0.0], [0, 0.032, 0.015], [span, 0.01, 0.0]],
+      () => thick,
+      frameMat, 8, 8
+    ));
+    // Curved temple arms reaching cleanly around the head to rest above the ears!
+    const earX = dims.sx * 0.99;
+    const earZ = -ptC.z - 0.04;
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.9, w * 0.9, dims.sz * 0.95, 8), frameMat);
-      arm.rotation.x = Math.PI / 2;
-      arm.position.set(side * (eyeHalf + 0.11), 0.01, -dims.sz * 0.45);
-      g.add(arm);
+      g.add(makeTaperedTube(
+        THREE,
+        [
+          [side * outerEdgeX, 0.015, -0.005],
+          [side * Math.max(outerEdgeX + 0.04, earX * 0.96), 0.015, earZ * 0.35],
+          [side * earX, 0.01, earZ * 0.85],
+          [side * (earX * 0.96), -0.055, earZ - 0.06]
+        ],
+        () => thick * 0.85,
+        frameMat, 12, 8
+      ));
     }
   };
 
-  if (c.gl === 5) { // monocle on right eye
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.016, 10, 24), frameMat);
-    rim.position.set(eyeHalf, 0, 0.02);
-    g.add(rim);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.10, 20), glassMat);
-    lens.position.set(eyeHalf, 0, 0.02);
-    g.add(lens);
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.32, 6), frameMat);
-    chain.position.set(eyeHalf + 0.11, -0.18, 0.0);
-    chain.rotation.z = 0.18;
-    g.add(chain);
+  if (c.gl === 5) { // Gold monocle on right eye + graceful drooping gold chain!
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.015, 12, 28), frameMat);
+    rim.position.set(eyeHalf, 0, 0);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.094, 24), glassMat);
+    lens.position.set(eyeHalf, 0, 0);
+    g.add(rim, lens);
+    // Curved gold chain drooping gracefully down the cheek
+    g.add(makeTaperedTube(
+      THREE,
+      [
+        [eyeHalf + 0.098, -0.01, 0],
+        [eyeHalf + 0.145, -0.14, -0.03],
+        [eyeHalf + 0.135, -0.28, -0.07],
+        [eyeHalf + 0.08, -0.39, -0.10]
+      ],
+      () => 0.0075,
+      frameMat, 14, 8
+    ));
   } else {
-    addBridgeAndTemples(c.gl === 6 ? 0.024 : 0.015);
+    addBridgeAndTemples(c.gl === 6 ? 0.018 : 0.013);
     for (const side of [-1, 1]) {
       const x = side * eyeHalf;
-      if (c.gl === 1) {
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 10, 24), frameMat);
-        rim.position.set(x, 0, 0.02);
-        g.add(rim);
-        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.10, 20), glassMat);
-        lens.position.set(x, 0, 0.02);
-        g.add(lens);
-      } else if (c.gl === 2 || c.gl === 6) {
-        const thick = c.gl === 6 ? 0.032 : 0.016;
-        const rim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.022), frameMat);
-        rim.position.set(x, 0, 0.02);
-        const hole = new THREE.Mesh(new THREE.BoxGeometry(0.22 - thick * 2, 0.16 - thick * 2, 0.026), glassMat);
-        hole.position.set(x, 0, 0.02);
-        g.add(rim, hole);
-      } else if (c.gl === 3) {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.028), shadeMat);
-        lens.position.set(x, 0, 0.02);
-        g.add(lens);
-      } else if (c.gl === 4 || c.gl === 7) {
-        const geo = c.gl === 4 ? new THREE.CylinderGeometry(0.12, 0.12, 0.024, 5) : new THREE.SphereGeometry(0.11, 14, 12);
+      const lensHolder = new THREE.Group();
+      lensHolder.position.set(x, 0, 0);
+      // Slight subtle wrap-around tilt following the face curve
+      lensHolder.rotation.y = -side * 0.14;
+
+      if (c.gl === 1) { // Round wire glasses
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.014, 12, 28), frameMat);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.092, 24), glassMat);
+        lensHolder.add(rim, lens);
+      } else if (c.gl === 2 || c.gl === 6) { // REAL hollow rectangular frames (thin or thick nerd!)
+        const border = c.gl === 6 ? 0.032 : 0.018;
+        const cr = c.gl === 6 ? 0.025 : 0.036;
+        const outer = makeRoundedRectShape(THREE, lensW, lensH, cr);
+        const hole = makeRoundedRectPath(THREE, lensW - border * 2, lensH - border * 2, Math.max(0.008, cr - border * 0.5));
+        outer.holes.push(hole);
+        const rimGeo = new THREE.ExtrudeGeometry(outer, {
+          depth: 0.020,
+          bevelEnabled: true,
+          bevelThickness: 0.005,
+          bevelSize: 0.004,
+          bevelSegments: 2
+        });
+        rimGeo.translate(0, 0, -0.010);
+        const rim = new THREE.Mesh(rimGeo, frameMat);
+        const lensShape = makeRoundedRectShape(THREE, lensW - border * 1.8, lensH - border * 1.8, Math.max(0.008, cr - border * 0.5));
+        const lens = new THREE.Mesh(new THREE.ShapeGeometry(lensShape), glassMat);
+        lensHolder.add(rim, lens);
+      } else if (c.gl === 3) { // Cool dark rounded sunglasses + crisp glossy white reflection bar!
+        const sh = makeRoundedRectShape(THREE, 0.22, 0.145, 0.056);
+        const geo = new THREE.ExtrudeGeometry(sh, {
+          depth: 0.018,
+          bevelEnabled: true,
+          bevelThickness: 0.006,
+          bevelSize: 0.005,
+          bevelSegments: 3
+        });
+        geo.translate(0, 0, -0.009);
+        const shadeMat = new THREE.MeshStandardMaterial({ color: '#140f24', roughness: 0.14, metalness: 0.35 });
         const lens = new THREE.Mesh(geo, shadeMat);
-        if (c.gl === 4) lens.rotation.x = Math.PI / 2;
-        else lens.scale.set(1.1, 0.95, 0.25);
-        lens.position.set(x, 0, 0.02);
-        g.add(lens);
+        const shine = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.011, 0.052, 4, 8),
+          new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 })
+        );
+        shine.rotation.z = Math.PI / 2 - 0.18;
+        shine.position.set(-0.032, 0.032, 0.018);
+        lensHolder.add(lens, shine);
+      } else if (c.gl === 4) { // TRUE 5-pointed bright pink star glasses!
+        const starOut = makeStarShape(THREE, 0.130, 0.070, 5);
+        const rimGeo = new THREE.ExtrudeGeometry(starOut, {
+          depth: 0.010,
+          bevelEnabled: true,
+          bevelThickness: 0.003,
+          bevelSize: 0.003,
+          bevelSegments: 2
+        });
+        rimGeo.translate(0, 0, -0.005);
+        const rim = new THREE.Mesh(rimGeo, frameMat);
+        const starIn = makeStarShape(THREE, 0.112, 0.058, 5);
+        const lensGeo = new THREE.ExtrudeGeometry(starIn, { depth: 0.024, bevelEnabled: false });
+        lensGeo.translate(0, 0, -0.012);
+        const pinkMat = new THREE.MeshStandardMaterial({
+          color: '#ff5fa2',
+          emissive: '#ff2a85',
+          emissiveIntensity: 0.16,
+          roughness: 0.24,
+          metalness: 0.06
+        });
+        const lens = new THREE.Mesh(lensGeo, pinkMat);
+        lensHolder.add(rim, lens);
+      } else if (c.gl === 7) { // TRUE sculpted bright red heart glasses!
+        const heartOut = makeHeartShape(THREE, 0.124);
+        const rimGeo = new THREE.ExtrudeGeometry(heartOut, {
+          depth: 0.010,
+          bevelEnabled: true,
+          bevelThickness: 0.003,
+          bevelSize: 0.003,
+          bevelSegments: 2
+        });
+        rimGeo.translate(0, 0, -0.005);
+        const rim = new THREE.Mesh(rimGeo, frameMat);
+        const heartIn = makeHeartShape(THREE, 0.106);
+        const lensGeo = new THREE.ExtrudeGeometry(heartIn, { depth: 0.024, bevelEnabled: false });
+        lensGeo.translate(0, 0, -0.012);
+        const redMat = new THREE.MeshStandardMaterial({
+          color: '#e6223d',
+          emissive: '#b50d25',
+          emissiveIntensity: 0.16,
+          roughness: 0.24,
+          metalness: 0.06
+        });
+        const lens = new THREE.Mesh(lensGeo, redMat);
+        lensHolder.add(rim, lens);
       }
+      g.add(lensHolder);
     }
   }
   headGroup.add(g);
 }
 
+/* ---------- Sculpted 3D Hats (ht 0..10) ---------- */
+
 function addHat(THREE, headGroup, c, K, dims, refs) {
   if (!c.ht) return;
   const g = new THREE.Group();
-  const mat = clayMat(THREE, K.hat, { roughness: 0.48 });
-  const dark = clayMat(THREE, shade(K.hat, -0.25), { roughness: 0.55 });
-  const light = clayMat(THREE, shade(K.hat, 0.28), { roughness: 0.45 });
-  const gold = clayMat(THREE, GOLD, { roughness: 0.28, metalness: 0.45 });
+  const mat = clayMat(THREE, K.hat, { roughness: 0.45 });
+  const dark = clayMat(THREE, shade(K.hat, -0.25), { roughness: 0.52 });
+  const light = clayMat(THREE, shade(K.hat, 0.30), { roughness: 0.44 });
+  const gold = clayMat(THREE, GOLD, { roughness: 0.24, metalness: 0.55 });
 
-  const hy = dims.sy * 0.85 + off(c, 'htY') * 0.02;
+  // Scale snugly to head shape so hats never float or clip
+  const hsx = dims.sx / 0.46;
+  const hsz = dims.sz / 0.46;
+  const hy = dims.sy * 0.84 + off(c, 'htY') * 0.02;
   g.position.set(0, hy, 0);
   g.rotation.z = -(off(c, 'htR') * 3.5 * Math.PI) / 180;
-  g.scale.setScalar(grow(off(c, 'htS'), 0.05, 0.07));
+  const userSc = grow(off(c, 'htS'), 0.05, 0.07);
+  g.scale.set(hsx * userSc, userSc, hsz * userSc);
 
   switch (c.ht) {
-    case 1: { // Baseball cap
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), mat);
-      dome.position.y = -0.14;
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.045, 24, 1, false, -Math.PI * 0.42, Math.PI * 0.84), dark);
-      brim.position.set(0, -0.13, 0.18);
-      brim.rotation.x = 0.08;
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), dark);
-      btn.position.y = 0.31;
-      g.add(dome, brim, btn);
+    case 1: { // Baseball cap (snug dome + prominent curved sculpted front visor!)
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.518, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
+      dome.position.set(0, -0.24, -0.01);
+      dome.rotation.x = -0.06;
+      dome.castShadow = true;
+
+      // Prominent sculpted baseball visor jutting clearly forward over the brow!
+      const billShape = new THREE.Shape();
+      billShape.moveTo(-0.43, 0);
+      billShape.quadraticCurveTo(-0.42, 0.44, 0, 0.49);
+      billShape.quadraticCurveTo(0.42, 0.44, 0.43, 0);
+      billShape.quadraticCurveTo(0, 0.08, -0.43, 0);
+      const billGeo = new THREE.ExtrudeGeometry(billShape, {
+        depth: 0.028,
+        bevelEnabled: true,
+        bevelThickness: 0.010,
+        bevelSize: 0.008,
+        bevelSegments: 3
+      });
+      billGeo.rotateX(Math.PI / 2);
+      const bp = billGeo.attributes.position;
+      for (let i = 0; i < bp.count; i++) {
+        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+        bp.setY(i, y - x * x * 0.28 - z * 0.07);
+      }
+      billGeo.computeVertexNormals();
+      const bill = new THREE.Mesh(billGeo, dark);
+      bill.position.set(0, -0.20, 0.25);
+      bill.castShadow = true;
+
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), dark);
+      btn.position.set(0, 0.275, -0.03);
+      g.add(dome, bill, btn);
       break;
     }
-    case 2: { // Beanie + pom-pom
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
-      dome.position.y = -0.14;
-      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.07, 12, 28), dark);
-      cuff.rotation.x = Math.PI / 2;
-      cuff.position.y = -0.12;
-      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), clayMat(THREE, '#ffffff'));
-      pom.position.y = 0.36;
+    case 2: { // Knit beanie + thick cuff + fluffy white pom-pom nestled snugly on top
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.520, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
+      dome.position.set(0, -0.24, -0.015);
+      dome.rotation.x = -0.10;
+      dome.castShadow = true;
+
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.076, 16, 36), dark);
+      cuff.rotation.x = Math.PI / 2 - 0.10;
+      cuff.position.set(0, -0.21, -0.01);
+      cuff.castShadow = true;
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.112, 18, 14), clayMat(THREE, '#ffffff', { roughness: 0.72 }));
+      pom.position.set(0, 0.30, -0.05);
+      pom.castShadow = true;
       g.add(dome, cuff, pom);
       break;
     }
-    case 3: { // Royal crown
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.18, 16), gold);
-      base.position.y = 0.08;
-      g.add(base);
+    case 3: { // Royal golden crown with continuous scalloped points & jewels
+      const crownGeo = new THREE.CylinderGeometry(0.35, 0.31, 0.24, 30, 6, true);
+      const cp = crownGeo.attributes.position;
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+        if (y > 0) {
+          const a = Math.atan2(x, z);
+          const spike = Math.pow(Math.abs(Math.cos(a * 2.5)), 1.6);
+          cp.setY(i, y + spike * 0.16);
+        }
+      }
+      crownGeo.computeVertexNormals();
+      const crownMat = clayMat(THREE, GOLD, { roughness: 0.22, metalness: 0.6, side: THREE.DoubleSide });
+      const crown = new THREE.Mesh(crownGeo, crownMat);
+      crown.position.y = 0.13;
+      crown.castShadow = true;
+      g.add(crown);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.032, 12, 32), gold);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.02;
+      g.add(rim);
+
       const gems = ['#e0213a', '#2f8cff', '#22c55e', '#a855f7', '#ff5fa2'];
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), gold);
-        pt.position.set(Math.sin(a) * 0.27, 0.24, Math.cos(a) * 0.27);
-        g.add(pt);
-        const gem = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), clayMat(THREE, gems[i], { roughness: 0.2, metalness: 0.3 }));
-        gem.position.set(Math.sin(a) * 0.30, 0.09, Math.cos(a) * 0.30);
+        // Gold orb on each peak
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), gold);
+        orb.position.set(Math.sin(a) * 0.35, 0.42, Math.cos(a) * 0.35);
+        g.add(orb);
+        // Jewel centered on the band below each point
+        const gem = new THREE.Mesh(
+          new THREE.SphereGeometry(0.042, 12, 10),
+          clayMat(THREE, gems[i], { roughness: 0.16, metalness: 0.3 })
+        );
+        gem.scale.set(1, 1.15, 0.6);
+        gem.position.set(Math.sin(a) * 0.335, 0.10, Math.cos(a) * 0.335);
         g.add(gem);
       }
       break;
     }
-    case 4: { // Top hat
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.045, 28), dark);
-      brim.position.y = 0.02;
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.28, 0.48, 24), mat);
-      cyl.position.y = 0.26;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.288, 0.08, 24), light);
-      band.position.y = 0.09;
+    case 4: { // Classic Top Hat
+      const brimGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.042, 36);
+      const bp = brimGeo.attributes.position;
+      for (let i = 0; i < bp.count; i++) {
+        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+        // Gentle classic top-hat side curl
+        bp.setY(i, y + x * x * 0.18 - z * z * 0.06);
+      }
+      brimGeo.computeVertexNormals();
+      const brim = new THREE.Mesh(brimGeo, dark);
+      brim.position.y = 0.03;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.31, 0.50, 28), mat);
+      cyl.position.y = 0.28;
+      cyl.castShadow = true;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.326, 0.318, 0.09, 28), light);
+      band.position.y = 0.10;
       g.add(brim, cyl, band);
       break;
     }
-    case 5: { // Cowboy hat
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 28), mat);
-      brim.scale.set(1.05, 1, 0.85);
-      brim.position.y = 0.0;
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.30, 20), mat);
-      crown.position.y = 0.16;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.06, 20), dark);
-      band.position.y = 0.05;
+    case 5: { // Sculpted Cowboy Hat (rolled-up sides + pinched center crease!)
+      const brimGeo = new THREE.CylinderGeometry(0.68, 0.68, 0.04, 40, 4);
+      const bp = brimGeo.attributes.position;
+      for (let i = 0; i < bp.count; i++) {
+        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+        const r = Math.hypot(x, z);
+        if (r > 0.28) {
+          const edge = (r - 0.28) / 0.40;
+          // Roll sides UP strongly, dip front & back slightly down!
+          const sideFactor = (x * x - z * z * 0.45) / (r * r + 0.001);
+          bp.setY(i, y + sideFactor * edge * edge * 0.22);
+        }
+      }
+      brimGeo.computeVertexNormals();
+      const brim = new THREE.Mesh(brimGeo, clayMat(THREE, shade(K.hat, -0.08)));
+      brim.scale.set(1.06, 1, 0.90);
+      brim.position.y = 0.01;
+      brim.castShadow = true;
+
+      // Pinched cattleman cowboy crown
+      const crownGeo = new THREE.SphereGeometry(0.37, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58);
+      const cp = crownGeo.attributes.position;
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+        // Center crease dip along X=0 at top of crown + subtle side pinches
+        const crease = Math.exp(-Math.pow(x / 0.11, 2)) * smoothstep(0.18, 0.36, y) * 0.095;
+        cp.setY(i, y * 1.12 - crease);
+      }
+      crownGeo.computeVertexNormals();
+      const crown = new THREE.Mesh(crownGeo, mat);
+      crown.position.y = -0.01;
+      crown.castShadow = true;
+
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.378, 0.075, 28), dark);
+      band.position.y = 0.06;
       g.add(brim, crown, band);
       break;
     }
-    case 6: { // Sport headband
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.055, 10, 28), mat);
-      band.rotation.x = Math.PI / 2 + 0.16;
-      band.position.set(0, -0.16, 0.02);
-      g.add(band);
+    case 6: { // Sport headband (wraps cleanly OUTSIDE head & hair + dashed stripe!)
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 64;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = K.hat;
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.strokeStyle = shade(K.hat, 0.35);
+      ctx.lineWidth = 8;
+      ctx.setLineDash([18, 14]);
+      ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(256, 32); ctx.stroke();
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const bandMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.505, 0.515, 0.11, 36, 1, true), bandMat);
+      band.position.set(0, -0.17, 0.01);
+      band.rotation.x = -0.16;
+      // Add inner wall so it has cozy cloth thickness
+      const bandThick = new THREE.Mesh(new THREE.TorusGeometry(0.506, 0.032, 10, 36), bandMat);
+      bandThick.rotation.x = Math.PI / 2 - 0.16;
+      bandThick.position.set(0, -0.17, 0.01);
+      g.add(band, bandThick);
       break;
     }
-    case 7: { // Party cone hat
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.54, 18), mat);
-      cone.position.set(-0.04, 0.25, 0.02);
-      cone.rotation.z = 0.22;
-      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), gold);
-      pom.position.set(-0.10, 0.52, 0.02);
-      g.add(cone, pom);
+    case 7: { // Polka-dot Party Cone Hat + golden pom-pom!
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = K.hat;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#ffffff';
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 6; col++) {
+          ctx.beginPath();
+          ctx.arc((col + (row % 2) * 0.5) * 44, row * 52 + 24, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const dotMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42 });
+
+      const party = new THREE.Group();
+      party.position.set(-0.04, 0.02, 0.02);
+      party.rotation.z = 0.22;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.54, 24), dotMat);
+      cone.position.y = 0.25;
+      cone.castShadow = true;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12), gold);
+      pom.position.y = 0.54;
+      party.add(cone, pom);
+      g.add(party);
       break;
     }
-    case 8: { // Side bow
+    case 8: { // Cute sculpted 3D Side Hair Bow
       const bow = new THREE.Group();
-      bow.position.set(0.24, 0.08, 0.12);
-      bow.rotation.z = -0.32;
+      bow.position.set(0.30, 0.04, 0.16);
+      bow.rotation.set(-0.15, 0.35, -0.42);
       for (const side of [-1, 1]) {
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.20, 8), mat);
-        wing.rotation.z = side * Math.PI / 2;
-        wing.position.x = side * 0.10;
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0, 0);
+        wingShape.bezierCurveTo(side * 0.08, 0.13, side * 0.23, 0.14, side * 0.24, 0);
+        wingShape.bezierCurveTo(side * 0.23, -0.14, side * 0.08, -0.13, 0, 0);
+        const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
+          depth: 0.045,
+          bevelEnabled: true,
+          bevelThickness: 0.022,
+          bevelSize: 0.015,
+          bevelSegments: 4
+        });
+        wingGeo.translate(0, 0, -0.0225);
+        const wing = new THREE.Mesh(wingGeo, mat);
+        wing.castShadow = true;
         bow.add(wing);
       }
-      bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), dark));
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), dark);
+      knot.scale.set(0.9, 1.15, 1.0);
+      bow.add(knot);
       g.add(bow);
       break;
     }
-    case 9: { // Spinning propeller cap!
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), mat);
-      dome.position.y = -0.14;
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), clayMat(THREE, INK));
-      stick.position.y = 0.34;
+    case 9: { // Multi-panel Spinning Propeller Beanie Cap!
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      const cols = K.hat.toLowerCase() === '#ffffff'
+        ? ['#ff3b4f', '#ffc400', '#2f8cff', '#22c55e', '#ff8a00', '#9b5cff']
+        : [K.hat, shade(K.hat, 0.36), shade(K.hat, -0.26), K.hat, shade(K.hat, 0.36), shade(K.hat, -0.26)];
+      const segW = 512 / cols.length;
+      cols.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(i * segW, 0, segW + 1, 128);
+      });
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const panelMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.44 });
+
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.515, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.54), panelMat);
+      dome.position.set(0, -0.26, -0.01);
+      dome.castShadow = true;
+
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.11, 10), clayMat(THREE, INK));
+      stick.position.y = 0.27;
+
       const prop = new THREE.Group();
-      prop.position.y = 0.40;
-      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.07), clayMat(THREE, '#ff3b4f'));
-      b1.position.x = -0.13;
-      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.07), clayMat(THREE, '#2f8cff'));
-      b2.position.x = 0.13;
-      prop.add(b1, b2, new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), gold));
+      prop.position.y = 0.32;
+      const bladeGeo = new THREE.CapsuleGeometry(0.044, 0.19, 6, 10);
+      bladeGeo.rotateZ(Math.PI / 2);
+      const b1 = new THREE.Mesh(bladeGeo, clayMat(THREE, '#ff3b4f', { roughness: 0.26 }));
+      b1.scale.set(1, 0.45, 1.1);
+      b1.position.x = -0.145;
+      const b2 = new THREE.Mesh(bladeGeo, clayMat(THREE, '#2f8cff', { roughness: 0.26 }));
+      b2.scale.set(1, 0.45, 1.1);
+      b2.position.x = 0.145;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), gold);
+      prop.add(b1, b2, cap);
       refs.prop = prop;
       g.add(dome, stick, prop);
       break;
     }
-    case 10: { // Flower crown
+    case 10: { // 3D 5-Petal Flower Crown wrapping cleanly OUTSIDE hair!
+      const vine = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.022, 8, 36), clayMat(THREE, '#22a35a', { roughness: 0.55 }));
+      vine.rotation.x = Math.PI / 2 - 0.16;
+      vine.position.set(0, -0.13, 0.0);
+      g.add(vine);
+
       const cols = ['#ff5fa2', GOLD, '#ffffff', '#ff5fa2', GOLD, '#ffffff', '#ff5fa2', GOLD];
+      const centerMat = clayMat(THREE, K.hat, { roughness: 0.38 });
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), clayMat(THREE, cols[i]));
-        fl.scale.set(1, 0.7, 1);
-        fl.position.set(Math.sin(a) * 0.42, -0.06, Math.cos(a) * 0.42);
+        const fl = new THREE.Group();
+        const fx = Math.sin(a) * 0.51;
+        const fz = Math.cos(a) * 0.51;
+        const fy = -0.13 + Math.cos(a) * 0.075;
+        fl.position.set(fx, fy, fz);
+        fl.lookAt(fx * 2, fy + 0.12, fz * 2);
+
+        const pMat = clayMat(THREE, cols[i], { roughness: 0.42 });
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), pMat);
+          petal.scale.set(1, 1, 0.45);
+          petal.position.set(Math.cos(pa) * 0.052, Math.sin(pa) * 0.052, 0);
+          fl.add(petal);
+        }
+        const bud = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), centerMat);
+        bud.position.z = 0.018;
+        fl.add(bud);
         g.add(fl);
       }
       break;
@@ -970,81 +1764,155 @@ function addHat(THREE, headGroup, c, K, dims, refs) {
   headGroup.add(g);
 }
 
+/* ---------- Sculpted Organic 3D Extras (ex 0..8) ---------- */
+
 function addExtras(THREE, headGroup, c, K, dims, refs) {
   if (!c.ex || c.ex === 8) return; // 8 = elf ears handled in addEars
   const g = new THREE.Group();
-  const mat = clayMat(THREE, K.x, { roughness: 0.45 });
-  const pink = clayMat(THREE, '#ff9fbd', { roughness: 0.5 });
-  const gold = clayMat(THREE, GOLD, { roughness: 0.25, metalness: 0.5, emissive: '#ffc400', emissiveIntensity: 0.22 });
+  const mat = clayMat(THREE, K.x, { roughness: 0.44 });
+  const pink = clayMat(THREE, '#ff9fbd', { roughness: 0.48 });
+  const gold = clayMat(THREE, GOLD, { roughness: 0.22, metalness: 0.55, emissive: '#ffc400', emissiveIntensity: 0.24 });
 
+  const hsx = dims.sx / 0.46;
+  const hsz = dims.sz / 0.46;
   g.position.set(0, dims.sy * 0.85 + off(c, 'exY') * 0.02, 0);
   g.rotation.z = -(off(c, 'exR') * 3.5 * Math.PI) / 180;
-  g.scale.setScalar(grow(off(c, 'exS'), 0.05, 0.08));
+  const userSc = grow(off(c, 'exS'), 0.05, 0.08);
+  g.scale.set(hsx * userSc, userSc, hsz * userSc);
 
   switch (c.ex) {
-    case 1: // Cat ears
+    case 1: { // Sculpted rounded triangular Cat Ears + recessed pink inner ear
+      const outerShape = new THREE.Shape();
+      outerShape.moveTo(-0.13, -0.02);
+      outerShape.quadraticCurveTo(-0.12, 0.14, 0, 0.27);
+      outerShape.quadraticCurveTo(0.12, 0.14, 0.13, -0.02);
+      outerShape.closePath();
+      const outerGeo = new THREE.ExtrudeGeometry(outerShape, {
+        depth: 0.045,
+        bevelEnabled: true,
+        bevelThickness: 0.022,
+        bevelSize: 0.016,
+        bevelSegments: 4
+      });
+      outerGeo.translate(0, 0, -0.0225);
+
+      const innerShape = new THREE.Shape();
+      innerShape.moveTo(-0.07, 0.02);
+      innerShape.quadraticCurveTo(-0.06, 0.12, 0, 0.19);
+      innerShape.quadraticCurveTo(0.06, 0.12, 0.07, 0.02);
+      innerShape.closePath();
+      const innerGeo = new THREE.ExtrudeGeometry(innerShape, { depth: 0.012, bevelEnabled: false });
+
       for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 4), mat);
-        ear.position.set(side * 0.27, 0.10, 0.02);
-        ear.rotation.z = -side * 0.34;
-        const inn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), pink);
-        inn.position.set(side * 0.27, 0.08, 0.07);
-        inn.rotation.z = -side * 0.34;
-        g.add(ear, inn);
+        const eg = new THREE.Group();
+        eg.position.set(side * 0.29, -0.02, 0.0);
+        eg.rotation.set(0.08, -side * 0.18, -side * 0.36);
+        const ear = new THREE.Mesh(outerGeo, mat);
+        ear.castShadow = true;
+        const inn = new THREE.Mesh(innerGeo, pink);
+        inn.position.z = 0.036;
+        eg.add(ear, inn);
+        g.add(eg);
       }
       break;
-    case 2: // Bunny ears
+    }
+    case 2: { // Tall graceful tapered Bunny Ears + soft pink inner ovals
+      const earGeo = new THREE.SphereGeometry(0.11, 20, 16);
+      earGeo.scale(0.88, 2.75, 0.45);
+      const innGeo = new THREE.SphereGeometry(0.062, 16, 12);
+      innGeo.scale(0.75, 2.45, 0.28);
       for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.38, 10, 14), mat);
-        ear.position.set(side * 0.19, 0.28, -0.02);
-        ear.rotation.z = -side * 0.18;
-        const inn = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.26, 8, 10), pink);
-        inn.position.set(side * 0.19, 0.26, 0.05);
-        inn.rotation.z = -side * 0.18;
-        g.add(ear, inn);
+        const eg = new THREE.Group();
+        eg.position.set(side * 0.19, 0.26, -0.03);
+        eg.rotation.set(0.06, -side * 0.12, -side * 0.18);
+        const ear = new THREE.Mesh(earGeo, mat);
+        ear.castShadow = true;
+        const inn = new THREE.Mesh(innGeo, pink);
+        inn.position.set(0, -0.02, 0.038);
+        eg.add(ear, inn);
+        g.add(eg);
       }
       break;
-    case 3: // Bear ears
+    }
+    case 3: { // Plump round Bear Ears (positioned cleanly outside hair!)
+      const darkIn = clayMat(THREE, shade(K.x, -0.22));
       for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), mat);
-        ear.scale.set(1, 1, 0.6);
-        ear.position.set(side * 0.34, 0.06, -0.02);
-        const inn = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), clayMat(THREE, shade(K.x, -0.2)));
-        inn.scale.set(1, 1, 0.5);
-        inn.position.set(side * 0.34, 0.06, 0.04);
-        g.add(ear, inn);
+        const eg = new THREE.Group();
+        eg.position.set(side * 0.38, 0.03, -0.02);
+        eg.rotation.y = -side * 0.15;
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), mat);
+        ear.scale.set(1, 1, 0.56);
+        ear.castShadow = true;
+        const inn = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), darkIn);
+        inn.scale.set(1, 1, 0.42);
+        inn.position.z = 0.052;
+        eg.add(ear, inn);
+        g.add(eg);
       }
       break;
-    case 4: // Devil horns
+    }
+    case 4: { // Curved sculpted Devil Horns (curving upward and inward!)
       for (const side of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.28, 12), mat);
-        horn.position.set(side * 0.22, 0.14, 0.06);
-        horn.rotation.set(0.2, 0, -side * 0.38);
-        g.add(horn);
+        g.add(makeTaperedTube(
+          THREE,
+          [
+            [side * 0.21, -0.02, 0.06],
+            [side * 0.30, 0.12, 0.09],
+            [side * 0.29, 0.27, 0.10],
+            [side * 0.20, 0.37, 0.11]
+          ],
+          (t) => 0.082 * Math.pow(1 - t, 0.88),
+          mat, 16, 12
+        ));
       }
       break;
-    case 5: // Bug antennae
+    }
+    case 5: { // Curved Bug Antennae + glossy bobbles!
+      const stemMat = clayMat(THREE, INK, { roughness: 0.35 });
       for (const side of [-1, 1]) {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.32, 8), clayMat(THREE, INK));
-        stem.position.set(side * 0.16, 0.20, 0.04);
-        stem.rotation.z = -side * 0.32;
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), mat);
-        ball.position.set(side * 0.22, 0.36, 0.04);
-        g.add(stem, ball);
+        g.add(makeTaperedTube(
+          THREE,
+          [
+            [side * 0.11, -0.02, 0.04],
+            [side * 0.16, 0.16, 0.07],
+            [side * 0.26, 0.35, 0.08]
+          ],
+          () => 0.018,
+          stemMat, 12, 8
+        ));
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.074, 16, 14), mat);
+        ball.position.set(side * 0.26, 0.36, 0.08);
+        ball.castShadow = true;
+        g.add(ball);
       }
       break;
-    case 6: { // Floating halo!
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.042, 12, 28), gold);
+    }
+    case 6: { // Floating golden Halo
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.044, 14, 32), gold);
       halo.rotation.x = Math.PI / 2;
       halo.position.y = 0.28;
       refs.halo = halo;
       g.add(halo);
       break;
     }
-    case 7: { // Unicorn horn
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 16), mat);
-      horn.position.set(0, 0.22, 0.18);
-      horn.rotation.x = 0.35;
+    case 7: { // Twisted Spiral Unicorn Horn!
+      const hGeo = new THREE.ConeGeometry(0.088, 0.44, 24, 20);
+      const hp = hGeo.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+        const r = Math.hypot(x, z);
+        if (r > 0.002) {
+          const a = Math.atan2(z, x);
+          const ridge = 1 + Math.sin(a * 3 + y * 34) * 0.12;
+          hp.setX(i, x * ridge);
+          hp.setZ(i, z * ridge);
+        }
+      }
+      hGeo.computeVertexNormals();
+      const horn = new THREE.Mesh(hGeo, clayMat(THREE, K.x, { roughness: 0.28, metalness: 0.22 }));
+      horn.position.set(0, 0.18, 0.22);
+      horn.rotation.x = 0.42;
+      horn.castShadow = true;
       g.add(horn);
       break;
     }
@@ -1052,27 +1920,156 @@ function addExtras(THREE, headGroup, c, K, dims, refs) {
   headGroup.add(g);
 }
 
+/* ---------- Outfits & Mii Body (tp 0..6) ---------- */
+
+function paintTorsoTexture(THREE, c, K) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  const d = shade(K.top, -0.22);
+  const l = shade(K.top, 0.52);
+
+  // Base shirt color
+  ctx.fillStyle = K.top;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Note: Three.js LatheGeometry maps u=0..1 around 0..2*PI starting at +X -> -Z -> -X -> +Z!
+  // Let's map front center (+Z) accurately: in LatheGeometry, x = r*sin(phi), z = r*cos(phi),
+  // so phi = 0 (u = 0 and u = 1) IS +Z (FRONT CENTER)!!
+  // Helper to paint symmetrically around u=0 / u=1 (wrapping cleanly across x=0 and x=512)!
+  const drawFront = (fn) => {
+    for (const cx of [0, 512]) {
+      ctx.save();
+      ctx.translate(cx, 0);
+      fn(ctx);
+      ctx.restore();
+    }
+  };
+
+  // Top of torso is v=1 -> canvas y=0; bottom of torso is v=0 -> canvas y=512
+  if (c.tp === 0) {
+    // Classic T-shirt: crisp skin V-neck at top front
+    drawFront((ctx) => {
+      ctx.fillStyle = K.skin;
+      ctx.beginPath();
+      ctx.moveTo(-48, 0);
+      ctx.lineTo(0, 128);
+      ctx.lineTo(48, 0);
+      ctx.closePath();
+      ctx.fill();
+    });
+  } else if (c.tp === 1) {
+    // Hoodie: white drawstrings + soft kangaroo pocket contour
+    drawFront((ctx) => {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-24, 95); ctx.lineTo(-26, 225); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(24, 95); ctx.lineTo(26, 225); ctx.stroke();
+      ctx.fillStyle = d;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.roundRect(-78, 305, 156, 108, 32);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+  } else if (c.tp === 2) {
+    // Collared shirt: crisp white pointed collar lapels + subtle front placket line
+    drawFront((ctx) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, 120);
+      ctx.lineTo(-68, 52);
+      ctx.lineTo(-34, 148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 120);
+      ctx.lineTo(68, 52);
+      ctx.lineTo(34, 148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = d;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 120); ctx.lineTo(0, 460); ctx.stroke();
+    });
+  } else if (c.tp === 3) {
+    // Tank top: wide scooped skin neckline + clearly visible bare shoulders/straps!
+    drawFront((ctx) => {
+      ctx.fillStyle = K.skin;
+      ctx.beginPath();
+      ctx.moveTo(-72, 0);
+      ctx.quadraticCurveTo(0, 225, 72, 0);
+      ctx.closePath();
+      ctx.fill();
+    });
+    // Bare outer shoulders leaving clean vertical tank straps
+    ctx.fillStyle = K.skin;
+    ctx.beginPath(); ctx.ellipse(122, 72, 54, 92, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(390, 72, 54, 92, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (c.tp === 4) {
+    // Jacket: crisp white inner shirt strip + dark jacket lapels!
+    drawFront((ctx) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-34, 65, 68, 440);
+      ctx.strokeStyle = d;
+      ctx.lineWidth = 10;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-36, 75); ctx.lineTo(-66, 195); ctx.lineTo(-32, 235);
+      ctx.moveTo(36, 75); ctx.lineTo(66, 195); ctx.lineTo(32, 235);
+      ctx.stroke();
+    });
+  } else if (c.tp === 5) {
+    // Striped sweater: clean wrapped horizontal light stripes + darker ribbed collar!
+    ctx.fillStyle = l;
+    ctx.fillRect(0, 185, 512, 46);
+    ctx.fillRect(0, 280, 512, 46);
+    ctx.fillRect(0, 375, 512, 46);
+    ctx.fillStyle = d;
+    ctx.fillRect(0, 0, 512, 92);
+  } else if (c.tp === 6) {
+    // Dress: curved skin neckline + darker waist sash belt!
+    drawFront((ctx) => {
+      ctx.fillStyle = K.skin;
+      ctx.beginPath();
+      ctx.moveTo(-54, 0);
+      ctx.quadraticCurveTo(0, 138, 54, 0);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.fillStyle = d;
+    ctx.fillRect(0, 286, 512, 34);
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function addBody(THREE, root, c, K, refs) {
   const body = new THREE.Group();
-  const topMat = clayMat(THREE, K.top, { roughness: 0.56 });
-  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.6 });
-  const topLight = clayMat(THREE, shade(K.top, 0.48), { roughness: 0.55 });
-  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.62 });
-  const skinMat = clayMat(THREE, K.skin, { roughness: 0.50 });
-  const shoeMat = clayMat(THREE, INK, { roughness: 0.32, metalness: 0.1 });
+  const torsoTex = paintTorsoTexture(THREE, c, K);
+  const topMat = new THREE.MeshStandardMaterial({ map: torsoTex, roughness: 0.54, metalness: 0.03 });
+  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.58 });
+  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.60 });
+  const skinMat = clayMat(THREE, K.skin, { roughness: 0.48 });
+  const shoeMat = clayMat(THREE, INK, { roughness: 0.30, metalness: 0.12 });
 
-  // Classic Nintendo Mii smooth rounded bell torso (LatheGeometry)
+  // Classic Nintendo Mii smooth rounded bell torso (or flared dress for tp=6)
   const pts = c.tp === 6
-    ? [ // Dress flare
-        new THREE.Vector2(0.001, 0.38),
-        new THREE.Vector2(0.36, 0.38),
-        new THREE.Vector2(0.30, 0.64),
-        new THREE.Vector2(0.26, 0.88),
-        new THREE.Vector2(0.24, 1.12),
+    ? [
+        new THREE.Vector2(0.001, 0.36),
+        new THREE.Vector2(0.39, 0.36),
+        new THREE.Vector2(0.31, 0.64),
+        new THREE.Vector2(0.25, 0.88),
+        new THREE.Vector2(0.24, 1.11),
         new THREE.Vector2(0.14, 1.18),
         new THREE.Vector2(0.001, 1.18)
       ]
-    : [ // Classic Wii Mii rounded capsule-bell torso
+    : [
         new THREE.Vector2(0.001, 0.52),
         new THREE.Vector2(0.24, 0.52),
         new THREE.Vector2(0.31, 0.64),
@@ -1081,40 +2078,29 @@ function addBody(THREE, root, c, K, refs) {
         new THREE.Vector2(0.14, 1.19),
         new THREE.Vector2(0.001, 1.19)
       ];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), topMat);
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), topMat);
   torso.scale.set(1.06, 1, 0.86);
   torso.castShadow = true;
   body.add(torso);
 
-  // Outfit details (tp 0..6)
-  if (c.tp === 1) { // Hoodie: hood ring + drawstrings + pocket
-    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 10, 22), topDark);
-    hood.rotation.x = Math.PI / 2;
-    hood.position.set(0, 1.14, -0.04);
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.08), topDark);
-    pocket.position.set(0, 0.68, 0.24);
-    body.add(hood, pocket);
-  } else if (c.tp === 2) { // Collared shirt + buttons
-    const col = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 8, 18), clayMat(THREE, '#ffffff'));
-    col.rotation.x = Math.PI / 2;
-    col.position.set(0, 1.16, 0.02);
-    body.add(col);
-    for (const by of [0.96, 0.82, 0.68]) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), topDark);
-      b.position.set(0, by, 0.26);
+  // Subtle physical 3D outfit accents (no sticking-out boxy slabs!)
+  if (c.tp === 1) { // Hoodie: cozy 3D folded hood behind neck
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.062, 12, 24), topDark);
+    hood.rotation.x = Math.PI / 2 + 0.18;
+    hood.position.set(0, 1.15, -0.045);
+    body.add(hood);
+  } else if (c.tp === 2) { // Collared shirt: cute 3D buttons down the front
+    for (const by of [0.95, 0.82, 0.69]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), topDark);
+      b.position.set(0, by, 0.258);
       body.add(b);
     }
-  } else if (c.tp === 4) { // Jacket + white shirt front
-    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.08), clayMat(THREE, '#ffffff'));
-    shirt.position.set(0, 0.84, 0.23);
-    body.add(shirt);
-  } else if (c.tp === 5) { // Horizontal stripes
-    for (const sy of [0.96, 0.80, 0.64]) {
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.305, 0.065, 24), topLight);
-      band.scale.set(1.07, 1, 0.88);
-      band.position.y = sy;
-      body.add(band);
-    }
+  } else if (c.tp === 6) { // Dress: crisp 3D waist ribbon belt
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.026, 10, 28), topDark);
+    belt.rotation.x = Math.PI / 2;
+    belt.scale.set(1.06, 0.86, 1);
+    belt.position.y = 0.77;
+    body.add(belt);
   }
 
   // Neck
@@ -1124,36 +2110,54 @@ function addBody(THREE, root, c, K, refs) {
 
   // Legs & glossy Mii shoes
   for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.34, 8, 14), pantsMat);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.34, 8, 14), pantsMat);
     leg.position.set(side * 0.13, 0.32, 0);
     leg.castShadow = true;
     body.add(leg);
 
-    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), shoeMat);
-    shoe.scale.set(0.95, 0.58, 1.38);
-    shoe.position.set(side * 0.135, 0.065, 0.045);
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), shoeMat);
+    shoe.scale.set(0.95, 0.56, 1.38);
+    shoe.position.set(side * 0.135, 0.062, 0.045);
     shoe.castShadow = true;
     body.add(shoe);
   }
 
-  // Articulated Mii arms + plump rounded Mii hands!
+  // Articulated Mii arms + plump rounded Mii hands (+ toggleable peace-sign fingers!)
   const hasSleeve = c.tp !== 3 && c.tp !== 6;
-  const sleeveMat = clayMat(THREE, shade(K.top, -0.05), { roughness: 0.56 });
+  const sleeveMat = clayMat(THREE, shade(K.top, -0.05), { roughness: 0.54 });
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(side * 0.31, 1.07, 0);
     if (hasSleeve) {
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, c.tp === 0 ? 0.13 : 0.30, 8, 12), sleeveMat);
-      upper.position.y = c.tp === 0 ? -0.08 : -0.16;
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.074, c.tp === 0 ? 0.13 : 0.28, 8, 12), sleeveMat);
+      upper.position.y = c.tp === 0 ? -0.075 : -0.15;
+      upper.castShadow = true;
       arm.add(upper);
     }
-    const skinArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.30, 8, 12), skinMat);
-    skinArm.position.y = -0.18;
+    const skinArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.29, 8, 12), skinMat);
+    skinArm.position.y = -0.175;
+    skinArm.castShadow = true;
     arm.add(skinArm);
 
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), skinMat);
-    hand.position.y = -0.37;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), skinMat);
+    hand.position.y = -0.365;
+    hand.castShadow = true;
     arm.add(hand);
+
+    if (side === 1) {
+      // Cute 3D V peace fingers shown only during 'peace' pose
+      const peace = new THREE.Group();
+      peace.position.set(0, -0.42, 0);
+      for (const f of [-1, 1]) {
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.075, 6, 8), skinMat);
+        finger.position.set(f * 0.032, -0.04, 0);
+        finger.rotation.z = f * 0.28;
+        peace.add(finger);
+      }
+      peace.visible = false;
+      refs.peace = peace;
+      arm.add(peace);
+    }
 
     if (side === -1) refs.armL = arm;
     else refs.armR = arm;
@@ -1161,29 +2165,31 @@ function addBody(THREE, root, c, K, refs) {
   }
 
   refs.body = body;
+  refs.extraTextures.push(torsoTex);
   root.add(body);
 }
 
 /* ---------- Public API ---------- */
 
 export function setupMiiLights(THREE, scene) {
-  const hemi = new THREE.HemisphereLight('#ffffff', '#9aa4d6', 1.15);
+  // Bright, warm Nintendo Mii Studio lighting (creamy peach ground bounce prevents grey jaw shadows!)
+  const hemi = new THREE.HemisphereLight('#fffcf7', '#ffe2cc', 1.48);
   hemi.position.set(0, 5, 0);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight('#fff8ee', 1.25);
-  key.position.set(2.4, 4.2, 3.6);
+  const key = new THREE.DirectionalLight('#ffffff', 1.15);
+  key.position.set(1.8, 3.6, 4.2);
   key.castShadow = true;
   key.shadow.mapSize.set(512, 512);
   key.shadow.radius = 4;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight('#cde4ff', 0.45);
-  fill.position.set(-2.6, 1.6, 2.2);
+  const fill = new THREE.DirectionalLight('#fff2e2', 0.55);
+  fill.position.set(-2.5, 1.8, 2.8);
   scene.add(fill);
 
-  const rim = new THREE.DirectionalLight('#ffe4f0', 0.55);
-  rim.position.set(0, 2.8, -3.2);
+  const rim = new THREE.DirectionalLight('#ffffff', 0.45);
+  rim.position.set(0, 2.6, -3.2);
   scene.add(rim);
 }
 
@@ -1192,7 +2198,7 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   const c = cleanChar(rawChar) || randomChar();
   const K = paletteOf(c);
   const root = new THREE.Group();
-  const refs = { armL: null, armR: null, body: null, head: null, prop: null, halo: null };
+  const refs = { armL: null, armR: null, body: null, head: null, prop: null, halo: null, peace: null, extraTextures: [] };
 
   addBody(THREE, root, c, K, refs);
 
@@ -1250,11 +2256,17 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
     },
     dispose() {
       this.faceTex.dispose();
+      for (const tx of this.refs.extraTextures || []) tx.dispose();
       this.root.traverse((o) => {
         if (o.isMesh) {
           o.geometry?.dispose();
-          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
-          else o.material?.dispose();
+          const disposeMat = (m) => {
+            if (!m) return;
+            if (m.map && m.map !== this.faceTex) m.map.dispose();
+            m.dispose();
+          };
+          if (Array.isArray(o.material)) o.material.forEach(disposeMat);
+          else disposeMat(o.material);
         }
       });
     }
@@ -1281,6 +2293,7 @@ export function animateMii(rig, t = 0, { mood = rig.mood, pose = rig.pose, phase
   refs.head.position.y = 1.67;
   refs.armL.rotation.set(0, 0, 0.16);
   refs.armR.rotation.set(0, 0, -0.16);
+  if (refs.peace) refs.peace.visible = P === 'peace';
 
   const w = still ? 0 : t + phase;
   // Gentle breathing / idle life
@@ -1404,13 +2417,11 @@ export function buildMysteryMii3D(THREE, tint = '#8c7ae6') {
     opacity: 0.88
   });
 
-  // Simple Mii silhouette torso
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 0.78, 20), bodyMat);
   torso.position.y = 0.72;
   torso.castShadow = true;
   root.add(torso);
 
-  // Legs
   for (const sx of [-0.13, 0.13]) {
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 8, 12), bodyMat);
     leg.position.set(sx, 0.21, 0);
@@ -1418,7 +2429,6 @@ export function buildMysteryMii3D(THREE, tint = '#8c7ae6') {
     root.add(leg);
   }
 
-  // Head with floating "?" canvas texture on front
   const cv = document.createElement('canvas');
   cv.width = 256;
   cv.height = 256;
@@ -1435,7 +2445,6 @@ export function buildMysteryMii3D(THREE, tint = '#8c7ae6') {
   tex.colorSpace = THREE.SRGBColorSpace;
   const headMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.1 });
   const headGeo = new THREE.SphereGeometry(0.50, 28, 22);
-  // Map front hemisphere so '?' faces +Z cleanly
   const pos = headGeo.attributes.position;
   const uv = headGeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
