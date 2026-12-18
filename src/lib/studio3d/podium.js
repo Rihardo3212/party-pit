@@ -3,7 +3,7 @@
 // from the rig that comes on when it's their turn.
 import { buildMii, animateMii, buildCrown3D } from '../mii3d.js';
 import { isChar, cleanChar, PARTS, PALETTE } from '../character.js';
-import { THREE, FONT, BODY, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, bulbChain, disposeTree, easeOutCubic } from './kit.js';
+import { THREE, FONT, BODY, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, bulbChain, disposeTree, easeOutCubic, clamp01 } from './kit.js';
 
 // Bots and players without a character still get one: always the same one for the same id.
 function seededChar(id) {
@@ -84,6 +84,23 @@ export function podium({ width = 1.5 } = {}) {
   pop.visible = false;
   g.add(pop);
 
+  // Wedge Rush: a little pie on a stand at the podium's right corner, one slice per category
+  // (on an arm at the podium's side, so it never covers the player's face)
+  const pie = new THREE.Group();
+  pie.position.set(width / 2 + 0.36, 0.78, 0.2);
+  pie.rotation.set(-0.1, -0.2, 0);
+  pie.visible = false;
+  g.add(pie);
+  const pieArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10), gloss('#d9d2ff', { metalness: 0.5 }));
+  pieArm.rotation.z = Math.PI / 2;
+  pieArm.position.set(-0.3, 0, -0.06);
+  pie.add(pieArm);
+  const pieBack = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 40), gloss('#ffffff'));
+  pieBack.rotation.x = Math.PI / 2;
+  pieBack.position.z = -0.03;
+  pie.add(pieBack);
+  let slices = [], pieSig = '';
+
   const st = {
     name: '', status: '', statusColor: '#ffffff', score: null, shown: 0, from: 0, scoreAt: 0,
     lit: false, mood: 'idle', crown: false, popAt: -10, charKey: '', rigs: [], phase: Math.random() * 10
@@ -158,8 +175,49 @@ export function podium({ width = 1.5 } = {}) {
     st.crownObj = crown;
   }
 
+  /** p: { slices: [{ id, color, on }] } or null (no pie). A slice turned on pops and glows. */
+  function setPie(p, t) {
+    pie.visible = !!p;
+    if (!p) return;
+    const sig = p.slices.map((x) => x.id + x.color).join('|');
+    if (sig !== pieSig) {
+      pieSig = sig;
+      for (const sl of slices) { pie.remove(sl.m); sl.m.geometry.dispose(); sl.m.material.dispose(); }
+      const n = p.slices.length, th = (Math.PI * 2) / n;
+      slices = p.slices.map((x, i) => {
+        // theta 0 at the top, going clockwise (the same order as the wheel)
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 16, 1, false, i * th + 0.04, th - 0.08),
+          gloss(x.color, { emissive: x.color, emissiveIntensity: 0 }));
+        m.rotation.x = -Math.PI / 2;
+        pie.add(m);
+        return { m, color: new THREE.Color(x.color), on: null, at: -99 };
+      });
+    }
+    p.slices.forEach((x, i) => {
+      const sl = slices[i];
+      if (sl.on === x.on) return;
+      // pop only when it is won while we watch, not when the studio first appears
+      sl.at = sl.on === null ? -99 : t;
+      sl.on = x.on;
+    });
+  }
+  const dark = new THREE.Color('#2a1a6a');
+  function tickPie(t, still) {
+    if (!pie.visible) return;
+    for (const sl of slices) {
+      const k = clamp01((t - sl.at) / 0.5);
+      const fresh = t - sl.at < 3;
+      sl.m.material.color.copy(sl.on ? sl.color : dark);
+      sl.m.material.emissiveIntensity = sl.on ? (fresh && !still ? 0.5 + Math.sin(t * 10) * 0.35 : 0.22) : 0;
+      sl.m.scale.y = sl.on ? 1 : 0.4;
+      sl.m.position.z = sl.on ? (still ? 0.03 : 0.03 + (fresh ? Math.sin(Math.PI * k) * 0.25 : 0)) : 0;
+    }
+    pie.rotation.z = still ? 0 : Math.sin(t * 1.3 + st.phase) * 0.08;
+  }
+
   return {
     group: g,
+    setPie,
     /** unit: { name, color, score }; chars: characters (or ids); status: short line under the score. */
     update(unit, chars, mood, { lit = false, status = '', statusColor = '#ffffff', crown = false, now = 0 } = {}) {
       setColor(unit.color || '#ffffff');
@@ -220,6 +278,7 @@ export function podium({ width = 1.5 } = {}) {
       btnMat.emissiveIntensity = st.lit ? 1.6 : 0.15;
       key.intensity += ((st.lit ? 70 : 0) - key.intensity) * 0.1;
       if (st.crownObj) st.crownObj.rotation.y = t * 1.2;
+      tickPie(t, still);
       bulbs.tick(t, st.lit ? 'all' : 'chase');
       pool.material.opacity = st.lit ? 0.9 : 0.45;
       g.position.y = st.lit && !still ? Math.abs(Math.sin(t * 4)) * 0.04 * k : 0;

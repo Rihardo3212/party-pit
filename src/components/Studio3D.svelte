@@ -1,13 +1,19 @@
 <script>
-  // The 3D game-show studio behind the host screen (Brain Board). The engine is loaded only
-  // when needed; without WebGL, or on a screen too slow for it, the 2D look takes over.
+  // The 3D game-show studio behind the host screen (Brain Board, Wedge Rush). The engine is
+  // loaded only when needed; without WebGL, or on a screen too slow for it, 2D takes over.
+  // Mount it once per game ({#key game}): each game brings its own props to the stage.
   import { onMount } from 'svelte';
   import { tv } from '../lib/tv.svelte.js';
   import { lewis } from '../lib/presenter.svelte.js';
   import { studio3d, forced3D } from '../lib/studio3d.svelte.js';
   import { canWebGL } from '../lib/mii3d.js';
 
-  let { s, avatars, now } = $props();
+  let { game, s, avatars, now } = $props();
+
+  const GAMES = {
+    board: () => import('../lib/studio3d/board.js'),
+    wedge: () => import('../lib/studio3d/wedge.js')
+  };
 
   let box = $state(null);
   let engine = $state(null);
@@ -18,13 +24,14 @@
     let gone = false;
     (async () => {
       try {
-        const [{ BoardStudio }, { fontsReady }] = await Promise.all([
-          import('../lib/studio3d/board-studio.js'),
-          import('../lib/studio3d/kit.js')
+        const [{ Studio }, { fontsReady }, rules] = await Promise.all([
+          import('../lib/studio3d/studio.js'),
+          import('../lib/studio3d/kit.js'),
+          GAMES[game]()
         ]);
         await fontsReady();
         if (gone) return;
-        engine = new BoardStudio(box, {
+        engine = new Studio(box, rules, {
           force: forced3D(),
           voice: () => lewis,
           onSlow: () => { studio3d.failed = true; },

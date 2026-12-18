@@ -1,5 +1,12 @@
 // The 3D game-show studio on the big screen: on by default, can be switched off from the
 // header, and turns itself off (for this visit) when the screen can't run it smoothly.
+
+/** The games that play in the studio, and their phases there (the rest stay 2D). */
+export const STUDIO_PHASES = {
+  board: new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']),
+  wedge: new Set(['spin', 'wq', 'wreveal'])
+};
+export const inStudio = (game, phase) => !!STUDIO_PHASES[game]?.has(phase);
 const KEY = 'bb-studio3d';
 const read = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
 

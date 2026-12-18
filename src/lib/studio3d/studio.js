@@ -1,31 +1,34 @@
-// Brain Board in the 3D game-show studio: the whole TV picture except the text banners.
-// new BoardStudio(container, opts) starts drawing; update(s, avatars, now) whenever the game
-// changes; dispose() when leaving. Slow screens drop to a lighter look, then (onSlow) to 2D.
+// The 3D game-show studio on the big screen: the whole TV picture except the text banners.
+// One studio (set, Lewis, crowd, contestant podiums, camera); each game brings its own
+// "screen" (what stands in the middle of the stage) and rules for the podiums.
+//   new Studio(container, game, opts) starts drawing; update(s, avatars) whenever the game
+//   changes; setNow(ms) with the game clock; dispose() when leaving.
+// Slow screens drop to a lighter look, then (onSlow) back to 2D.
 import { THREE, createRenderer, sparkles, clamp01, easeOutCubic } from './kit.js';
 import { isChar } from '../character.js';
 import { buildSet } from './set.js';
 import { podium } from './podium.js';
-import { buildBoardScreen } from './board.js';
-import { T } from '../../engine/board.js';
 
 const CAM = { pos: new THREE.Vector3(0, 3.7, 15.4), look: new THREE.Vector3(0, 3.15, 0) };
 
-export class BoardStudio {
+export class Studio {
   /**
+   * game: a game module (./board.js, ./wedge.js): { buildScreen(scene), podiums(s), party(s), pies? }.
    * opts.onSlow(): this screen is too slow for 3D, show 2D instead.
-   * opts.onAnchor({x, y}): the spot just above Lewis's hat, in container pixels (for his speech bubble).
+   * opts.onAnchor({x, y}): the spot just above Lewis's hat, in container pixels (his speech bubble).
    * opts.voice(): { on, speaking, level } of Lewis right now.
    * opts.force: always 3D (screenshots), no speed check.
    */
-  constructor(container, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), force = false } = {}) {
+  constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), force = false } = {}) {
     this.container = container;
+    this.game = game;
     this.opts = { onSlow, onAnchor, voice, force };
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.r = createRenderer(container);
     const { scene } = this.r;
     this.studio = buildSet(scene);
     this.dust = sparkles(scene);
-    this.screen = buildBoardScreen(scene);
+    this.screen = game.buildScreen(scene);
     this.pods = new Map();
     this.order = '';
     this.state = null;
@@ -33,8 +36,7 @@ export class BoardStudio {
     this.perf = { frames: 0, sum: 0, last: 0, strikes: 0 };
     this.anchor = { x: -1, y: -1 };
     this.v = new THREE.Vector3();
-    this.party = { until: 0 };
-    this.lastReveal = -2;
+    this.party = { key: null, from: 0, until: 0 };
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
@@ -64,55 +66,23 @@ export class BoardStudio {
     if (!s) return;
     const t = this.time();
     this.layout(s);
-    const fin = s.final, cur = s.current, ph = s.phase;
-    const lit = ph === 'board' ? s.turn
-      : ph === 'answer' ? cur?.buzzUnit
-      : ph === 'reveal' && cur?.result === 'correct' ? (cur.winner && s.units[cur.winner] ? cur.winner : cur.buzzUnit)
-      : ph === 'finalReveal' && fin && fin.revealIdx >= 0 ? fin.order?.[fin.revealIdx]
-      : null;
-    const scores = s.unitOrder.map((u) => s.units[u]?.score || 0);
-    const top = Math.max(...scores);
-    const leaders = s.unitOrder.filter((u) => top > 0 && (s.units[u]?.score || 0) === top);
-
+    const rules = this.game.podiums(s);
+    const pies = this.game.pies?.(s);
     for (const uid of s.unitOrder) {
       const unit = s.units[uid];
       const pd = this.pods.get(uid);
       if (!unit || !pd) continue;
-      let status = '', color = '#ffffff';
-      if (ph === 'board' && uid === s.turn) { status = 'picking…'; color = '#ffd23f'; }
-      else if ((ph === 'question' || ph === 'answer') && cur?.wrongs?.some((w) => w.uid === uid)) { status = 'locked out'; color = '#ff8a9a'; }
-      else if (ph === 'answer' && uid === cur?.buzzUnit) { status = 'answering…'; color = '#ffd23f'; }
-      else if (ph === 'reveal' && uid === lit) { status = '✓ got it!'; color = '#5ef08f'; }
-      else if (ph === 'finalBet' && fin) { const b = fin.bets?.[uid] !== undefined; status = b ? '🔒 bet locked' : '🤔 thinking…'; color = b ? '#5ef08f' : '#ffffff'; }
-      else if (ph === 'finalQ' && fin) { const a = !!fin.answers?.[uid]; status = a ? '🔒 locked in' : '✍️ answering…'; color = a ? '#5ef08f' : '#ffffff'; }
-      else if (ph === 'finalReveal' && fin) {
-        const i = (fin.order || []).indexOf(uid);
-        if (i >= 0 && i <= fin.revealIdx) {
-          const a = fin.answers?.[uid];
-          const ok = !!fin.judged?.[uid];
-          status = `${ok ? '✓' : '✗'} ${a ? fin.options[a.i] : 'no answer'}`;
-          color = ok ? '#5ef08f' : '#ff8a9a';
-        } else status = '???';
-      }
       // Teams: up to three members behind one podium; solo: the player's own character
       const av = this.avatars[uid];
       const chars = s.teamMode
         ? (unit.members || []).slice(0, 3).map((m) => (isChar(this.avatars[m]) ? this.avatars[m] : m))
         : [isChar(av) ? av : uid];
-      pd.update(unit, chars, av?.mood, {
-        lit: uid === lit, status, statusColor: color, crown: leaders.length === 1 && leaders[0] === uid, now: this.clock()
-      });
+      pd.update(unit, chars, av?.mood, { ...rules[uid], now: this.clock() });
+      if (pies) pd.setPie(pies[uid], t);
     }
-
     // Big moments: the whole studio flashes and the crowd jumps up
-    if (ph === 'reveal' && cur?.result === 'correct' && this.party.key !== `${cur.c}-${cur.r}`) {
-      this.party = { key: `${cur.c}-${cur.r}`, from: t + 0.35, until: t + 4 };
-    }
-    if (ph === 'finalReveal' && fin && fin.revealIdx !== this.lastReveal) {
-      this.lastReveal = fin.revealIdx;
-      const uid = fin.order?.[fin.revealIdx];
-      if (uid && fin.judged?.[uid]) this.party = { key: `final-${uid}`, from: t, until: t + 2.6 };
-    }
+    const p = this.game.party(s);
+    if (p && p.key !== this.party.key) this.party = { key: p.key, from: t + (p.delay || 0), until: t + (p.delay || 0) + p.len };
   }
 
   layout(s) {
@@ -134,7 +104,7 @@ export class BoardStudio {
   }
 
   time() { return (performance.now() - this.t0) / 1000; }
-  /** The game clock, moved on smoothly between updates. */
+  /** The game clock, moved on smoothly between the page's clock ticks (frozen while paused). */
   clock() {
     if (this.state?.pausedAt || !this.nowAt) return this.now || 0;
     return this.now + Math.min(1000, performance.now() - this.nowAt);
@@ -145,12 +115,12 @@ export class BoardStudio {
     const s = this.state;
     const now = this.clock();
     const still = this.still;
-    if (s) this.screen.update(s, { t, now, T });
-    this.screen.tick(t, still);
+    if (s) this.screen.update(s, { t, now });
+    this.screen.tick(t, still, now);
     for (const pd of this.pods.values()) pd.tick(t, now, still);
     const voice = this.opts.voice() || {};
     this.studio.setHost(voice.on !== false);
-    const mode = t >= (this.party.from ?? 0) && t < this.party.until ? 'party' : 'chase';
+    const mode = t >= this.party.from && t < this.party.until ? 'party' : 'chase';
     this.studio.tick(still ? 0 : t, mode, voice);
     if (!still) this.dust(t);
     this.camera(t);

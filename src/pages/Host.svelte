@@ -13,8 +13,9 @@
   import IntroView from '../views/host/IntroView.svelte';
   import BoardStage from '../views/host/BoardStage.svelte';
   import BoardOverlay from '../views/host/BoardOverlay.svelte';
+  import WedgeOverlay from '../views/host/WedgeOverlay.svelte';
   import Studio3D from '../components/Studio3D.svelte';
-  import { studio3d, setStudio3D } from '../lib/studio3d.svelte.js';
+  import { studio3d, setStudio3D, inStudio, STUDIO_PHASES } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
   import FakeStage from '../views/host/FakeStage.svelte';
   import DoodleStage from '../views/host/DoodleStage.svelte';
@@ -768,9 +769,9 @@
 
   const here = (pid) => isLocal || !!presence[pid];
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
-  // Brain Board plays in the 3D game-show studio (unless switched off or the screen can't run it)
-  const BOARD_3D = new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']);
-  const studioOn = $derived(!!s && game === 'board' && studio3d.on && !studio3d.failed && BOARD_3D.has(s.phase) && !lost);
+  // Brain Board and Wedge Rush play in the 3D game-show studio (unless switched off, or the
+  // screen can't run it)
+  const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);
   const stage = $derived(!!s && (STAGE.has(s.phase) || studioOn));
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
   const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalReveal']);
@@ -810,7 +811,7 @@
 
 <div class="screen" class:stage class:studio={studioOn}>
   {#if studioOn}
-    <Studio3D {s} {avatars} {now} />
+    {#key game}<Studio3D {game} {s} {avatars} {now} />{/key}
   {:else}
     <Backdrop {stage} />
   {/if}
@@ -829,7 +830,7 @@
         <button class="btn sun small" onclick={enableSound}>🔊 Turn on sound</button>
       {/if}
       <button class="icon-btn" class:off={!lewis.on} onclick={() => { unlockAudio(); setLewisOn(!lewis.on); }} aria-label="Lewis the presenter" title="Lewis, the presenter">🎙️</button>
-      {#if game === 'board' && !studio3d.failed}
+      {#if STUDIO_PHASES[game] && !studio3d.failed}
         <button class="icon-btn" class:off={!studio3d.on} onclick={() => setStudio3D(!studio3d.on)} aria-label="3D studio" title="3D studio">🎬</button>
       {/if}
       <button class="icon-btn" class:off={!music} onclick={toggleMusic} aria-label="Music" title="Music">🎵</button>
@@ -874,6 +875,8 @@
     <BoardOverlay {s} />
   {:else if game === 'board'}
     <BoardStage {s} {avatars} {now} />
+  {:else if game === 'wedge' && studioOn}
+    <WedgeOverlay {s} {now} />
   {:else if game === 'wedge'}
     <WedgeStage {s} {avatars} {now} />
   {:else if game === 'fakeout'}
