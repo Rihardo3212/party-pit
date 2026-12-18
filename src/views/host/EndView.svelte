@@ -4,13 +4,16 @@
   // with a falling crown, a spotlight, sun rays and confetti cannons.
   // Everything is sized from the real stage height (k = scale), so the podium fills the screen.
   import Avatar from '../../components/Avatar.svelte';
+  import MiiPodium3D from '../../components/MiiPodium3D.svelte';
   import Pie from '../../components/Pie.svelte';
   import AwardCards from '../../components/AwardCards.svelte';
+  import { isChar } from '../../lib/character.js';
   import { MODES } from '../../lib/modes.js';
   import { AWARDS_AT, placeGroups, placeAt, drumAt, revealAt } from '../../lib/awards.js';
   import { canSaveKeepsake, downloadKeepsake } from '../../lib/keepsake.js';
 
   let { s, avatars, db = null } = $props();
+  let podiumFallback = $state(false);
   let saving = $state(false);
   const canSave = $derived(!!db && canSaveKeepsake(s));
   async function saveStrip() {
@@ -101,6 +104,29 @@
     if (g.place === lastPlace) return { pose: 'sulk', mood: 'sad' };
     return won ? { pose: 'clap', mood: 'happy' } : { mood: 'idle' };
   };
+  const charsOf = (id) => {
+    const a = avatars?.[id];
+    if (isChar(a)) return [a];
+    if (a && Array.isArray(a.group)) return a.group.filter(isChar);
+    return [];
+  };
+  const podiumSlots = $derived(
+    podium.map((g) => {
+      const tier = tierOf(g);
+      const top = tier === 1;
+      const look = podiumLook(g, top);
+      return {
+        place: g.place,
+        tier,
+        top,
+        shown: t >= showAt(g),
+        pose: look.pose || 'idle',
+        mood: look.mood || 'idle',
+        chars: g.ids.flatMap(charsOf)
+      };
+    })
+  );
+  const use3dPodium = $derived(!podiumFallback && podiumSlots.some((sl) => sl.chars.length > 0));
 </script>
 
 <section class="main" use:measure style="--k:{k}; --win:{winColor}">
@@ -119,56 +145,25 @@
   </div>
 
   <div class="stage" class:side>
-    <div class="arena" class:drumming class:won>
-      <!-- Spotlights: they sweep during the drum roll and land on the winner. -->
-      <div class="beam l" aria-hidden="true"></div>
-      <div class="beam r" aria-hidden="true"></div>
-      {#if won}<div class="flash" aria-hidden="true"></div>{/if}
-
-      <div class="podium">
-        {#each podium as g, gi (g.place)}
-          {@const tier = tierOf(g)}
-          {@const top = tier === 1}
-          {@const T = TIER[tier]}
-          {@const shown = t >= showAt(g)}
-          {@const bc = BLOCK[g.place] || OTHER}
-          {@const lead = U(g.ids[0])}
-          <div
-            class="col t{tier}" class:top class:shown
-            style="--w:{colWidth(g, k)}px; --bh:{(T.block + (s.teamMode ? 18 : 0)) * k}px; --fig:{T.fig * k}px; --num:{T.num * k}px;
-                   --bc:{bc[0]}; --bl:{bc[1]}; --bd:{bc[2]}; --bn:{bc[3]}; --rise:{[0, 520, 260, 0][tier]}ms"
-          >
-            <div class="people">
-              {#if top && won}
-                <div class="rays" aria-hidden="true"></div>
-                <div class="burst" aria-hidden="true"></div>
-              {/if}
-              {#if shown}
-                {#each g.ids as id, j (id)}
-                  {@const u = U(id)}
-                  <div class="who" class:drop={!top} class:spring={top} style="animation-delay:{j * 120}ms">
-                    {#if top}
-                      <!-- group shots draw each member smaller, so the crown sits lower -->
-                      {@const drop = T.fig * k * 1.5 * (1 - 1 / (1 + (membersOf(id) - 1) * 0.22))}
-                      <div class="crown" style="margin-top:{drop}px; animation-delay:{550 + j * 120}ms, {1300 + j * 120}ms">👑</div>
-                    {/if}
-                    <Avatar src={avatars[id]} color={u.color} name={u.name} size={T.fig * k} full {...podiumLook(g, top)} />
-                  </div>
-                {/each}
-              {:else if top}
-                <div class="mystery" class:shake={drumming}><span>?</span></div>
-              {/if}
-            </div>
-
-            <div class="block">
-              <div class="lid" aria-hidden="true"></div>
-              <div class="num">{g.place}<small>{suffix(g.place)}</small></div>
-              <div class="plate" class:on={shown}>
+    <div class="arena" class:arena3d={use3dPodium} class:drumming class:won>
+      {#if use3dPodium}
+        {#if won}<div class="flash" aria-hidden="true"></div>{/if}
+        <MiiPodium3D slots={podiumSlots} {drumming} {won} {winColor} onFallback={() => (podiumFallback = true)} />
+        <div class="plates3d" style="--cols:{podium.length}">
+          {#each podium as g (g.place)}
+            {@const tier = tierOf(g)}
+            {@const top = tier === 1}
+            {@const shown = t >= showAt(g)}
+            {@const bc = BLOCK[g.place] || OTHER}
+            {@const lead = U(g.ids[0])}
+            <div class="p3-card" class:top class:shown style="--bc:{bc[0]}; --bd:{bc[2]}">
+              <span class="p3-badge">{g.place}<small>{suffix(g.place)}</small></span>
+              <div class="plate p3-plate" class:on={shown}>
                 {#if shown}
                   <div class="pname">{g.ids.map((id) => U(id).name).join(' & ')}</div>
                   {#if s.teamMode}<div class="mem">{g.ids.flatMap((id) => U(id).members.map((m) => s.players[m]?.name)).filter(Boolean).join(', ')}</div>{/if}
                   <div class="pscore">
-                    {#if s.settings.game === 'wedge'}{#each g.ids as id (id)}<Pie wedges={U(id).wedges} size={(top ? 34 : 28) * k} />{/each}{/if}
+                    {#if s.settings.game === 'wedge'}{#each g.ids as id (id)}<Pie wedges={U(id).wedges} size={top ? 30 : 24} />{/each}{/if}
                     <span class="score">{fmt(lead.score)}</span>
                   </div>
                 {:else}
@@ -176,10 +171,70 @@
                 {/if}
               </div>
             </div>
-          </div>
-        {/each}
-      </div>
-      <div class="floor" aria-hidden="true"></div>
+          {/each}
+        </div>
+      {:else}
+        <!-- Spotlights: they sweep during the drum roll and land on the winner. -->
+        <div class="beam l" aria-hidden="true"></div>
+        <div class="beam r" aria-hidden="true"></div>
+        {#if won}<div class="flash" aria-hidden="true"></div>{/if}
+
+        <div class="podium">
+          {#each podium as g, gi (g.place)}
+            {@const tier = tierOf(g)}
+            {@const top = tier === 1}
+            {@const T = TIER[tier]}
+            {@const shown = t >= showAt(g)}
+            {@const bc = BLOCK[g.place] || OTHER}
+            {@const lead = U(g.ids[0])}
+            <div
+              class="col t{tier}" class:top class:shown
+              style="--w:{colWidth(g, k)}px; --bh:{(T.block + (s.teamMode ? 18 : 0)) * k}px; --fig:{T.fig * k}px; --num:{T.num * k}px;
+                     --bc:{bc[0]}; --bl:{bc[1]}; --bd:{bc[2]}; --bn:{bc[3]}; --rise:{[0, 520, 260, 0][tier]}ms"
+            >
+              <div class="people">
+                {#if top && won}
+                  <div class="rays" aria-hidden="true"></div>
+                  <div class="burst" aria-hidden="true"></div>
+                {/if}
+                {#if shown}
+                  {#each g.ids as id, j (id)}
+                    {@const u = U(id)}
+                    <div class="who" class:drop={!top} class:spring={top} style="animation-delay:{j * 120}ms">
+                      {#if top}
+                        <!-- group shots draw each member smaller, so the crown sits lower -->
+                        {@const drop = T.fig * k * 1.5 * (1 - 1 / (1 + (membersOf(id) - 1) * 0.22))}
+                        <div class="crown" style="margin-top:{drop}px; animation-delay:{550 + j * 120}ms, {1300 + j * 120}ms">👑</div>
+                      {/if}
+                      <Avatar src={avatars[id]} color={u.color} name={u.name} size={T.fig * k} full {...podiumLook(g, top)} />
+                    </div>
+                  {/each}
+                {:else if top}
+                  <div class="mystery" class:shake={drumming}><span>?</span></div>
+                {/if}
+              </div>
+
+              <div class="block">
+                <div class="lid" aria-hidden="true"></div>
+                <div class="num">{g.place}<small>{suffix(g.place)}</small></div>
+                <div class="plate" class:on={shown}>
+                  {#if shown}
+                    <div class="pname">{g.ids.map((id) => U(id).name).join(' & ')}</div>
+                    {#if s.teamMode}<div class="mem">{g.ids.flatMap((id) => U(id).members.map((m) => s.players[m]?.name)).filter(Boolean).join(', ')}</div>{/if}
+                    <div class="pscore">
+                      {#if s.settings.game === 'wedge'}{#each g.ids as id (id)}<Pie wedges={U(id).wedges} size={(top ? 34 : 28) * k} />{/each}{/if}
+                      <span class="score">{fmt(lead.score)}</span>
+                    </div>
+                  {:else}
+                    <div class="pname q">?</div>
+                  {/if}
+                </div>
+              </div>
+            </div>
+          {/each}
+        </div>
+        <div class="floor" aria-hidden="true"></div>
+      {/if}
 
       {#if runners.length}
         <div class="runners">
@@ -246,6 +301,30 @@
 
   /* ---------- the podium ---------- */
   .arena { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .arena.arena3d { flex: 1 1 540px; width: min(860px, 100%); max-width: 860px; gap: 0.7rem; }
+  .plates3d {
+    width: 100%; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    gap: 0.7rem; align-items: stretch; position: relative; z-index: 2;
+  }
+  .p3-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+    padding: 0.55rem 0.65rem 0.65rem; border-radius: 18px;
+    background: var(--bc); box-shadow: inset 0 -7px 0 var(--bd), 0 12px 24px -12px rgba(0, 0, 0, 0.7);
+    min-width: 0;
+  }
+  .p3-card.top.shown {
+    box-shadow: inset 0 -7px 0 var(--bd), 0 0 42px -6px color-mix(in srgb, var(--sun) 70%, transparent), 0 12px 24px -12px rgba(0, 0, 0, 0.7);
+  }
+  .p3-badge {
+    font-family: var(--font-display); font-size: 1.45rem; line-height: 1; color: #2b1d00;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .p3-badge small { font-size: 0.55em; vertical-align: top; }
+  .p3-plate { max-width: 100%; margin-top: 0; padding: 0.45rem 0.6rem; border-radius: 13px; }
+  .p3-plate .pname { font-size: 1.35rem; }
+  .p3-card.top .p3-plate .pname { font-size: 1.55rem; }
+  .p3-plate .score { font-size: 1.15rem; padding: 0 0.75rem; }
+  .p3-card.top .p3-plate .score { font-size: 1.3rem; }
   .podium { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: center; }
   .col { width: var(--w); display: flex; flex-direction: column; align-items: center; }
   .col.top { z-index: 2; }

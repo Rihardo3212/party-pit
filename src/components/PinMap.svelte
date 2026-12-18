@@ -3,6 +3,7 @@
   // mode 'pick': tap to place your pin (phone). mode 'show': everyone's pins + the answer (big screen).
   import { onMount, onDestroy } from 'svelte';
   import { isChar, charSvg } from '../lib/character.js';
+  import { getCachedMiiSnap, renderMiiSnap } from '../lib/mii-snap.js';
 
   let {
     mode = 'pick',
@@ -35,12 +36,23 @@
     iconSize: [36, 46],
     iconAnchor: [18, 44]
   });
-  const avatarIcon = (p) => L.divIcon({
-    className: 'bb-pin',
-    html: `<div class="bb-pin-body av" style="--pc:${p.color}">${isChar(p.avatar) ? charSvg(p.avatar, { uid: `pin${p.id}`.replace(/[^a-z0-9]/gi, ''), still: true }) : typeof p.avatar === 'string' ? `<img src="${p.avatar}" alt="">` : ''}</div>`,
-    iconSize: [52, 64],
-    iconAnchor: [26, 62]
-  });
+  const avatarIcon = (p) => {
+    let inner = '';
+    if (isChar(p.avatar)) {
+      const snap = getCachedMiiSnap(p.avatar, { mood: 'idle', full: false });
+      inner = snap
+        ? `<img src="${snap}" alt="">`
+        : charSvg(p.avatar, { uid: `pin${p.id}`.replace(/[^a-z0-9]/gi, ''), still: true });
+    } else if (typeof p.avatar === 'string') {
+      inner = `<img src="${p.avatar}" alt="">`;
+    }
+    return L.divIcon({
+      className: 'bb-pin',
+      html: `<div class="bb-pin-body av" style="--pc:${p.color}">${inner}</div>`,
+      iconSize: [52, 64],
+      iconAnchor: [26, 62]
+    });
+  };
   const goalIcon = () => L.divIcon({ className: 'bb-goal', html: '<div class="bb-goal-body">⭐</div>', iconSize: [60, 60], iconAnchor: [30, 30] });
 
   onMount(async () => {
@@ -100,6 +112,11 @@
     timers = [];
     layer.clearLayers();
     map.fitBounds([[-50, -150], [70, 160]]);
+
+    // Pre-warm 3D Mii portrait cache before staggered drops begin
+    for (const p of pins) {
+      if (isChar(p.avatar)) renderMiiSnap(p.avatar, { mood: 'idle', full: false });
+    }
 
     pins.forEach((p, i) => {
       timers.push(setTimeout(() => {

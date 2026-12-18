@@ -2,8 +2,9 @@
   // Phone: build your toy figure. Big preview on top, group + part tabs, picture tiles and color swatches below.
   import { tick } from 'svelte';
   import Character from './Character.svelte';
+  import Mii3DView from './Mii3DView.svelte';
   import PartTile from './PartTile.svelte';
-  import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, plainChar, cleanChar } from '../lib/character.js';
+  import { PARTS, PALETTE, POSES, POSE_NAMES, ADJUST, ADJ_MAX, randomChar, plainChar, cleanChar, partSvg } from '../lib/character.js';
   import { sfx } from '../lib/sound.js';
 
   let { start = null, color = '#ffc400', onDone } = $props();
@@ -11,6 +12,8 @@
   let c = $state(cleanChar(start) || plainChar());
   let tab = $state(0);
   let mood = $state('happy');
+  let spinTrigger = $state(0);
+  let zoomOverride = $state(null);
   let moodT;
 
   // Parts, grouped: 4 big group buttons, and a slim row with the parts of the open group.
@@ -51,7 +54,9 @@
   const MIN = { ey: 56, br: 56, no: 14, mo: 30, fh: 56, mk: 22 };
   const t = $derived(TABS[tab]);
   const isBody = $derived(t.k === 'tp' || t.k === 'ps');
+  const showFull = $derived(zoomOverride ?? isBody);
   const poseView = $derived(t.k === 'ps' ? POSES[c.ps] : null);
+  const bgSvg = $derived(!showFull && c.bg > 0 ? partSvg(c, 'bg', 'mkbg') : '');
   // Face parts, glasses, hats and extras can also be moved and resized (sliders), as goofy as you like.
   let adjust = $state(false);
   const sliders = $derived(ADJUST[t.k] && !(['gl', 'ht', 'ex'].includes(t.k) && !c[t.k]) ? ADJUST[t.k] : null);
@@ -89,6 +94,7 @@
   function openTab(i) {
     tab = i;
     adjust = false;
+    zoomOverride = null;
   }
   let tickT = 0;
   function slide(k, v) {
@@ -119,6 +125,7 @@
   }
   function roll() {
     c = randomChar();
+    spinTrigger += 1;
     sfx.whoosh?.();
     smile();
   }
@@ -128,13 +135,21 @@
 <!-- data-nofit: the maker fills the phone screen itself (the tiles scroll), so it is never shrunk -->
 <div class="maker" style="--me:{color}" data-nofit use:fill>
   <div class="preview">
-    <!-- face parts: a close-up; outfit and pose: the whole body -->
-    {#if isBody}
-      <div class="fig"><Character {c} mood={t.k === 'ps' ? 'cheer' : mood} pose={poseView} full /></div>
-    {:else}
-      <div class="fig bust"><Character {c} {mood} /></div>
+    {#if bgSvg}
+      <div class="bg-layer" aria-hidden="true">{@html bgSvg}</div>
     {/if}
+    <!-- Live 360° 3D Mii viewport: zooms smoothly between head close-up and full body -->
+    <div class="stage3d">
+      <Mii3DView {c} mood={t.k === 'ps' ? 'cheer' : mood} pose={poseView} full={showFull} {spinTrigger} bgColor={color} />
+    </div>
+    <button
+      class="zoom-btn"
+      aria-label={showFull ? 'Zoom to face' : 'Show full body'}
+      title={showFull ? 'Zoom to face' : 'Show full body'}
+      onclick={() => { zoomOverride = !showFull; sfx.pop(); }}
+    >{showFull ? '🙂' : '🧍'}</button>
     <button class="dice" aria-label="Random character" onclick={roll}>🎲</button>
+    <span class="spin-hint" aria-hidden="true">↔ Drag to spin</span>
   </div>
 
   <div class="groups" role="tablist">
@@ -232,19 +247,33 @@
   @keyframes more-bob { to { transform: translate(-50%, -4px); } }
   @media (prefers-reduced-motion: reduce) { .more { animation: none; } }
   .preview {
-    position: relative; height: clamp(110px, 24dvh, 260px); border-radius: 26px;
+    position: relative; height: clamp(132px, 26dvh, 270px); border-radius: 26px;
     background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--me) 35%, #fff), color-mix(in srgb, var(--me) 70%, var(--paper-ink)));
     box-shadow: inset 0 -10px 0 color-mix(in srgb, var(--me) 50%, #000), 0 10px 22px -10px rgba(0, 0, 0, 0.6);
-    display: flex; justify-content: center; overflow: hidden; padding-top: 0.4rem;
+    display: flex; justify-content: center; overflow: hidden;
   }
-  .fig { height: 100%; aspect-ratio: 224 / 362; flex: none; }
-  .fig.bust { aspect-ratio: 1; height: calc(100% - 0.5rem); border-radius: 22px; overflow: hidden; clip-path: inset(0 round 22px); }
-  .dice {
-    position: absolute; right: 0.6rem; top: 0.6rem; width: 52px; height: 52px; border-radius: 16px;
-    font-size: 1.7rem; background: #fff; box-shadow: none;
+  .bg-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .bg-layer :global(svg) { width: 100%; height: auto; min-height: 100%; aspect-ratio: 1; display: block; opacity: 0.92; }
+  .stage3d { position: relative; z-index: 1; width: 100%; height: 100%; }
+  .zoom-btn, .dice {
+    position: absolute; top: 0.6rem; z-index: 2; width: 46px; height: 46px; border-radius: 15px;
+    font-size: 1.45rem; background: rgba(255, 255, 255, 0.95); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45);
     transition: transform 0.15s;
   }
+  .zoom-btn { left: 0.6rem; }
+  .dice { right: 0.6rem; width: 52px; height: 52px; font-size: 1.7rem; }
+  .zoom-btn:active { transform: scale(0.88); }
   .dice:active { transform: scale(0.88) rotate(-20deg); }
+  .spin-hint {
+    position: absolute; left: 0.6rem; bottom: 0.45rem; z-index: 2;
+    pointer-events: none; padding: 0.14rem 0.55rem; border-radius: 999px;
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.2px;
+    color: rgba(255, 255, 255, 0.92); background: rgba(27, 21, 48, 0.48);
+    backdrop-filter: blur(4px); white-space: nowrap;
+  }
 
   /* 4 big group buttons, then a slim strip with that group's parts (all visible, nothing scrolls sideways) */
   .groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
