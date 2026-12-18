@@ -84,9 +84,20 @@ function drawStar(ctx, cx, cy, r, inner = 0.45, n = 5) {
   ctx.closePath();
 }
 
-function drawEye(ctx, x, y, c, K, mood, side, blink) {
+function drawEye(ctx, x, y, c, K, mood, side, blink, wink = false) {
   ctx.save();
   ctx.translate(x, y);
+  if (wink && side === 1 && mood !== 'shock') {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-22, 5);
+    ctx.quadraticCurveTo(0, -16, 22, 5);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   if (blink && mood !== 'happy' && mood !== 'cheer') {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 10;
@@ -98,7 +109,7 @@ function drawEye(ctx, x, y, c, K, mood, side, blink) {
     ctx.restore();
     return;
   }
-  if (mood === 'happy' || mood === 'cheer') {
+  if ((mood === 'happy' || mood === 'cheer') && !wink) {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 11;
     ctx.lineCap = 'round';
@@ -431,7 +442,7 @@ function drawMarks(ctx, c, K) {
   ctx.restore();
 }
 
-export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false) {
+export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false, wink = false) {
   const K = paletteOf(c);
   ctx.clearRect(0, 0, 512, 512);
   ctx.fillStyle = K.skin;
@@ -448,7 +459,7 @@ export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false) {
     ctx.translate(e.x, e.y);
     ctx.rotate((e.r * Math.PI) / 180);
     ctx.scale(e.s, e.s);
-    drawEye(ctx, 0, 0, c, K, mood, side, blink);
+    drawEye(ctx, 0, 0, c, K, mood, side, blink, wink);
     ctx.restore();
   }
   if (mood === 'sad') {
@@ -462,15 +473,42 @@ export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false) {
   drawBrows(ctx, c, K, mood, F);
 }
 
-/* ---------- 3D Geometry Helpers ---------- */
+/* ---------- 3D Geometry & Option 3 Glossy Rim Material Helpers ---------- */
+
+/**
+ * Enhance any MeshStandardMaterial with Option 3's satin-gloss vinyl finish and a tight,
+ * view-space grazing Fresnel rim glow (stays strictly on the outer silhouette edge at every 360° angle!).
+ */
+function applyGlossyRim(mat, rimStrength = 0.34) {
+  mat.customProgramCacheKey = () => `mii-glossy-rim-${Math.round(rimStrength * 100)}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `
+      vec3 _rimN = normalize(normal);
+      vec3 _rimV = normalize(vViewPosition);
+      float _rimRaw = 1.0 - max(dot(_rimN, _rimV), 0.0);
+      float _rimEdge = smoothstep(0.46, 0.94, _rimRaw);
+      _rimEdge = _rimEdge * _rimEdge;
+      vec3 _rimTint = mix(vec3(0.46, 0.92, 1.0), vec3(1.0, 0.56, 0.84), smoothstep(-0.6, 0.6, _rimN.x));
+      _rimTint = mix(_rimTint, vec3(1.0, 0.98, 0.94), smoothstep(0.25, 0.85, _rimN.y) * 0.68);
+      gl_FragColor.rgb += _rimTint * _rimEdge * ${(rimStrength).toFixed(3)};
+      #include <dithering_fragment>
+      `
+    );
+  };
+  return mat;
+}
 
 function clayMat(THREE, color, opts = {}) {
-  return new THREE.MeshStandardMaterial({
+  const { rim = 0.34, ...rest } = opts;
+  const mat = new THREE.MeshStandardMaterial({
     color,
-    roughness: opts.roughness ?? 0.48,
-    metalness: opts.metalness ?? 0.04,
-    ...opts
+    roughness: rest.roughness ?? 0.32,
+    metalness: rest.metalness ?? 0.06,
+    ...rest
   });
+  return rim > 0 ? applyGlossyRim(mat, rim) : mat;
 }
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -529,7 +567,7 @@ function makeTaperedTube(THREE, pts, radiusFn, mat, segs = 22, radialSegs = 12, 
  *  - > 0.46 sits cleanly outside the head as sculpted hair
  *  - < 0.45 tucks seamlessly inside the head so the face opening has crisp organic edges with zero paper-thin gaps!
  */
-function makeHairShell(THREE, mat, radiusFn, segW = 48, segH = 36) {
+function makeHairShell(THREE, mat, radiusFn, segW = 64, segH = 48) {
   const geo = new THREE.SphereGeometry(1, segW, segH);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -669,20 +707,16 @@ function buildHeadGeometry(THREE, hdIndex) {
     z *= fz;
     pos.setXYZ(i, x, y, z);
 
-    // True spherical equidistant UV projection on front hemisphere for distortion-free Mii faces
-    if (nz > -0.06) {
-      const theta = Math.atan2(nx, Math.max(0.001, nz));
-      const phi = Math.asin(Math.max(-1, Math.min(1, ny)));
-      const u = 0.5 + (theta / UV_SPAN) * 0.48;
-      const v = 0.5 + (phi / UV_SPAN) * 0.48;
-      if (u >= 0.02 && u <= 0.98 && v >= 0.02 && v <= 0.98) {
-        uv.setXY(i, u, v);
-      } else {
-        uv.setXY(i, 0.01, 0.01);
-      }
-    } else {
-      uv.setXY(i, 0.01, 0.01);
-    }
+    // Seamless 360° spherical UV projection: smoothly clamps u at the pure-skin left/right edges
+    // and glides v into the pure-skin top border (v = 0.99) behind nz < 0 so NO triangle ever
+    // interpolates across facial features (eliminating the side-of-head dotted seam line!).
+    const theta = Math.atan2(nx, Math.max(0.001, nz));
+    const phi = Math.asin(Math.max(-1, Math.min(1, ny)));
+    const u = Math.min(0.985, Math.max(0.015, 0.5 + (theta / UV_SPAN) * 0.48));
+    let v = Math.min(0.985, Math.max(0.015, 0.5 + (phi / UV_SPAN) * 0.48));
+    const backBlend = smoothstep(0.02, -0.20, nz);
+    v = v * (1 - backBlend) + 0.992 * backBlend;
+    uv.setXY(i, u, v);
   }
   geo.computeVertexNormals();
   return { geo, dims: { sx: sx * R, sy: sy * R, sz: sz * R } };
@@ -885,6 +919,10 @@ function addHair(THREE, headGroup, c, K, dims) {
       // Sides behind ears & back of head down to nape
       const backT = (absAz - 1.18) / (Math.PI - 1.18);
       hairlineEl = Math.asin(napeY) + (1 - backT) * 0.24;
+      // Clean ear-arch curve over the ear (around absAz = PI/2 ≈ 1.57) so ears never poke a pinhole through hair!
+      if (sideburns && absAz > 1.24 && absAz < 1.84) {
+        hairlineEl += 0.34 * Math.sin(((absAz - 1.24) / 0.60) * Math.PI);
+      }
     }
 
     const mask = smoothstep(hairlineEl - 0.10, hairlineEl + 0.06, el);
@@ -2045,123 +2083,156 @@ function paintTorsoTexture(THREE, c, K) {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
   tex.needsUpdate = true;
   return tex;
+}
+
+function buildMinimalShoeGeo(THREE) {
+  const geo = new THREE.SphereGeometry(1, 22, 16);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i) * 0.105;
+    let y = p.getY(i) * 0.068;
+    let z = p.getZ(i) * 0.145;
+    if (y < -0.024) y = -0.024 + (y + 0.024) * 0.25; // clean flat sneaker sole
+    if (z > 0) y *= 0.92; // sleek rounded toe
+    p.setXYZ(i, x, y + 0.032, z + 0.042);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function addBody(THREE, root, c, K, refs) {
   const body = new THREE.Group();
   const torsoTex = paintTorsoTexture(THREE, c, K);
-  const topMat = new THREE.MeshStandardMaterial({ map: torsoTex, roughness: 0.54, metalness: 0.03 });
-  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.58 });
-  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.60 });
-  const skinMat = clayMat(THREE, K.skin, { roughness: 0.48 });
-  const shoeMat = clayMat(THREE, INK, { roughness: 0.30, metalness: 0.12 });
+  const topMat = applyGlossyRim(
+    new THREE.MeshStandardMaterial({ map: torsoTex, roughness: 0.34, metalness: 0.05 }),
+    0.34
+  );
+  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.38 });
+  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.42 });
+  const skinMat = clayMat(THREE, K.skin, { roughness: 0.32 });
+  const shoeMat = clayMat(THREE, '#ffffff', { roughness: 0.24, metalness: 0.08, rim: 0.28 });
 
-  // Classic Nintendo Mii smooth rounded bell torso (or flared dress for tp=6)
+  // Hips pivot at y = 0.50 so feet rest cleanly flush at y = 0!
+  const hips = new THREE.Group();
+  hips.position.y = 0.50;
+  body.add(hips);
+  refs.hips = hips;
+
+  // Articulated Wii Mii legs (Hip -> Thigh -> Knee -> Shin -> Minimal White Sneaker!)
+  const legGeo = new THREE.CapsuleGeometry(0.082, 0.22, 8, 16);
+  const shoeGeo = buildMinimalShoeGeo(THREE);
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.128, 0.02, 0);
+
+    const thigh = new THREE.Mesh(legGeo, pantsMat);
+    thigh.position.y = -0.13;
+    thigh.castShadow = true;
+    leg.add(thigh);
+
+    const knee = new THREE.Group();
+    knee.position.y = -0.25;
+
+    const shin = new THREE.Mesh(legGeo, pantsMat);
+    shin.position.y = -0.12;
+    shin.castShadow = true;
+    knee.add(shin);
+
+    const shoe = new THREE.Mesh(shoeGeo, shoeMat);
+    shoe.position.y = -0.26;
+    shoe.castShadow = true;
+    knee.add(shoe);
+
+    leg.add(knee);
+    hips.add(leg);
+
+    if (side === -1) { refs.legL = leg; refs.kneeL = knee; }
+    else { refs.legR = leg; refs.kneeR = knee; }
+  }
+
+  // Upper body group (pivots cleanly at the hips so poses lean/tilt naturally!)
+  const torsoGroup = new THREE.Group();
+  hips.add(torsoGroup);
+  refs.torso = torsoGroup;
+
+  // Iconic minimal Classic Wii Mii smooth tapered bell torso (or flared dress for tp=6)
   const pts = c.tp === 6
     ? [
-        new THREE.Vector2(0.001, 0.36),
-        new THREE.Vector2(0.39, 0.36),
-        new THREE.Vector2(0.31, 0.64),
-        new THREE.Vector2(0.25, 0.88),
-        new THREE.Vector2(0.24, 1.11),
-        new THREE.Vector2(0.14, 1.18),
-        new THREE.Vector2(0.001, 1.18)
+        new THREE.Vector2(0.001, -0.12),
+        new THREE.Vector2(0.39, -0.12),
+        new THREE.Vector2(0.31, 0.14),
+        new THREE.Vector2(0.25, 0.36),
+        new THREE.Vector2(0.21, 0.54),
+        new THREE.Vector2(0.14, 0.62),
+        new THREE.Vector2(0.001, 0.63)
       ]
     : [
-        new THREE.Vector2(0.001, 0.52),
-        new THREE.Vector2(0.24, 0.52),
-        new THREE.Vector2(0.31, 0.64),
-        new THREE.Vector2(0.30, 0.90),
-        new THREE.Vector2(0.26, 1.12),
-        new THREE.Vector2(0.14, 1.19),
-        new THREE.Vector2(0.001, 1.19)
+        new THREE.Vector2(0.001, 0.00),
+        new THREE.Vector2(0.26, 0.00),
+        new THREE.Vector2(0.32, 0.06),
+        new THREE.Vector2(0.29, 0.28),
+        new THREE.Vector2(0.23, 0.50),
+        new THREE.Vector2(0.15, 0.61),
+        new THREE.Vector2(0.001, 0.63)
       ];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), topMat);
-  torso.scale.set(1.06, 1, 0.86);
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), topMat);
+  torso.scale.set(1.05, 1, 0.88);
   torso.castShadow = true;
-  body.add(torso);
+  torsoGroup.add(torso);
 
-  // Subtle physical 3D outfit accents (no sticking-out boxy slabs!)
+  // Clean minimal 3D outfit accents matching the Wii Mii aesthetic
   if (c.tp === 1) { // Hoodie: cozy 3D folded hood behind neck
-    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.062, 12, 24), topDark);
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.056, 12, 24), topDark);
     hood.rotation.x = Math.PI / 2 + 0.18;
-    hood.position.set(0, 1.15, -0.045);
-    body.add(hood);
-  } else if (c.tp === 2) { // Collared shirt: cute 3D buttons down the front
-    for (const by of [0.95, 0.82, 0.69]) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), topDark);
-      b.position.set(0, by, 0.258);
-      body.add(b);
+    hood.position.set(0, 0.59, -0.042);
+    torsoGroup.add(hood);
+  } else if (c.tp === 2) { // Collared shirt: cute tiny buttons
+    for (const by of [0.42, 0.30, 0.18]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.020, 10, 8), topDark);
+      b.position.set(0, by, 0.248);
+      torsoGroup.add(b);
     }
-  } else if (c.tp === 6) { // Dress: crisp 3D waist ribbon belt
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.026, 10, 28), topDark);
+  } else if (c.tp === 6) { // Dress: clean waist sash belt
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.258, 0.025, 10, 28), topDark);
     belt.rotation.x = Math.PI / 2;
-    belt.scale.set(1.06, 0.86, 1);
-    belt.position.y = 0.77;
-    body.add(belt);
+    belt.scale.set(1.05, 0.88, 1);
+    belt.position.y = 0.25;
+    torsoGroup.add(belt);
   }
 
-  // Neck
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.18, 16), clayMat(THREE, shade(K.skin, -0.10)));
-  neck.position.y = 1.24;
-  body.add(neck);
+  // Neat short neck
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.102, 0.16, 16), clayMat(THREE, shade(K.skin, -0.08), { rim: 0.15 }));
+  neck.position.y = 0.66;
+  torsoGroup.add(neck);
 
-  // Legs & glossy Mii shoes
+  // Iconic Detached Floating Classic Wii Mii Sphere Hands!
   for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.34, 8, 14), pantsMat);
-    leg.position.set(side * 0.13, 0.32, 0);
-    leg.castShadow = true;
-    body.add(leg);
-
-    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), shoeMat);
-    shoe.scale.set(0.95, 0.56, 1.38);
-    shoe.position.set(side * 0.135, 0.062, 0.045);
-    shoe.castShadow = true;
-    body.add(shoe);
-  }
-
-  // Articulated Mii arms + plump rounded Mii hands (+ toggleable peace-sign fingers!)
-  const hasSleeve = c.tp !== 3 && c.tp !== 6;
-  const sleeveMat = clayMat(THREE, shade(K.top, -0.05), { roughness: 0.54 });
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.31, 1.07, 0);
-    if (hasSleeve) {
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.074, c.tp === 0 ? 0.13 : 0.28, 8, 12), sleeveMat);
-      upper.position.y = c.tp === 0 ? -0.075 : -0.15;
-      upper.castShadow = true;
-      arm.add(upper);
-    }
-    const skinArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.29, 8, 12), skinMat);
-    skinArm.position.y = -0.175;
-    skinArm.castShadow = true;
-    arm.add(skinArm);
-
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), skinMat);
-    hand.position.y = -0.365;
-    hand.castShadow = true;
-    arm.add(hand);
+    const hand = new THREE.Group();
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.105, 22, 16), skinMat);
+    orb.castShadow = true;
+    hand.add(orb);
 
     if (side === 1) {
-      // Cute 3D V peace fingers shown only during 'peace' pose
+      // Cute minimal rounded V peace fingers shown during 'peace' pose
       const peace = new THREE.Group();
-      peace.position.set(0, -0.42, 0);
       for (const f of [-1, 1]) {
-        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.075, 6, 8), skinMat);
-        finger.position.set(f * 0.032, -0.04, 0);
-        finger.rotation.z = f * 0.28;
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.09, 6, 10), skinMat);
+        finger.position.set(f * 0.042, 0.115, 0);
+        finger.rotation.z = -f * 0.24;
+        finger.castShadow = true;
         peace.add(finger);
       }
       peace.visible = false;
       refs.peace = peace;
-      arm.add(peace);
+      hand.add(peace);
     }
 
-    if (side === -1) refs.armL = arm;
-    else refs.armR = arm;
-    body.add(arm);
+    if (side === -1) refs.handL = hand;
+    else refs.handR = hand;
+    torsoGroup.add(hand);
   }
 
   refs.body = body;
@@ -2172,20 +2243,20 @@ function addBody(THREE, root, c, K, refs) {
 /* ---------- Public API ---------- */
 
 export function setupMiiLights(THREE, scene) {
-  // Bright, warm Nintendo Mii Studio lighting (creamy peach ground bounce prevents grey jaw shadows!)
-  const hemi = new THREE.HemisphereLight('#fffcf7', '#ffe2cc', 1.48);
+  // Bright, warm glossy Nintendo Switch / Wii Mii Studio lighting
+  const hemi = new THREE.HemisphereLight('#ffffff', '#ffe4d4', 1.42);
   hemi.position.set(0, 5, 0);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight('#ffffff', 1.15);
-  key.position.set(1.8, 3.6, 4.2);
+  const key = new THREE.DirectionalLight('#ffffff', 1.25);
+  key.position.set(1.9, 3.8, 4.2);
   key.castShadow = true;
   key.shadow.mapSize.set(512, 512);
   key.shadow.radius = 4;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight('#fff2e2', 0.55);
-  fill.position.set(-2.5, 1.8, 2.8);
+  const fill = new THREE.DirectionalLight('#f2f6ff', 0.50);
+  fill.position.set(-2.6, 1.8, 2.6);
   scene.add(fill);
 
   const rim = new THREE.DirectionalLight('#ffffff', 0.45);
@@ -2198,7 +2269,13 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   const c = cleanChar(rawChar) || randomChar();
   const K = paletteOf(c);
   const root = new THREE.Group();
-  const refs = { armL: null, armR: null, body: null, head: null, prop: null, halo: null, peace: null, extraTextures: [] };
+  const refs = {
+    body: null, hips: null, torso: null,
+    legL: null, kneeL: null, legR: null, kneeR: null,
+    handL: null, handR: null, head: null,
+    prop: null, halo: null, peace: null,
+    extraTextures: []
+  };
 
   addBody(THREE, root, c, K, refs);
 
@@ -2207,22 +2284,21 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   faceCanvas.width = 512;
   faceCanvas.height = 512;
   const faceCtx = faceCanvas.getContext('2d');
-  paintFaceCanvas(faceCtx, c, mood, false);
+  paintFaceCanvas(faceCtx, c, mood, false, false);
 
   const faceTex = new THREE.CanvasTexture(faceCanvas);
   faceTex.colorSpace = THREE.SRGBColorSpace;
   faceTex.anisotropy = 4;
   faceTex.needsUpdate = true;
 
-  // Head assembly
+  // Head assembly (attached to refs.torso so the head naturally leans with full-body poses!)
   const head = new THREE.Group();
-  head.position.set(0, 1.67, 0);
+  head.position.set(0, 1.07, 0); // 0.50 hips + 1.07 = 1.57 world height
   const { geo: headGeo, dims } = buildHeadGeometry(THREE, c.hd);
-  const headMat = new THREE.MeshStandardMaterial({
-    map: faceTex,
-    roughness: 0.48,
-    metalness: 0.02
-  });
+  const headMat = applyGlossyRim(
+    new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.34, metalness: 0.04 }),
+    0.34
+  );
   const headMesh = new THREE.Mesh(headGeo, headMat);
   headMesh.castShadow = true;
   head.add(headMesh);
@@ -2235,7 +2311,7 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   addExtras(THREE, head, c, K, dims, refs);
 
   refs.head = head;
-  root.add(head);
+  refs.torso.add(head);
 
   const rig = {
     root,
@@ -2247,11 +2323,13 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
     mood,
     pose: pose || 'idle',
     blinking: false,
-    setMood(nextMood, forceBlink = false) {
-      if (nextMood === this.mood && forceBlink === this.blinking) return;
+    winking: false,
+    setMood(nextMood, forceBlink = false, forceWink = false) {
+      if (nextMood === this.mood && forceBlink === this.blinking && forceWink === this.winking) return;
       this.mood = nextMood;
       this.blinking = forceBlink;
-      paintFaceCanvas(this.faceCtx, this.c, this.mood, this.blinking);
+      this.winking = forceWink;
+      paintFaceCanvas(this.faceCtx, this.c, this.mood, this.blinking, this.winking);
       this.faceTex.needsUpdate = true;
     },
     dispose() {
@@ -2276,90 +2354,155 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   return rig;
 }
 
-/** Update rig joints, bouncing, blinking, and accessories for time `t` (seconds). */
+/** Update rig joints, floating hands, articulated knees, torso lean, blinking, and accessories for time `t`. */
 export function animateMii(rig, t = 0, { mood = rig.mood, pose = rig.pose, phase = 0, still = false } = {}) {
   const { root, refs } = rig;
   const P = pose === 'own' ? (POSES[rig.c.ps] || 'wave') : (pose || 'idle');
   const m = mood || 'idle';
 
-  // Automatic blinking every ~4.5s (unless still)
+  // Automatic blinking every ~4.6s + playful wink on Peace pose!
   const blinkCycle = (t + phase * 1.37) % 4.6;
   const shouldBlink = !still && blinkCycle > 4.44;
-  rig.setMood(m, shouldBlink);
+  const shouldWink = P === 'peace' && m !== 'sad' && m !== 'shock';
+  rig.setMood(m, shouldBlink, shouldWink);
 
   // Reset base transforms
   root.position.y = 0;
+  root.scale.set(1, 1, 1);
+  refs.torso.rotation.set(0, 0, 0);
   refs.head.rotation.set(0, 0, 0);
-  refs.head.position.y = 1.67;
-  refs.armL.rotation.set(0, 0, 0.16);
-  refs.armR.rotation.set(0, 0, -0.16);
+  refs.head.position.y = 1.07;
+  refs.legL.rotation.set(0, 0, -0.04);
+  refs.legR.rotation.set(0, 0,  0.04);
+  refs.kneeL.rotation.set(0, 0, 0);
+  refs.kneeR.rotation.set(0, 0, 0);
+  refs.handL.position.set(-0.46, 0.14, 0.08);
+  refs.handR.position.set( 0.46, 0.14, 0.08);
+  refs.handL.rotation.set(0, 0, 0);
+  refs.handR.rotation.set(0, 0, 0);
   if (refs.peace) refs.peace.visible = P === 'peace';
 
   const w = still ? 0 : t + phase;
-  // Gentle breathing / idle life
+  // Gentle breathing / floating hand hover
   if (!still) {
-    refs.head.rotation.y = Math.sin(w * 0.9) * 0.10;
+    refs.head.rotation.y = Math.sin(w * 0.9) * 0.09;
     refs.head.rotation.x = Math.sin(w * 1.4) * 0.03;
-    refs.head.position.y = 1.67 + Math.sin(w * 2.2) * 0.012;
+    refs.head.position.y = 1.07 + Math.sin(w * 2.2) * 0.012;
+    refs.handL.position.y += Math.sin(w * 2.4) * 0.022;
+    refs.handR.position.y += Math.sin(w * 2.4 + 0.6) * 0.022;
   }
 
   // Accessories
   if (refs.prop && !still) refs.prop.rotation.y = t * 11;
   if (refs.halo && !still) refs.halo.position.y = 0.28 + Math.sin(w * 3.0) * 0.035;
 
-  // Mood animations
+  // Mood expressions
   if (m === 'happy') {
-    refs.head.rotation.x += Math.sin(w * 7) * 0.09;
-    refs.head.rotation.z = Math.sin(w * 3.5) * 0.07;
+    refs.head.rotation.x += Math.sin(w * 7) * 0.07;
+    refs.head.rotation.z = Math.sin(w * 3.5) * 0.06;
   } else if (m === 'shock') {
     refs.head.rotation.y += Math.sin(w * 24) * 0.12;
   } else if (m === 'sad' || P === 'sulk') {
-    refs.head.rotation.x = 0.22;
-    refs.head.rotation.z = -0.10;
-    refs.armL.rotation.z = 0.06;
-    refs.armR.rotation.z = -0.06;
-    refs.armL.rotation.x = 0.18;
-    refs.armR.rotation.x = 0.18;
+    refs.torso.rotation.x = 0.16;
+    refs.head.rotation.x = 0.30;
+    refs.head.rotation.z = -0.11;
+    refs.legL.rotation.set(0, 0.26, -0.02);
+    refs.legR.rotation.set(0, -0.26, 0.02);
+    refs.kneeL.rotation.x = 0.10;
+    refs.kneeR.rotation.x = 0.10;
+    refs.handL.position.set(-0.26, 0.04 + (still ? 0 : Math.sin(w * 2) * 0.015), 0.24);
+    refs.handR.position.set( 0.26, 0.04 + (still ? 0 : Math.sin(w * 2) * 0.015), 0.24);
   }
 
-  // Pose animations
+  // Choreographed full-body Wii Mii poses (negative legL.z & positive legR.z splay legs cleanly outward!)
   switch (P) {
-    case 'wave':
-      refs.armR.rotation.z = -2.45 + Math.sin(w * 6.5) * 0.32;
-      refs.armR.rotation.x = -0.25;
-      break;
-    case 'flex':
-      refs.armL.rotation.z = 1.65;
-      refs.armR.rotation.z = -1.65;
-      refs.armL.rotation.x = -0.6;
-      refs.armR.rotation.x = -0.6;
-      if (!still) root.position.y = Math.abs(Math.sin(w * 4)) * 0.03;
-      break;
-    case 'cheer':
-      refs.armL.rotation.z = 2.65 + Math.sin(w * 7) * 0.18;
-      refs.armR.rotation.z = -2.65 - Math.sin(w * 7) * 0.18;
-      if (!still) root.position.y = Math.abs(Math.sin(w * 5.2)) * 0.14;
-      break;
-    case 'jump':
-      refs.armL.rotation.z = 2.75;
-      refs.armR.rotation.z = -2.75;
-      if (!still) root.position.y = Math.abs(Math.sin(w * 4.8)) * 0.28;
-      break;
-    case 'dab':
-      refs.armL.rotation.z = 2.25;
-      refs.armR.rotation.z = -1.75;
-      refs.armR.rotation.x = -0.95;
-      refs.head.rotation.set(0.28, -0.35, 0.24);
-      break;
-    case 'peace':
-      refs.armR.rotation.z = -2.35;
-      refs.armR.rotation.x = -0.35;
+    case 'wave': {
+      refs.torso.rotation.z = 0.09;
       refs.head.rotation.z = -0.10;
+      refs.legL.rotation.z = -0.08;
+      refs.legR.rotation.z = 0.12;
+      refs.kneeR.rotation.x = 0.18;
+      refs.handL.position.set(-0.42, 0.16, 0.10);
+      const sw = still ? 0.06 : Math.sin(w * 7.2) * 0.11;
+      const sy = still ? 0.02 : Math.cos(w * 7.2) * 0.045;
+      refs.handR.position.set(0.50 + sw, 0.88 + sy, 0.20);
       break;
-    case 'clap':
-      refs.armL.rotation.set(-0.95, 0, 0.52 - Math.abs(Math.sin(w * 9)) * 0.24);
-      refs.armR.rotation.set(-0.95, 0, -0.52 + Math.abs(Math.sin(w * 9)) * 0.24);
+    }
+    case 'flex': {
+      const pump = still ? 0.03 : Math.sin(w * 5.2) * 0.04;
+      refs.torso.rotation.x = -0.10;
+      const sx = 1.04 + pump * 0.3;
+      const sy = 0.97 - pump * 0.2;
+      root.scale.set(sx, sy, sx);
+      refs.legL.rotation.z = -0.22;
+      refs.legR.rotation.z = 0.22;
+      refs.kneeL.rotation.x = 0.22;
+      refs.kneeR.rotation.x = 0.22;
+      refs.handL.position.set(-0.54, 0.58 + pump, 0.18);
+      refs.handR.position.set( 0.54, 0.58 + pump, 0.18);
       break;
+    }
+    case 'cheer': {
+      const hop = still ? 0.65 : Math.abs(Math.sin(w * 5.6));
+      root.position.y = hop * 0.16;
+      const sy = 0.95 + hop * 0.09;
+      const sx = 1 / Math.sqrt(sy);
+      root.scale.set(sx, sy, sx);
+      refs.legL.rotation.z = -0.16;
+      refs.legR.rotation.z = 0.16;
+      refs.kneeL.rotation.x = 0.30 * hop;
+      refs.kneeR.rotation.x = 0.30 * hop;
+      const alt = still ? 0.04 : Math.sin(w * 7.5) * 0.09;
+      refs.handL.position.set(-0.46, 0.88 + alt, 0.14);
+      refs.handR.position.set( 0.46, 0.88 - alt, 0.14);
+      break;
+    }
+    case 'jump': {
+      const hop = still ? 0.88 : Math.abs(Math.sin(w * 4.6));
+      root.position.y = hop * 0.34;
+      const sy = 0.94 + hop * 0.11;
+      const sx = 1 / Math.sqrt(sy);
+      root.scale.set(sx, sy, sx);
+      refs.torso.rotation.x = -0.08 * hop;
+      refs.head.rotation.x = -0.10;
+      refs.legL.rotation.set(-0.24 * hop, 0, -0.26 * hop);
+      refs.legR.rotation.set(-0.24 * hop, 0,  0.26 * hop);
+      refs.kneeL.rotation.x = 1.05 * hop;
+      refs.kneeR.rotation.x = 1.05 * hop;
+      refs.handL.position.set(-0.56, 0.78 + hop * 0.22, 0.14);
+      refs.handR.position.set( 0.56, 0.78 + hop * 0.22, 0.14);
+      break;
+    }
+    case 'dab': {
+      refs.torso.rotation.set(0, -0.24, 0.20);
+      refs.head.rotation.set(0.36, -0.34, 0.26);
+      refs.legL.rotation.z = -0.28;
+      refs.legR.rotation.z = 0.18;
+      refs.kneeL.rotation.x = 0.28;
+      refs.handL.position.set(-0.78, 1.02, -0.05);
+      refs.handR.position.set( 0.14, 0.84, 0.46);
+      break;
+    }
+    case 'peace': {
+      refs.torso.rotation.set(0, -0.08, -0.09);
+      refs.head.rotation.set(0, 0.08, -0.14);
+      refs.legL.rotation.z = -0.08;
+      refs.legR.rotation.set(-0.22, 0, 0.18);
+      refs.kneeR.rotation.x = 0.44;
+      refs.handL.position.set(-0.40, 0.18, 0.14);
+      refs.handR.position.set( 0.43, 0.78 + (still ? 0 : Math.sin(w * 3.2) * 0.02), 0.30);
+      break;
+    }
+    case 'clap': {
+      const cl = still ? 0.15 : Math.abs(Math.sin(w * 8.5));
+      root.position.y = (1 - cl) * 0.05;
+      refs.torso.rotation.x = 0.04;
+      refs.legL.rotation.z = -0.08;
+      refs.legR.rotation.z = 0.08;
+      refs.handL.position.set(-0.11 - cl * 0.22, 0.42, 0.38);
+      refs.handR.position.set( 0.11 + cl * 0.22, 0.42, 0.38);
+      break;
+    }
   }
 }
 

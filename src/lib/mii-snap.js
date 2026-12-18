@@ -73,13 +73,13 @@ export function renderMiiSnap(rawChar, opts = {}) {
     camera.aspect = w / h;
     if (full) {
       camera.fov = 33;
-      camera.position.set(0.18, 1.32, 4.35);
-      camera.lookAt(0, 1.16, 0);
+      camera.position.set(0.18, 1.24, 4.35);
+      camera.lookAt(0, 1.08, 0);
     } else {
       camera.fov = 30;
       const tall = [3, 4, 7, 9].includes(c.ht) || [2, 5, 6, 7].includes(c.ex) || [3, 9].includes(c.hr);
-      camera.position.set(0.14, tall ? 1.78 : 1.66, tall ? 2.55 : 2.15);
-      camera.lookAt(0, tall ? 1.66 : 1.58, 0);
+      camera.position.set(0.14, tall ? 1.68 : 1.56, tall ? 2.55 : 2.15);
+      camera.lookAt(0, tall ? 1.57 : 1.48, 0);
     }
     camera.updateProjectionMatrix();
 

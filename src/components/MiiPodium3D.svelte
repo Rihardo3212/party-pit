@@ -341,7 +341,7 @@
                 if (sl.top) {
                   crown = mii.buildCrown3D(THREE);
                   const tall = [3, 4, 7, 9].includes(ch.ht) || [2, 5, 6, 7].includes(ch.ex);
-                  crownBaseY = tall ? 2.74 : 2.50;
+                  crownBaseY = tall ? 2.64 : 2.40;
                   crown.position.y = crownBaseY;
                   holder.add(crown);
                 }

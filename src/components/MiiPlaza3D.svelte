@@ -172,7 +172,7 @@
           ent.rig = mii.buildMii(THREE, clean, { mood: 'happy', pose: 'cheer' });
           ent.holder.add(ent.rig.root);
           const tall = [3, 4, 7, 9].includes(clean.ht) || [2, 5, 6, 7].includes(clean.ex);
-          ent.crownBaseY = tall ? 2.74 : 2.50;
+          ent.crownBaseY = tall ? 2.64 : 2.40;
           ent.crown.position.y = ent.crownBaseY;
           ent.popAt = now;
         } else {

@@ -235,12 +235,12 @@
 
           // Smooth camera zoom between Head close-up and Full Body
           if (liveFull) {
-            targetPos.set(0, 1.32, 4.5);
-            targetLook.set(0, 1.08, 0);
+            targetPos.set(0, 1.24, 4.45);
+            targetLook.set(0, 1.04, 0);
             pedGroup.visible = true;
           } else {
-            targetPos.set(0, liveTall ? 1.78 : 1.66, liveTall ? 2.52 : 2.12);
-            targetLook.set(0, liveTall ? 1.66 : 1.57, 0);
+            targetPos.set(0, liveTall ? 1.68 : 1.56, liveTall ? 2.52 : 2.12);
+            targetLook.set(0, liveTall ? 1.57 : 1.48, 0);
             pedGroup.visible = false;
           }
           camPos.lerp(targetPos, 0.12);
