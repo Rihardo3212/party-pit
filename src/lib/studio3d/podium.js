@@ -1,0 +1,234 @@
+// A contestant podium for the 3D studio: name and score on the front panel, a buzzer on top,
+// the player's character (or the whole team) standing behind it, and a coloured spotlight
+// from the rig that comes on when it's their turn.
+import { buildMii, animateMii, buildCrown3D } from '../mii3d.js';
+import { isChar, cleanChar, PARTS, PALETTE } from '../character.js';
+import { THREE, FONT, BODY, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, bulbChain, disposeTree, easeOutCubic } from './kit.js';
+
+// Bots and players without a character still get one: always the same one for the same id.
+function seededChar(id) {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const c = { v: 1 };
+  for (const [k, n] of Object.entries(PARTS)) c[k] = Math.floor(rnd() * n);
+  for (const [k, p] of Object.entries(PALETTE)) c[k] = Math.floor(rnd() * p.length);
+  c.sk = Math.floor(rnd() * 7);
+  c.hc = Math.floor(rnd() * 7);
+  for (const k of ['gl', 'ht', 'ex', 'mk', 'fh']) if (rnd() < 0.7) c[k] = 0;
+  return cleanChar(c);
+}
+
+// A list of characters, or ids for players without one (they get a made-up one)
+const charsOf = (list) => (list.length ? list : ['?']).map((c) => (isChar(c) ? c : seededChar(c)));
+const keyOf = (chars) => JSON.stringify(chars);
+
+/** "cheer" isn't a face: it's a happy face with the cheer pose. */
+const faceOf = (mood) => (mood === 'cheer' ? ['happy', 'cheer'] : [mood || 'idle', 'idle']);
+
+export function podium({ width = 1.5 } = {}) {
+  const g = new THREE.Group();
+  let color = '#ffffff';
+
+  const bodyMat = gloss('#3b28b0');
+  const body = rbox(width, 1.05, 0.95, 0.14, bodyMat);
+  body.position.y = 0.525;
+  const capMat = gloss(color);
+  const cap = rbox(width + 0.12, 0.16, 1.07, 0.07, capMat);
+  cap.position.y = 1.1;
+  const stripMat = glow(color, 0.6);
+  const strip = rbox(width - 0.1, 0.06, 0.04, 0.02, stripMat);
+  strip.position.set(0, 0.97, 0.49);
+  const footMat = gloss('#222');
+  const foot = rbox(width + 0.16, 0.1, 1.1, 0.05, footMat);
+  foot.position.y = 0.05;
+  g.add(body, cap, strip, foot);
+
+  const capBulbs = [];
+  for (let i = 0; i < 11; i++) capBulbs.push(new THREE.Vector3(-width / 2 + 0.06 + i * (width - 0.12) / 10, 1.1, 0.545));
+  const bulbs = bulbChain(capBulbs, { size: 0.035, colors: ['#ffe9a0'], every: 3, speed: 9, off: 0.5 });
+  g.add(bulbs);
+
+  const poolTex = canvasTex(256, 256);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.25, 40), new THREE.MeshBasicMaterial({
+    map: poolTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.03;
+  g.add(pool);
+
+  // Front panel: name, score, and a small status line ("answering…", "bet 300")
+  const panel = canvasTex(512, 300);
+  const face = decal(width - 0.2, (width - 0.2) * 300 / 512, panel);
+  face.position.set(0, 0.52, 0.48);
+  g.add(face);
+
+  const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 32), gloss('#222'));
+  btnBase.position.set(0, 1.21, 0.22);
+  const btnMat = gloss(color, { emissive: color, emissiveIntensity: 0.15 });
+  const btn = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), btnMat);
+  btn.scale.y = 0.6;
+  btn.position.set(0, 1.23, 0.22);
+  g.add(btnBase, btn);
+
+  const key = new THREE.SpotLight(color, 0, 14, 0.42, 0.5, 1.5);
+  key.position.set(0, 7.5, 2.5);
+  key.target.position.set(0, 1.2, -0.3);
+  g.add(key, key.target);
+
+  // Floating "+300" / "−200" over the podium when the score changes
+  const popTex = canvasTex(512, 200);
+  const pop = new THREE.Sprite(new THREE.SpriteMaterial({ map: popTex, transparent: true, depthWrite: false, depthTest: false }));
+  pop.scale.set(1.9, 0.74, 1);
+  pop.renderOrder = 10;
+  pop.visible = false;
+  g.add(pop);
+
+  const st = {
+    name: '', status: '', statusColor: '#ffffff', score: null, shown: 0, from: 0, scoreAt: 0,
+    lit: false, mood: 'idle', crown: false, popAt: -10, charKey: '', rigs: [], phase: Math.random() * 10
+  };
+
+  function drawPanel() {
+    panel.redraw((x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = '#140838'; rr(x, 14, 14, w - 28, h - 28, 34); x.fill();
+      x.lineWidth = 8; x.strokeStyle = color; rr(x, 14, 14, w - 28, h - 28, 34); x.stroke();
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = '#ffffff';
+      fitText(x, st.name, w - 80, 70);
+      x.fillText(st.name, w / 2, st.status ? 82 : 96);
+      x.fillStyle = C.sun;
+      const v = Math.round(st.shown);
+      fitText(x, String(v), w - 80, st.status ? 104 : 120);
+      x.fillText(String(v), w / 2, st.status ? 170 : 200);
+      if (st.status) {
+        x.fillStyle = st.statusColor;
+        fitText(x, st.status, w - 90, 46, BODY, '800');
+        x.fillText(st.status, w / 2, 248);
+      }
+    });
+  }
+
+  function setColor(c) {
+    if (c === color) return;
+    color = c;
+    capMat.color.set(c);
+    stripMat.color.set(c); stripMat.emissive.set(c);
+    btnMat.color.set(c); btnMat.emissive.set(c);
+    key.color.set(c);
+    footMat.color.set(new THREE.Color(c).multiplyScalar(0.45));
+    poolTex.redraw((x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      const gg = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      gg.addColorStop(0, c); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = gg; x.fillRect(0, 0, w, h);
+    });
+    drawPanel();
+  }
+
+  function setChars(chars) {
+    const k = keyOf(chars);
+    if (k === st.charKey) return;
+    st.charKey = k;
+    for (const r of st.rigs) { g.remove(r.root); r.dispose(); }
+    const n = chars.length;
+    const scale = n === 1 ? 0.92 : n === 2 ? 0.74 : 0.6;
+    const gap = n === 1 ? 0 : n === 2 ? 0.6 : 0.48;
+    st.rigs = chars.map((c, i) => {
+      const rig = buildMii(THREE, c, { mood: 'idle', pose: 'idle' });
+      rig.root.scale.setScalar(scale);
+      rig.x = (i - (n - 1) / 2) * gap;
+      rig.z = -0.62 - (n === 3 && i === 1 ? 0.18 : 0);
+      rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      g.add(rig.root);
+      return rig;
+    });
+    st.crownObj = null;
+    if (st.crown) addCrown();
+  }
+
+  function addCrown() {
+    const rig = st.rigs[Math.floor(st.rigs.length / 2)];
+    if (!rig || st.crownObj) return;
+    const crown = buildCrown3D(THREE);
+    crown.scale.setScalar(0.55);
+    crown.position.y = 0.62;
+    rig.refs.head.add(crown);
+    st.crownObj = crown;
+  }
+
+  return {
+    group: g,
+    /** unit: { name, color, score }; chars: characters (or ids); status: short line under the score. */
+    update(unit, chars, mood, { lit = false, status = '', statusColor = '#ffffff', crown = false, now = 0 } = {}) {
+      setColor(unit.color || '#ffffff');
+      setChars(charsOf(chars));
+      st.lit = lit;
+      st.mood = mood || 'idle';
+      if (crown !== st.crown) {
+        st.crown = crown;
+        if (crown) addCrown();
+        else if (st.crownObj) { st.crownObj.parent?.remove(st.crownObj); disposeTree(st.crownObj); st.crownObj = null; }
+      }
+      const score = unit.score || 0;
+      let redraw = false;
+      if (st.score === null) { st.shown = score; st.score = score; redraw = true; }
+      else if (score !== st.score) {
+        const d = score - st.score;
+        st.from = st.shown; st.score = score; st.scoreAt = now;
+        st.popAt = now;
+        popTex.redraw((x, w, h) => {
+          x.clearRect(0, 0, w, h);
+          x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.font = `150px ${FONT}`;
+          x.lineWidth = 18; x.strokeStyle = '#1a0b45'; x.lineJoin = 'round';
+          const txt = (d > 0 ? '+' : '−') + Math.abs(d);
+          x.strokeText(txt, w / 2, h / 2 + 6);
+          x.fillStyle = d > 0 ? C.sun : '#ff5a6e';
+          x.fillText(txt, w / 2, h / 2 + 6);
+        });
+      }
+      if (unit.name !== st.name || status !== st.status || statusColor !== st.statusColor) {
+        st.name = unit.name || ''; st.status = status; st.statusColor = statusColor; redraw = true;
+      }
+      if (redraw) drawPanel();
+    },
+    tick(t, now, still = false) {
+      // Score counts up over 0.9 s
+      if (st.shown !== st.score) {
+        const k = Math.min(1, (now - st.scoreAt) / 900);
+        st.shown = st.from + (st.score - st.from) * easeOutCubic(k);
+        if (k >= 1) st.shown = st.score;
+        drawPanel();
+      }
+      const pk = (now - st.popAt) / 2600;
+      pop.visible = pk >= 0 && pk < 1;
+      if (pop.visible) {
+        pop.position.set(0, 2.55 + pk * 0.7, 0.2);
+        pop.material.opacity = pk < 0.75 ? 1 : 1 - (pk - 0.75) / 0.25;
+        const s = pk < 0.12 ? 0.4 + pk / 0.12 * 0.6 : 1;
+        pop.scale.set(1.9 * s, 0.74 * s, 1);
+      }
+      const [mood, pose] = faceOf(st.mood);
+      st.rigs.forEach((rig, i) => {
+        animateMii(rig, t, { mood, pose, phase: st.phase + i * 1.7, still });
+        rig.root.position.set(rig.x, rig.root.position.y + 0.3, rig.z);
+      });
+      const k = st.lit ? 0.75 + Math.sin(t * 8) * 0.25 : 0;
+      stripMat.emissiveIntensity = st.lit ? 3 + Math.sin(t * 8) : 0.6;
+      btnMat.emissiveIntensity = st.lit ? 1.6 : 0.15;
+      key.intensity += ((st.lit ? 70 : 0) - key.intensity) * 0.1;
+      if (st.crownObj) st.crownObj.rotation.y = t * 1.2;
+      bulbs.tick(t, st.lit ? 'all' : 'chase');
+      pool.material.opacity = st.lit ? 0.9 : 0.45;
+      g.position.y = st.lit && !still ? Math.abs(Math.sin(t * 4)) * 0.04 * k : 0;
+    },
+    get color() { return color; },
+    dispose() {
+      for (const r of st.rigs) { g.remove(r.root); r.dispose(); }
+      st.rigs = [];
+      disposeTree(g);
+    }
+  };
+}

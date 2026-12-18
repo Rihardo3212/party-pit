@@ -12,6 +12,9 @@
   import TeamDrawView from '../views/host/TeamDrawView.svelte';
   import IntroView from '../views/host/IntroView.svelte';
   import BoardStage from '../views/host/BoardStage.svelte';
+  import BoardOverlay from '../views/host/BoardOverlay.svelte';
+  import Studio3D from '../components/Studio3D.svelte';
+  import { studio3d, setStudio3D } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
   import FakeStage from '../views/host/FakeStage.svelte';
   import DoodleStage from '../views/host/DoodleStage.svelte';
@@ -764,8 +767,11 @@
   });
 
   const here = (pid) => isLocal || !!presence[pid];
-  const stage = $derived(!!s && STAGE.has(s.phase));
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
+  // Brain Board plays in the 3D game-show studio (unless switched off or the screen can't run it)
+  const BOARD_3D = new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']);
+  const studioOn = $derived(!!s && game === 'board' && studio3d.on && !studio3d.failed && BOARD_3D.has(s.phase) && !lost);
+  const stage = $derived(!!s && (STAGE.has(s.phase) || studioOn));
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
   const OWN_CARDS = new Set(['lobby', 'end', 'teamdraw', 'intro', 'finalBet', 'finalQ', 'finalReveal']);
   const round = $derived(!!s && !OWN_CARDS.has(s.phase)); // score bar showing
@@ -802,8 +808,12 @@
 
 <svelte:window bind:innerHeight={winH} onkeydown={onKeydown} />
 
-<div class="screen" class:stage>
-  <Backdrop {stage} />
+<div class="screen" class:stage class:studio={studioOn}>
+  {#if studioOn}
+    <Studio3D {s} {avatars} {now} />
+  {:else}
+    <Backdrop {stage} />
+  {/if}
   <FxLayer />
   <TransitionLayer {s} />
 
@@ -819,6 +829,9 @@
         <button class="btn sun small" onclick={enableSound}>🔊 Turn on sound</button>
       {/if}
       <button class="icon-btn" class:off={!lewis.on} onclick={() => { unlockAudio(); setLewisOn(!lewis.on); }} aria-label="Lewis the presenter" title="Lewis, the presenter">🎙️</button>
+      {#if game === 'board' && !studio3d.failed}
+        <button class="icon-btn" class:off={!studio3d.on} onclick={() => setStudio3D(!studio3d.on)} aria-label="3D studio" title="3D studio">🎬</button>
+      {/if}
       <button class="icon-btn" class:off={!music} onclick={toggleMusic} aria-label="Music" title="Music">🎵</button>
       <button class="icon-btn" onclick={toggleSfx} aria-label="Sound effects" title="Sound effects">{muted ? '🔇' : '🔊'}</button>
       {#if canFull}
@@ -857,6 +870,8 @@
     <IntroView {s} {now} />
   {:else if s.phase === 'end' && s.results}
     <EndView {s} {avatars} {db} />
+  {:else if game === 'board' && studioOn}
+    <BoardOverlay {s} />
   {:else if game === 'board'}
     <BoardStage {s} {avatars} {now} />
   {:else if game === 'wedge'}
@@ -917,6 +932,12 @@
 
   <!-- Bottom dock: Lewis has his own corner, the scores (or footer) sit in the middle,
        so neither ever covers the game above. -->
+  {#if studioOn}
+    <!-- In the studio Lewis stands at his desk in 3D; his bubble hangs beside his head. -->
+    {#if showLewis && lewis.speaking && studio3d.anchor}
+      {#key lewis.text}<div class="says studio-says" style:left="{studio3d.anchor.x - 90}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>{/key}
+    {/if}
+  {:else}
   <div class="dock" class:host={showLewis} class:round class:compact>
     {#if showLewis}
       <div class="presenter" class:quiet={!lewis.speaking}>
@@ -935,6 +956,7 @@
       {#key lewis.text}<div class="says">{lewis.text}</div>{/key}
     {/if}
   </div>
+  {/if}
 
   {#if s?.pausedAt}
     <div class="pause-overlay" role="status">
@@ -1012,7 +1034,14 @@
   }
   /* With the score cards showing, the bubble floats above them (they are ~95px tall). */
   .round .says { bottom: 108px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
+  /* Studio: hangs just above the 3D Lewis's hat, its tail pointing down at him */
+  .says.studio-says {
+    bottom: auto; transform: translateY(-100%); animation-name: says-in-up; transform-origin: 90px 100%;
+    max-width: 290px; font-size: 1.15rem; border-radius: 22px;
+  }
+  .says.studio-says::before { left: 78px; bottom: -14px; width: 24px; height: 16px; clip-path: polygon(0 0, 100% 0, 30% 100%); }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
+  @keyframes says-in-up { from { transform: translateY(-100%) scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }
 
   .pause-overlay {
