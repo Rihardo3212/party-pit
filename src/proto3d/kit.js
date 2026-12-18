@@ -265,9 +265,11 @@ export function podium(player, { width = 1.5 } = {}) {
   rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.add(rig.root);
 
-  const lightBeam = beam(player.color, { top: 0.5, bottom: 1.15, height: 4.2, opacity: 0 });
-  lightBeam.position.set(0, 4.2, -0.3);
-  g.add(lightBeam);
+  // A real coloured light from the rig that comes on when this player buzzes in
+  const key = new THREE.SpotLight(player.color, 0, 14, 0.42, 0.5, 1.5);
+  key.position.set(0, 7.5, 2.5);
+  key.target.position.set(0, 1.2, -0.3);
+  g.add(key, key.target);
 
   const state = { lit: false, mood: 'idle', pose: 'idle', phase: Math.random() * 10, crown: null };
 
@@ -289,7 +291,7 @@ export function podium(player, { width = 1.5 } = {}) {
       const k = state.lit ? 0.75 + Math.sin(t * 8) * 0.25 : 0;
       strip.material.emissiveIntensity = state.lit ? 3 + Math.sin(t * 8) : 0.6;
       btn.material.emissiveIntensity = state.lit ? 1.6 : 0.15;
-      lightBeam.material.opacity += ((state.lit ? 0.22 : 0) - lightBeam.material.opacity) * 0.1;
+      key.intensity += ((state.lit ? 70 : 0) - key.intensity) * 0.1;
       if (state.crown) state.crown.rotation.y = t * 1.2;
       bulbs.tick(t, state.lit ? 'all' : 'chase');
       pool.material.opacity = state.lit ? 0.9 : 0.45;

@@ -367,9 +367,11 @@ function buildHostDesk() {
   lewis.group.scale.setScalar(0.95);
   lewis.group.position.set(0, 0.62, -0.75);
   g.add(lewis.group);
-  const spot = beam('#bfe0ff', { top: 0.4, bottom: 1.4, height: 5, opacity: 0.1 });
-  spot.position.set(0, 5, -0.4);
-  g.add(spot);
+  // Keep him lit with a real (invisible) light from the rig above, not a floating cone
+  const key = new THREE.SpotLight('#dfe9ff', 40, 14, 0.45, 0.6, 1.5);
+  key.position.set(1.5, 7.5, 3.5);
+  key.target.position.set(0, 1.6, -0.6);
+  g.add(key, key.target);
   return { group: g, tick: (t) => { lewis.tick(t); bulbs.tick(t); } };
 }
 
