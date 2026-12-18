@@ -4,10 +4,11 @@
 import '@fontsource/lilita-one';
 import '@fontsource/nunito/800.css';
 import {
-  THREE, C, FONT, BODY, createStage, buildStudio, sparkles, podium, rbox, gloss, glow, canvasTex, decal,
+  THREE, C, FONT, BODY, createStage, sparkles, podium, rbox, gloss, glow, canvasTex, decal,
   rr, fitText, beam, clamp01, easeOutBack, easeOutCubic
 } from './kit.js';
 import { randomChar } from '../lib/character.js';
+import { buildSet } from './set.js';
 
 // Same cast every time, so screenshots are comparable
 function seeded(seed) {
@@ -33,7 +34,8 @@ hud(sceneName);
 const host = document.getElementById('stage');
 const S = createStage(host);
 const { scene, camera } = S;
-buildStudio(scene);
+let setMode = () => 'chase';
+buildSet(S, { mode: (t) => setMode(t) });
 S.onTick(sparkles(scene));
 
 // Three podiums in a gentle arc at the front of the stage
@@ -49,12 +51,19 @@ function cast({ z = 3.2, spread = 2.6, curve = 0.35 } = {}) {
   });
 }
 
-// Gentle hand-held camera drift so the scene never looks frozen
+// TV camera: a crane swoop in from high and wide, then a gentle hand-held drift
 function driftCamera(pos, look, amt = 0.35) {
+  // ?cam=host: close-up on Lewis at the host desk
+  if (new URLSearchParams(location.search).get('cam') === 'host') { pos = [-4.6, 2.5, 6.2]; look = [-6.3, 1.75, 2]; amt = 0.05; }
   const p = new THREE.Vector3(...pos), l = new THREE.Vector3(...look);
   S.onTick((t) => {
-    camera.position.set(p.x + Math.sin(t * 0.23) * amt, p.y + Math.sin(t * 0.31) * amt * 0.3, p.z);
-    camera.lookAt(l);
+    const k = 1 - easeOutCubic(clamp01(t / 2.6));
+    camera.position.set(
+      p.x + Math.sin(t * 0.23) * amt + k * -6,
+      p.y + Math.sin(t * 0.31) * amt * 0.3 + k * 5,
+      p.z + k * 6
+    );
+    camera.lookAt(l.x, l.y + k * 1.5, l.z);
   });
 }
 
@@ -175,7 +184,7 @@ function board() {
   const pods = cast({ z: 3.6 });
   pods[0].setLit(true);
   pods[0].setMood('happy', 'wave');
-  driftCamera([0, 3.6, 15], [0, 2.9, 0]);
+  driftCamera([0, 3.7, 15.4], [0, 3.15, 0]);
 }
 
 /* =====================================================================
@@ -329,13 +338,14 @@ function question(reveal) {
     if (confetti) confetti(t);
     if (plus) {
       const p = clamp01((t - 1.6) / 0.6);
-      plus.position.set(1.05, 2.35 + easeOutCubic(p) * 0.6, 3.5);
+      plus.position.set(1.5, 1.95 + easeOutCubic(p) * 0.4, 4.6);
       plus.material.opacity = p;
       plus.scale.set(1.6 * (0.5 + easeOutBack(p) * 0.5), 0.8 * (0.5 + easeOutBack(p) * 0.5), 1);
     }
   });
 
   const pods = cast({ z: 3.6 });
+  if (reveal) setMode = (t) => (t > 1.45 ? 'party' : 'chase');
   if (!reveal) {
     pods[1].setLit(true);
     pods[1].setMood('shock', 'idle');
@@ -346,7 +356,7 @@ function question(reveal) {
     pods[0].setMood('sad', 'idle');
     pods[2].setMood('idle', 'idle');
   }
-  driftCamera([0, 3.4, 15], [0, 2.9, 0]);
+  driftCamera([0, 3.7, 15.4], [0, 3.15, 0]);
 }
 
 function makeConfetti(anchor) {
@@ -502,7 +512,7 @@ function wedge() {
   pods[1].addCrown();
   pods[1].setMood('happy', 'idle');
   pods[0].setMood('idle', 'idle');
-  driftCamera([0, 3.4, 15], [0, 2.9, 0]);
+  driftCamera([0, 3.7, 15.4], [0, 3.15, 0]);
 }
 
 /* ---------- flat HUD on top ---------- */
@@ -512,8 +522,8 @@ function hud(name) {
   el.innerHTML = `
     <div class="logo">PARTY<span>PIT</span></div>
     <div class="pill">Room <b>TEST</b></div>
-    ${name === 'board' ? `<div class="turn"><b style="color:#ff6b7a">Maya</b> picks the next question</div>` : ''}
-    ${name === 'wedge' ? `<div class="turn">Round 1 · first to 3 wedges</div>` : ''}
+    ${name === 'board' ? `<div class="turn"><span><b>MAYA</b> picks the next question</span></div>` : ''}
+    ${name === 'wedge' ? `<div class="turn"><span>ROUND 1 · first to 3 wedges</span></div>` : ''}
     <div class="tag">3D prototype · ${label}</div>`;
   const st = document.createElement('style');
   st.textContent = `
@@ -524,7 +534,10 @@ function hud(name) {
     .logo span{color:#ffd23f;margin-left:6px}
     .pill{position:absolute;left:210px;top:22px;background:#fff;color:#2a176e;border-radius:99px;padding:6px 16px;font:22px 'Lilita One'}
     .pill b{color:#ff4757;font-weight:400;letter-spacing:2px}
-    .turn{position:absolute;left:50%;top:22px;transform:translateX(-50%);background:rgba(59,40,176,.85);border-radius:99px;padding:8px 22px;font:26px 'Lilita One';white-space:nowrap}
+    .turn{position:absolute;left:50%;top:16px;transform:translateX(-50%) skewX(-12deg);background:linear-gradient(90deg,#ff3b4f,#c04cfd 60%,#6d5dfc);border:3px solid #ffd23f;border-radius:10px;padding:8px 34px;font:28px 'Lilita One';white-space:nowrap;box-shadow:0 6px 0 #4a1aa8,0 16px 30px rgba(0,0,0,.45);overflow:hidden}
+    .turn::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%)}
+    .turn span{display:inline-block;transform:skewX(12deg);text-shadow:0 3px 0 rgba(40,10,90,.55)}
+    .turn b{color:#ffd23f;font-weight:400}
     .tag{position:absolute;right:18px;bottom:14px;font:800 14px Nunito;color:#bcb1ee;background:rgba(20,8,56,.6);padding:5px 12px;border-radius:99px}`;
   document.head.appendChild(st);
 }

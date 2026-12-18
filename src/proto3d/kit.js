@@ -32,13 +32,13 @@ export function createStage(host) {
 
   const scene = new THREE.Scene();
   scene.background = backdropTexture();
-  scene.fog = new THREE.Fog('#1e0f52', 15, 30);
+  scene.fog = new THREE.Fog('#1e0f52', 22, 40);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.32;
 
-  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(39, 16 / 9, 0.1, 100);
 
   setupMiiLights(THREE, scene);
   // Those lights are tuned for a lone Mii on a plain backdrop; on a full stage with reflections
@@ -150,54 +150,26 @@ export function decal(w, h, tex, opts = {}) {
   return m;
 }
 
-/* ---------- the studio floor ---------- */
+/* ---------- bulbs: one instanced mesh per chain, chase patterns ---------- */
 
-export function buildStudio(scene, { radius = 9, ring = '#8b7cf0' } = {}) {
-  const g = new THREE.Group();
-  const deck = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius + 0.25, 0.4, 96),
-    new THREE.MeshStandardMaterial({ color: '#2a1675', roughness: 0.22, metalness: 0.25 })
-  );
-  deck.position.y = -0.2;
-  deck.receiveShadow = true;
-  g.add(deck);
-
-  // Dot-grid inlay, echoing the 2D background
-  const inlay = new THREE.Mesh(
-    new THREE.CircleGeometry(radius - 0.6, 96),
-    new THREE.MeshStandardMaterial({
-      map: canvasTex(1024, 1024, (x, w, h) => {
-        const gg = x.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w / 2);
-        gg.addColorStop(0, '#3a2399'); gg.addColorStop(1, '#22125f');
-        x.fillStyle = gg; x.fillRect(0, 0, w, h);
-        x.fillStyle = 'rgba(255,255,255,0.10)';
-        for (let yy = 16; yy < h; yy += 40) for (let xx = 16; xx < w; xx += 40) { x.beginPath(); x.arc(xx, yy, 3, 0, 7); x.fill(); }
-      }),
-      roughness: 0.25, metalness: 0.2
-    })
-  );
-  inlay.rotation.x = -Math.PI / 2;
-  inlay.position.y = 0.005;
-  inlay.receiveShadow = true;
-  g.add(inlay);
-
-  const led = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.3, 0.06, 8, 160), glow(ring, 2.6));
-  led.rotation.x = Math.PI / 2;
-  led.position.y = 0.02;
-  g.add(led);
-
-  // Far floor so the deck doesn't float in space
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 120),
-    new THREE.MeshStandardMaterial({ color: '#1e0f52', roughness: 0.95 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.4;
-  floor.receiveShadow = true;
-  g.add(floor);
-
-  scene.add(g);
-  return g;
+export function bulbChain(points, { size = 0.07, colors = ['#ffe9a0'], on = 4, off = 0.35, every = 3, speed = 8 } = {}) {
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(size, 12, 8), new THREE.MeshBasicMaterial(), points.length);
+  const m4 = new THREE.Matrix4();
+  const base = colors.map((c) => new THREE.Color(c));
+  const tmp = new THREE.Color();
+  points.forEach((p, i) => {
+    mesh.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z));
+    mesh.setColorAt(i, tmp.copy(base[i % base.length]).multiplyScalar(off));
+  });
+  mesh.tick = (t, mode = 'chase') => {
+    const step = Math.floor(t * speed);
+    for (let i = 0; i < points.length; i++) {
+      const lit = mode === 'all' ? (step % 2 === 0) : (i + step) % every === 0;
+      mesh.setColorAt(i, tmp.copy(base[i % base.length]).multiplyScalar(lit ? on : off));
+    }
+    mesh.instanceColor.needsUpdate = true;
+  };
+  return mesh;
 }
 
 // Soft additive light cone, for spotlights hitting the stage
@@ -246,6 +218,18 @@ export function podium(player, { width = 1.5 } = {}) {
   const strip = rbox(width - 0.1, 0.06, 0.04, 0.02, glow(player.color, 0.6));
   strip.position.set(0, 0.97, 0.49);
   g.add(strip);
+
+  const capBulbs = [];
+  for (let i = 0; i < 11; i++) capBulbs.push(new THREE.Vector3(-width / 2 + 0.06 + i * (width - 0.12) / 10, 1.1, 0.545));
+  const bulbs = bulbChain(capBulbs, { size: 0.035, colors: ['#ffe9a0'], every: 3, speed: 9, off: 0.5 });
+  g.add(bulbs);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.25, 40), new THREE.MeshBasicMaterial({
+    map: canvasTex(256, 256, (x, w, h) => { const gg = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gg.addColorStop(0, player.color); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(0, 0, w, h); }),
+    transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.03;
+  g.add(pool);
 
   const foot = rbox(width + 0.16, 0.1, 1.1, 0.05, gloss(dark));
   foot.position.y = 0.05;
@@ -307,6 +291,8 @@ export function podium(player, { width = 1.5 } = {}) {
       btn.material.emissiveIntensity = state.lit ? 1.6 : 0.15;
       lightBeam.material.opacity += ((state.lit ? 0.22 : 0) - lightBeam.material.opacity) * 0.1;
       if (state.crown) state.crown.rotation.y = t * 1.2;
+      bulbs.tick(t, state.lit ? 'all' : 'chase');
+      pool.material.opacity = state.lit ? 0.9 : 0.45;
       g.position.y = state.lit ? Math.abs(Math.sin(t * 4)) * 0.04 * k : 0;
     }
   };
