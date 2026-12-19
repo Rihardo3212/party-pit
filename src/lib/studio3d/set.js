@@ -783,40 +783,6 @@ function buildHostDesk() {
   const bulbs = bulbChain(pts, { size: 0.036, colors: ['#ffe9a0'], every: 3, speed: 3.5 });
   g.add(sockets, bulbs);
 
-  // Glossy deep-ocean slime oozing seamlessly from Lewis's waist across the gold rim (flanking the plaque cleanly)
-  const slimeMat = new THREE.MeshPhysicalMaterial({
-    color: '#1b5ac2', roughness: 0.08, metalness: 0.02,
-    emissive: '#062c70', emissiveIntensity: 0.28,
-    clearcoat: 0.65, clearcoatRoughness: 0.08, envMapIntensity: 0.45,
-    transparent: true, opacity: 0.92
-  });
-  const blobGeo = new THREE.SphereGeometry(1, 20, 14);
-  for (const [a, r, sx, sy, sz] of [
-    [-0.64, 0.96, 0.22, 0.032, 0.24],
-    [-0.66, 1.16, 0.24, 0.034, 0.20],
-    [-0.76, 1.24, 0.14, 0.030, 0.14],
-    [0.64, 1.02, 0.16, 0.028, 0.19],
-    [0.66, 1.22, 0.14, 0.028, 0.13],
-  ]) {
-    const b = new THREE.Mesh(blobGeo, slimeMat);
-    b.scale.set(sx, sy, sz);
-    b.position.set(Math.sin(a) * r, 1.132, CZ + Math.cos(a) * r);
-    b.rotation.y = a;
-    g.add(b);
-  }
-  for (const [ax, dropH, r] of [[-0.64, 0.21, 0.044], [-0.75, 0.13, 0.034], [0.66, 0.14, 0.036]]) {
-    const sx = Math.sin(ax) * 1.32, sz = CZ + Math.cos(ax) * 1.32;
-    const lip = new THREE.Mesh(new THREE.SphereGeometry(r * 0.95, 12, 10), slimeMat);
-    lip.scale.set(1.15, 0.7, 1.15);
-    lip.position.set(sx, 1.11, sz);
-    const run = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.62, dropH, 8, 12), slimeMat);
-    run.position.set(sx, 1.095 - dropH / 2, sz);
-    const bead = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), slimeMat);
-    bead.scale.set(0.95, 1.22, 0.95);
-    bead.position.set(sx, 1.075 - dropH, sz + 0.006);
-    g.add(lip, run, bead);
-  }
-
   // Host cue cards fanned neatly on the left wing of the curved desk
   const cardTex = canvasTex(128, 176, (x, w, h) => {
     x.fillStyle = '#fffdf7';
