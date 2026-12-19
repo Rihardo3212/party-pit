@@ -376,8 +376,9 @@ function buildLewis() {
   // follow the curve of his face, and a chain of little links hanging down the side
   const gold = chrome('#ffc400', { roughness: 0.18 });
   const mono = new THREE.Group();
-  mono.position.set(0.24, 1.22, surfZ(0.24, 1.22, 0.085));
-  mono.rotation.set(-0.22, 0.22, 0);
+  // Far enough out that the eye and pupil never poke through, even when his body jiggles
+  mono.position.set(0.24, 1.22, surfZ(0.24, 1.22, 0.18));
+  mono.rotation.set(-0.12, 0.15, 0);
   const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.026, 12, 40), gold);
   const lip2 = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.01, 8, 40), gold);
   lip2.position.z = -0.012;
@@ -387,8 +388,8 @@ function buildLewis() {
   );
   mono.add(rimRing, lip2, lens);
   face.add(mono);
-  const chainCurve = new THREE.CatmullRomCurve3([[0.43, 1.15], [0.5, 1.04], [0.56, 0.92], [0.6, 0.8], [0.62, 0.7]]
-    .map(([x, y]) => new THREE.Vector3(x, y, surfZ(x, y, 0.03))));
+  const chainCurve = new THREE.CatmullRomCurve3([[0.43, 1.16, 0.1], [0.5, 1.04], [0.56, 0.92], [0.6, 0.8], [0.62, 0.7]]
+    .map(([x, y, out = 0.03]) => new THREE.Vector3(x, y, surfZ(x, y, out))));
   const linkGeo = new THREE.TorusGeometry(0.016, 0.0055, 6, 12);
   const nLinks = Math.round(chainCurve.getLength() / 0.026);
   for (let i = 0; i <= nLinks; i++) {
@@ -400,37 +401,28 @@ function buildLewis() {
     face.add(link);
   }
 
-  // Moustache: a full, soft handlebar, thick under the nose and tapering into curled-up tips.
-  // It sits below the eyes; the two thick inner ends overlap in the middle.
+  // Moustache: a drawn cartoon handlebar (thick in the middle with a little split, tapering
+  // into curled-up tips), given soft rounded edges and wrapped onto the curve of his face
   const stache = satin('#1f1429', { roughness: 0.45 });
-  const taper = (curve, segs, radial, rf) => {
-    const frames = curve.computeFrenetFrames(segs, false), pos = [], idx = [];
-    for (let i = 0; i <= segs; i++) {
-      const P = curve.getPointAt(i / segs), r = rf(i / segs), N = frames.normals[i], B = frames.binormals[i];
-      for (let j = 0; j <= radial; j++) {
-        const a = (j / radial) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-        pos.push(P.x + r * (c * N.x + sn * B.x), P.y + r * (c * N.y + sn * B.y), P.z + r * (c * N.z + sn * B.z) * 0.75);
-      }
-    }
-    for (let i = 0; i < segs; i++) for (let j = 0; j < radial; j++) {
-      const a = i * (radial + 1) + j, b = a + radial + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return geo;
-  };
-  for (const s of [-1, 1]) {
-    const pts = [[-0.04, 0.99], [0.1, 0.962], [0.2, 0.952], [0.29, 0.968], [0.355, 1.0], [0.385, 1.045], [0.365, 1.08], [0.33, 1.072]]
-      .map(([x, y]) => new THREE.Vector3(s * x, y, surfZ(Math.abs(x), y, 0.07)));
-    const geo = taper(new THREE.CatmullRomCurve3(pts), 48, 14, (u) => 0.014 + 0.074 * (1 - Math.pow(u, 1.5)));
-    face.add(new THREE.Mesh(geo, stache));
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), stache);
-    tip.position.copy(pts[pts.length - 1]);
-    face.add(tip);
+  const half = [[0, 0.992], [0.07, 1.004], [0.16, 0.997], [0.245, 0.984], [0.3, 0.987], [0.338, 1.004], [0.355, 1.03], [0.34, 1.054],
+    [0.312, 1.056], [0.298, 1.04], [0.31, 1.026], [0.312, 1.012], [0.296, 0.993], [0.262, 0.966], [0.2, 0.933], [0.11, 0.917], [0.04, 0.928], [0, 0.948]]
+    .map(([x, y]) => [x, y - 0.03]); // sits a little lower, clear of the monocle
+  const outline = [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y));
+  const shape = new THREE.Shape();
+  shape.moveTo(outline[0].x, outline[0].y);
+  shape.splineThru([...outline.slice(1), outline[0]]);
+  const sg = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.016, bevelSegments: 5, curveSegments: 40 });
+  const sp = sg.attributes.position, sn = sg.attributes.normal;
+  for (let i = 0; i < sp.count; i++) {
+    const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i);
+    const zs = surfZ(Math.abs(x), y, 0);
+    sp.setZ(i, zs + 0.012 + z + 0.03);
+    // turn the normal with the face's curve so the light falls on it the same way
+    const ang = Math.asin(Math.max(-1, Math.min(1, x / Math.max(0.3, Math.hypot(x, zs)))));
+    const nx = sn.getX(i), nz = sn.getZ(i);
+    sn.setXYZ(i, nx * Math.cos(ang) + nz * Math.sin(ang), sn.getY(i), -nx * Math.sin(ang) + nz * Math.cos(ang));
   }
+  face.add(new THREE.Mesh(sg, stache));
   const smilePts = [-0.13, -0.07, 0, 0.07, 0.13].map((x) => { const y = 0.86 - (0.13 * 0.13 - x * x) * 3; return new THREE.Vector3(x, y, surfZ(x, y, 0.015)); });
   const smile = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts), 16, 0.022, 8), gloss('#3a0f3f'));
   face.add(smile);
