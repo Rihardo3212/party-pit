@@ -295,14 +295,14 @@ export function buildQuiz() {
     dispose() { disposeTree(g); }
   };
 
-  function setQuestion(text, { title = null } = {}) {
-    const sig = `${title}|${text}`;
+  function setQuestion(text, { title = null, titleColor = '#e0213a' } = {}) {
+    const sig = `${title}|${titleColor}|${text}`;
     if (sig === setQuestion.sig) return;
     setQuestion.sig = sig;
     qTex.redraw((c, w, h) => {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       if (title) {
-        c.fillStyle = '#e0213a';
+        c.fillStyle = titleColor;
         fitText(c, title, w - 160, 150);
         c.fillText(title, w / 2, h * 0.36);
         c.fillStyle = C.paperInk;

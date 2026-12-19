@@ -14,6 +14,7 @@
   import BoardStage from '../views/host/BoardStage.svelte';
   import BoardOverlay from '../views/host/BoardOverlay.svelte';
   import WedgeOverlay from '../views/host/WedgeOverlay.svelte';
+  import ShowdownOverlay from '../views/host/ShowdownOverlay.svelte';
   import Studio3D from '../components/Studio3D.svelte';
   import { studio3d, setStudio3D, inStudio, STUDIO_PHASES } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
@@ -919,6 +920,8 @@
     <Top5Stage {s} {avatars} {now} />
   {:else if game === 'hilo'}
     <HiloStage {s} {avatars} {now} />
+  {:else if game === 'showdown' && studioOn}
+    <ShowdownOverlay {s} {now} />
   {:else if game === 'showdown'}
     <ShowdownStage {s} {avatars} {now} />
   {:else if game === 'emoji'}

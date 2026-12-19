@@ -1,5 +1,5 @@
 <script>
-  // The 3D game-show studio behind the host screen (Brain Board, Wedge Rush). The engine is
+  // The 3D game-show studio behind the host screen (Brain Board, Wedge Rush, Showdown). The engine is
   // loaded only when needed; without WebGL, or on a screen too slow for it, 2D takes over.
   // Mount it once per game ({#key game}): each game brings its own props to the stage.
   import { onMount } from 'svelte';
@@ -12,7 +12,8 @@
 
   const GAMES = {
     board: () => import('../lib/studio3d/board.js'),
-    wedge: () => import('../lib/studio3d/wedge.js')
+    wedge: () => import('../lib/studio3d/wedge.js'),
+    showdown: () => import('../lib/studio3d/showdown.js')
   };
 
   let box = $state(null);

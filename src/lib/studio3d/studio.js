@@ -13,7 +13,8 @@ const CAM = { pos: new THREE.Vector3(0, 3.7, 15.4), look: new THREE.Vector3(0, 3
 
 export class Studio {
   /**
-   * game: a game module (./board.js, ./wedge.js): { buildScreen(scene), podiums(s), party(s), pies? }.
+   * game: a game module (./board.js, ./wedge.js, ./showdown.js):
+   *   { buildScreen(scene), podiums(s), party(s), pies?(s), stars?(s) }.
    * opts.onSlow(): this screen is too slow for 3D, show 2D instead.
    * opts.onAnchor({x, y}): the spot just above Lewis's hat, in container pixels (his speech bubble).
    * opts.voice(): { on, speaking, level } of Lewis right now.
@@ -68,6 +69,7 @@ export class Studio {
     this.layout(s);
     const rules = this.game.podiums(s);
     const pies = this.game.pies?.(s);
+    const stars = this.game.stars?.(s);
     for (const uid of s.unitOrder) {
       const unit = s.units[uid];
       const pd = this.pods.get(uid);
@@ -79,6 +81,7 @@ export class Studio {
         : [isChar(av) ? av : uid];
       pd.update(unit, chars, av?.mood, { ...rules[uid], now: this.clock() });
       if (pies) pd.setPie(pies[uid], t);
+      if (stars) pd.setStars(stars[uid], t);
     }
     // Big moments: the whole studio flashes and the crowd jumps up
     const p = this.game.party(s);
@@ -100,6 +103,7 @@ export class Studio {
       const off = i - (n - 1) / 2;
       pd.group.position.set(off * spread, 0, 3.6 - Math.abs(off) * 0.35);
       pd.group.rotation.y = -off * 0.12;
+      pd.setSide(off < 0 ? -1 : 1);
     });
   }
 

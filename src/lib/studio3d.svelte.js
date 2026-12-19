@@ -4,7 +4,8 @@
 /** The games that play in the studio, and their phases there (the rest stay 2D). */
 export const STUDIO_PHASES = {
   board: new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']),
-  wedge: new Set(['spin', 'wq', 'wreveal'])
+  wedge: new Set(['spin', 'wq', 'wreveal']),
+  showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin'])
 };
 export const inStudio = (game, phase) => !!STUDIO_PHASES[game]?.has(phase);
 const KEY = 'bb-studio3d';

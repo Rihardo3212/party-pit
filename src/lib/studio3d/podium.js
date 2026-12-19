@@ -101,6 +101,62 @@ export function podium({ width = 1.5 } = {}) {
   pie.add(pieBack);
   let slices = [], pieSig = '';
 
+  // Showdown final: a column of stars on a pole standing on the podium's back corner, beside
+  // the player's head (stars won so far)
+  const starCol = new THREE.Group();
+  starCol.position.set(width / 2 - 0.02, 1.12, -0.3);
+  starCol.visible = false;
+  g.add(starCol);
+  const starPoleMat = gloss('#d9d2ff', { metalness: 0.3 });
+  const starPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.3, 10), starPoleMat);
+  starPole.position.set(0, 0.65, -0.08);
+  starCol.add(starPole);
+  let stars = [];
+  const gold = new THREE.Color('#ffc400'), starDark = new THREE.Color('#4b3a9a');
+  function starGeo() {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 0.08 : 0.185, a = (i / 10) * Math.PI * 2;
+      sh[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r);
+    }
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2 });
+    geo.translate(0, 0, -0.03);
+    return geo;
+  }
+  /** p: { n: stars won, max } or null (no stars). A star won while we watch pops and spins. */
+  function setStars(p, t) {
+    starCol.visible = !!p;
+    if (!p) return;
+    if (stars.length !== p.max) {
+      for (const x of stars) { starCol.remove(x.m); x.m.geometry.dispose(); x.m.material.dispose(); }
+      stars = Array.from({ length: p.max }, (_, i) => {
+        const m = new THREE.Mesh(starGeo(), gloss('#ffc400', { emissive: '#ffc400', emissiveIntensity: 0, metalness: 0.3 }));
+        m.position.y = 0.42 + i * 0.4;
+        m.castShadow = true;
+        starCol.add(m);
+        return { m, on: null, at: -99 };
+      });
+    }
+    stars.forEach((x, i) => {
+      const on = i < p.n;
+      if (x.on === on) return;
+      x.at = x.on === null ? -99 : t;
+      x.on = on;
+    });
+  }
+  function tickStars(t, still) {
+    if (!starCol.visible) return;
+    stars.forEach((x, i) => {
+      const k = clamp01((t - x.at) / 1.2);
+      const fresh = t - x.at < 3 && !still;
+      x.m.material.color.copy(x.on ? gold : starDark);
+      x.m.material.emissiveIntensity = x.on ? (fresh ? 1.2 + Math.sin(t * 10) * 0.5 : 0.45) : 0;
+      x.m.scale.setScalar(x.on ? (fresh ? 1 + Math.sin(Math.PI * k) * 0.5 : 1) : 0.8);
+      x.m.rotation.y = still ? 0 : x.on && fresh ? easeOutCubic(k) * Math.PI * 4 : Math.sin(t * 1.4 + i + st.phase) * 0.25;
+    });
+  }
+
   const st = {
     name: '', status: '', statusColor: '#ffffff', score: null, shown: 0, from: 0, scoreAt: 0,
     lit: false, mood: 'idle', crown: false, popAt: -10, charKey: '', rigs: [], phase: Math.random() * 10
@@ -134,6 +190,7 @@ export function podium({ width = 1.5 } = {}) {
     stripMat.color.set(c); stripMat.emissive.set(c);
     btnMat.color.set(c); btnMat.emissive.set(c);
     key.color.set(c);
+    starPoleMat.color.set(c);
     footMat.color.set(new THREE.Color(c).multiplyScalar(0.45));
     poolTex.redraw((x, w, h) => {
       x.clearRect(0, 0, w, h);
@@ -218,6 +275,9 @@ export function podium({ width = 1.5 } = {}) {
   return {
     group: g,
     setPie,
+    setStars,
+    /** Which side the star pole stands on: -1 left, 1 right (the side away from the middle). */
+    setSide(side) { starCol.position.x = side * (width / 2 - 0.02); },
     /** unit: { name, color, score }; chars: characters (or ids); status: short line under the score. */
     update(unit, chars, mood, { lit = false, status = '', statusColor = '#ffffff', crown = false, now = 0 } = {}) {
       setColor(unit.color || '#ffffff');
@@ -279,6 +339,7 @@ export function podium({ width = 1.5 } = {}) {
       key.intensity += ((st.lit ? 70 : 0) - key.intensity) * 0.1;
       if (st.crownObj) st.crownObj.rotation.y = t * 1.2;
       tickPie(t, still);
+      tickStars(t, still);
       bulbs.tick(t, st.lit ? 'all' : 'chase');
       pool.material.opacity = st.lit ? 0.9 : 0.45;
       g.position.y = st.lit && !still ? Math.abs(Math.sin(t * 4)) * 0.04 * k : 0;
