@@ -225,21 +225,51 @@ export function buildSet(scene) {
 
 /* ---------- Lewis, the host ---------- */
 
+// Tileable water textures, drawn once: gentle ripples (as a normal map) and the
+// net of bright light lines you see on the bottom of a pool (caustics).
+function waterTex(kind) {
+  const N = 256, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const x = c.getContext('2d'), img = x.createImageData(N, N), d = img.data, TAU = Math.PI * 2;
+  const h = (u, v) => Math.sin(TAU * (2 * u + v)) * 0.5 + Math.sin(TAU * (-u + 3 * v)) * 0.35 + Math.sin(TAU * (3 * u - 2 * v)) * 0.25 + Math.sin(TAU * (5 * u + 4 * v)) * 0.12;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const u = i / N, v = j / N, k = (j * N + i) * 4;
+    if (kind === 'ripples') {
+      const e = 1 / N, dx = (h(u + e, v) - h(u - e, v)) * 2.2, dy = (h(u, v + e) - h(u, v - e)) * 2.2;
+      const l = Math.hypot(dx, dy, 1);
+      d[k] = (-dx / l * 0.5 + 0.5) * 255; d[k + 1] = (-dy / l * 0.5 + 0.5) * 255; d[k + 2] = (1 / l * 0.5 + 0.5) * 255;
+    } else {
+      const f = h(u, v) + h(v * 2 % 1, u) * 0.6;
+      const g = Math.exp(-f * f * 9) * 255;
+      d[k] = d[k + 1] = d[k + 2] = g;
+    }
+    d[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (kind === 'ripples') t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
 function buildLewis() {
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
-  // Slime: thick, gooey jelly. Mostly its own blue (the stage only shows through faintly),
-  // lit a little from inside, with a soft wet sheen rather than a hard glassy shine.
+  // Watery slime: clear deep-ocean blue that gets darker where it's thick, with ripples on the surface
+  const ripples = waterTex('ripples');
+  ripples.repeat.set(3, 2);
   const blue = new THREE.MeshPhysicalMaterial({
-    color: '#073c8f', roughness: 0.3, transmission: 0.22, thickness: 2.2, ior: 1.4,
-    attenuationColor: '#00205e', attenuationDistance: 0.25,
-    emissive: '#05398a', emissiveIntensity: 0.5,
-    clearcoat: 0.4, clearcoatRoughness: 0.22, specularIntensity: 0.35, envMapIntensity: 0.25,
+    color: '#2367c8', roughness: 0.07, transmission: 0.82, thickness: 1.5, ior: 1.33,
+    attenuationColor: '#002f80', attenuationDistance: 0.35,
+    emissive: '#06347f', emissiveIntensity: 0.32,
+    clearcoat: 0.5, clearcoatRoughness: 0.06, specularIntensity: 0.55, envMapIntensity: 0.35,
+    normalMap: ripples, normalScale: new THREE.Vector2(0.16, 0.16),
   });
   // The hands and drips are small, so they need a cloudier slime or they look like dark glass
   const hand = blue.clone();
-  hand.transmission = 0.2;
+  hand.transmission = 0.45;
+  hand.normalMap = null;
   hand.emissiveIntensity = 0.5;
   // Glowing edge: light scatters through thin slime at the edges (a soft additive rim)
   const rimMat = new THREE.ShaderMaterial({
@@ -302,12 +332,14 @@ function buildLewis() {
     d.position.set(Math.sin(a) * 0.78, 0.08, Math.cos(a) * 0.78);
     inner.add(d);
   }
-  // Inside the slime: a softly glowing core and bubbles that float up through it
+  // Inside: shimmering light lines, like sunlight through water, and bubbles that float up
+  const caustic = waterTex('caustic');
+  caustic.repeat.set(2, 2);
   const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 24, 16),
-    new THREE.MeshStandardMaterial({ color: '#9fd0ff', emissive: '#4f9bff', emissiveIntensity: 0.9, roughness: 0.6 }),
+    new THREE.SphereGeometry(0.5, 32, 20),
+    new THREE.MeshStandardMaterial({ color: '#0b3f8f', emissive: '#5fd2ff', emissiveMap: caustic, emissiveIntensity: 1, roughness: 0.8 }),
   );
-  core.scale.set(1, 1.15, 0.8);
+  core.scale.set(1.1, 1.2, 0.75);
   core.position.set(0, 0.62, 0.12);
   inner.add(core);
   const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', roughness: 0.3, transparent: true, opacity: 0.45, envMapIntensity: 0.5 });
@@ -492,7 +524,10 @@ function buildLewis() {
         b.position.set(Math.sin(u.a + t * 0.3) * w, y, Math.cos(u.a + t * 0.3) * w * 0.7 - 0.05);
         b.scale.setScalar(Math.min(1, k * 8, (1 - k) * 8));
       }
-      core.material.emissiveIntensity = 0.8 + lv * 0.8 + Math.sin(t * 1.6) * 0.08;
+      core.material.emissiveIntensity = 1.3 + lv * 0.8 + Math.sin(t * 1.6) * 0.08;
+      // The water moves: ripples drift over the surface, light lines shimmer inside
+      ripples.offset.set(t * 0.035, t * 0.05);
+      caustic.offset.set(Math.sin(t * 0.4) * 0.15 + t * 0.02, t * 0.045);
       pupils.forEach((p, i) => { p.position.x = (i ? 0.25 : -0.25) + sm.yaw * 0.08 + Math.sin(t * 0.7) * 0.01; });
       // Blink every few seconds (sometimes twice)
       if (t >= sm.blinkAt + 0.14) sm.blinkAt = t + 2 + Math.random() * 3.5 - (Math.random() < 0.2 ? 1.85 : 0);
