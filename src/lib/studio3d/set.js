@@ -229,22 +229,38 @@ function buildLewis() {
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
-  // Slime: see-through jelly that tints the light passing through it, with a wet shine on top
+  // Slime: thick, gooey jelly. Mostly its own blue (the stage only shows through faintly),
+  // lit a little from inside, with a soft wet sheen rather than a hard glassy shine.
   const blue = new THREE.MeshPhysicalMaterial({
-    color: '#4a9dff', roughness: 0.42, transmission: 0.86, thickness: 1.6, ior: 1.33,
-    attenuationColor: '#0b52ff', attenuationDistance: 0.4,
-    clearcoat: 0.25, clearcoatRoughness: 0.35, specularIntensity: 0.45, envMapIntensity: 0.4,
+    color: '#3f9bff', roughness: 0.3, transmission: 0.62, thickness: 2.2, ior: 1.4,
+    attenuationColor: '#0058ff', attenuationDistance: 0.28,
+    emissive: '#0d48c4', emissiveIntensity: 0.45,
+    clearcoat: 0.55, clearcoatRoughness: 0.22, specularIntensity: 0.5, envMapIntensity: 0.45,
   });
-  // The hands are small, so they need a cloudier slime or they look like dark glass marbles
+  // The hands and drips are small, so they need a cloudier slime or they look like dark glass
   const hand = blue.clone();
-  hand.transmission = 0.55;
-  hand.emissive.set('#1f5fd6');
-  hand.emissiveIntensity = 0.35;
+  hand.transmission = 0.4;
+  hand.emissiveIntensity = 0.6;
+  // Glowing edge: light scatters through thin slime at the edges (a soft additive rim)
+  const rimMat = new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color('#7fd0ff') }, k: { value: 0.75 } },
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 color; uniform float k; varying vec3 vN; varying vec3 vV;
+      void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.4); gl_FragColor = vec4(color * f * k, 1.0); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
   const ink = satin('#16123a', { roughness: 0.6 });
 
   // Gumdrop jelly body
   const prof = [[0, 0], [0.82, 0.02], [0.92, 0.3], [0.9, 0.7], [0.8, 1.1], [0.6, 1.45], [0.32, 1.68], [0, 1.74]].map(([r, y]) => new THREE.Vector2(r, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(40), 48), blue);
+  const bodyGeo = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(40), 64);
+  bodyGeo.rotateY(Math.PI); // put the lathe's seam at the back, away from the face
+  const bodyBase = bodyGeo.attributes.position.array.slice();
+  const body = new THREE.Mesh(bodyGeo, blue);
+  const rim = new THREE.Mesh(bodyGeo, rimMat);
+  rim.scale.setScalar(1.008);
+  rim.renderOrder = 2;
   // Depth of the body's front surface at (x, y), so face parts sit on it rather than inside it
   const surfZ = (x, y, out = 0.02) => {
     let r = 0;
@@ -255,7 +271,30 @@ function buildLewis() {
     return Math.sqrt(Math.max(0, r * r - x * x)) + out;
   };
   body.castShadow = true;
-  inner.add(body);
+  inner.add(body, rim);
+  // Goo running down his sides from under the hat, each ending in a fat drop
+  const drips = [];
+  for (const [a0, len] of [[-0.82, 0.52], [-1.3, 0.36], [0.9, 0.6], [1.45, 0.34], [2.6, 0.4], [-2.4, 0.35]]) {
+    const y0 = 1.5, y1 = y0 - len;
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const y = y0 - (len * i) / 8;
+      const r = surfZ(0, y, 0) - 0.03 + 0.03 * (i / 8);
+      pts.push(new THREE.Vector3(Math.sin(a0) * r, y, Math.cos(a0) * r));
+    }
+    const run = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.055, 10), hand);
+    // a teardrop: narrow at the top where it hangs from the run, round at the bottom
+    const dropGeo = new THREE.SphereGeometry(0.075, 16, 12);
+    const dp = dropGeo.attributes.position;
+    for (let i = 0; i < dp.count; i++) { const yy = dp.getY(i); if (yy > 0) { const k = 1 - (yy / 0.075) * 0.55; dp.setX(i, dp.getX(i) * k); dp.setZ(i, dp.getZ(i) * k); dp.setY(i, yy * 1.6); } }
+    dropGeo.computeVertexNormals();
+    const drop = new THREE.Mesh(dropGeo, hand);
+    const re = surfZ(0, y1, 0) + 0.01;
+    drop.position.set(Math.sin(a0) * re, y1, Math.cos(a0) * re);
+    drop.userData = { y1, ph: Math.random() * 6 };
+    drips.push(drop);
+    inner.add(run, drop);
+  }
   // Drippy bottom blobs
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
@@ -427,6 +466,25 @@ function buildLewis() {
       if (talk > 0.5) sm.yawTo = Math.min(sm.yawTo, 0.05);
       sm.yaw += (sm.yawTo - sm.yaw) * ease(3, dt);
       inner.rotation.y = sm.yaw;
+      // Jiggle: the goo ripples gently all the time and wobbles more when he talks.
+      // Kept small at the front so his face stays on the surface.
+      const pos = bodyGeo.attributes.position, arr = pos.array, amp = 0.018 + talk * 0.012 + lv * 0.02;
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = bodyBase[i], y = bodyBase[i + 1], z = bodyBase[i + 2];
+        const th = Math.atan2(x, z);
+        const front = 0.3 + 0.7 * (1 - Math.cos(th)) / 2;
+        const top = Math.min(1, y / 0.3) * Math.min(1, (1.74 - y) / 0.25);
+        const w = 1 + amp * front * top * (Math.sin(3 * th + t * 1.8) * Math.sin(y * 5 - t * 2.2) * 0.6 + Math.sin(5 * th - t * 1.3 + y * 3) * 0.4);
+        arr[i] = x * w; arr[i + 2] = z * w;
+      }
+      pos.needsUpdate = true;
+      bodyGeo.computeVertexNormals();
+      // Drops slowly stretch and spring back as if about to fall
+      for (const d of drips) {
+        const s = 1 + Math.max(0, Math.sin(t * 0.9 + d.userData.ph)) * 0.35;
+        d.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
+        d.position.y = d.userData.y1 - 0.03 - (s - 1) * 0.06;
+      }
       // Bubbles rise through the body and start again at the bottom; the core pulses with his voice
       for (const b of bubbles) {
         const u = b.userData, k = (u.ph + t * u.sp) % 1, y = 0.15 + k * 1.15;
