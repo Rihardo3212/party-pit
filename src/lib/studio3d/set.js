@@ -703,8 +703,8 @@ function buildAudience() {
   const armGeo = new THREE.CapsuleGeometry(0.068, 0.42, 6, 10);
   armGeo.translate(0, 0.21, 0);
   const people = [];
-  // Seated cleanly along the bottom edge of 16:9 so heads & cheering hands frame the stage without blocking podiums
-  const rows = [{ z: 9.1, y: 0.24, n: 22 }, { z: 10.2, y: 0.56, n: 24 }];
+  // Seated low along the bottom edge so heads & cheering arms stay completely clear of risers and podium nameplates
+  const rows = [{ z: 9.2, y: -0.02, n: 22 }, { z: 10.3, y: 0.32, n: 24 }];
   rows.forEach((row, ri) => {
     const riser = new THREE.Mesh(new THREE.BoxGeometry(30, 0.45, 1.1), new THREE.MeshStandardMaterial({ color: '#0a041c', roughness: 0.95 }));
     riser.position.set(0, row.y - 0.22, row.z);

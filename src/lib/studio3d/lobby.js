@@ -31,10 +31,10 @@ function legibleColor(hex) {
 
 function computeSpots(n, many) {
   if (!many) {
-    const xs = [-2.6, -0.87, 0.87, 2.6];
-    const zs = [3.0, 2.6, 2.6, 3.0];
+    const xs = [-2.55, -0.85, 0.85, 2.55];
+    const zs = [2.4, 2.0, 2.0, 2.4];
     const rots = [0.16, 0.05, -0.05, -0.16];
-    return Array.from({ length: n }, (_, i) => ({ x: xs[i] ?? 0, z: zs[i] ?? 2.6, rot: rots[i] ?? 0 }));
+    return Array.from({ length: n }, (_, i) => ({ x: xs[i] ?? 0, z: zs[i] ?? 2.1, rot: rots[i] ?? 0 }));
   }
   const frontN = Math.ceil(n / 2);
   const backN = n - frontN;
@@ -277,9 +277,9 @@ function buildRiser(color, { waiting = false, slotNum = 0 } = {}) {
   const rimMat = chrome('#dcd8ff', { roughness: 0.16 });
   const ringMat = glow(color, waiting ? 0.9 : 1.4);
 
-  // Illuminated beveled circular game-show riser (48 segs)
-  const H = waiting ? 0.14 : 0.2;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.64, H, 48), baseMat);
+  // Illuminated beveled circular game-show riser (tall enough that front nameplates sit well clear of the crowd)
+  const H = waiting ? 0.28 : 0.36;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, H, 48), baseMat);
   base.position.y = H / 2;
   base.receiveShadow = true;
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.024, 12, 48), rimMat);
@@ -296,15 +296,15 @@ function buildRiser(color, { waiting = false, slotNum = 0 } = {}) {
   topDisc.position.y = H + 0.002;
   g.add(base, collar, led, topDisc);
 
-  // Angled 3D front nameplate display mounted on the front lip of the riser
+  // Angled 3D front nameplate display mounted high on the front face of the riser
   const plateTex = canvasTex(512, 160);
   const plateFrame = rbox(1.18, 0.36, 0.08, 0.09, metal('#2b1e74', { roughness: 0.38 }));
   const plateDecal = decal(1.1, 0.34, plateTex);
   plateDecal.position.z = 0.045;
   const plate = new THREE.Group();
   plate.add(plateFrame, plateDecal);
-  plate.position.set(0, 0.16, 0.6);
-  plate.rotation.x = -0.26;
+  plate.position.set(0, H * 0.58 + 0.04, 0.61);
+  plate.rotation.x = -0.22;
   g.add(plate);
 
   let plateSig = '';
