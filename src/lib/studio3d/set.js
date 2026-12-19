@@ -229,7 +229,17 @@ function buildLewis() {
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
-  const blue = new THREE.MeshPhysicalMaterial({ color: '#3d8bff', roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 0.45 });
+  // Slime: see-through jelly that tints the light passing through it, with a wet shine on top
+  const blue = new THREE.MeshPhysicalMaterial({
+    color: '#4a9dff', roughness: 0.2, transmission: 0.86, thickness: 1.6, ior: 1.33,
+    attenuationColor: '#0b52ff', attenuationDistance: 0.4,
+    clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1, envMapIntensity: 0.9,
+  });
+  // The hands are small, so they need a cloudier slime or they look like dark glass marbles
+  const hand = blue.clone();
+  hand.transmission = 0.55;
+  hand.emissive.set('#1f5fd6');
+  hand.emissiveIntensity = 0.35;
   const shade = satin('#2f74e6');
   const ink = satin('#16123a', { roughness: 0.6 });
 
@@ -254,16 +264,28 @@ function buildLewis() {
     d.position.set(Math.sin(a) * 0.78, 0.08, Math.cos(a) * 0.78);
     inner.add(d);
   }
-  // Spots and tummy
+  // Spots
   for (const [x, y, r] of [[-0.62, 0.9, 0.06], [-0.55, 1.1, 0.04], [0.68, 0.95, 0.05]]) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), shade);
     s.position.set(x, y, Math.sqrt(Math.max(0, 0.8 - x * x)) * 0.95);
     inner.add(s);
   }
-  const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), satin('#7db8ff', { roughness: 0.4 }));
-  tummy.scale.set(1, 0.65, 0.5);
-  tummy.position.set(0, 0.38, 0.6);
-  inner.add(tummy);
+  // Inside the slime: a softly glowing core and bubbles that float up through it
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 24, 16),
+    new THREE.MeshStandardMaterial({ color: '#9fd0ff', emissive: '#4f9bff', emissiveIntensity: 0.9, roughness: 0.6 }),
+  );
+  core.scale.set(1, 1.15, 0.8);
+  core.position.set(0, 0.62, 0.12);
+  inner.add(core);
+  const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', roughness: 0.05, transparent: true, opacity: 0.55, clearcoat: 1, envMapIntensity: 1.2 });
+  const bubbles = [];
+  for (let i = 0; i < 9; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.035 + Math.random() * 0.04, 12, 8), bubbleMat);
+    b.userData = { a: Math.random() * Math.PI * 2, r: 0.15 + Math.random() * 0.4, sp: 0.12 + Math.random() * 0.15, ph: Math.random() };
+    bubbles.push(b);
+    inner.add(b);
+  }
 
   // Eyes, pupils, brows
   const face = new THREE.Group();
@@ -367,12 +389,12 @@ function buildLewis() {
 
   // Hands: one waving, one holding the mic
   const handL = new THREE.Group();
-  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), blue);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), hand);
   handL.add(hl);
   handL.position.set(-0.98, 0.95, 0.35);
   inner.add(handL);
   const handR = new THREE.Group();
-  handR.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), blue));
+  handR.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), hand));
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.42, 12), matte('#1b1626'));
   stick.position.y = 0.18;
   handR.add(stick);
@@ -412,6 +434,14 @@ function buildLewis() {
       if (talk > 0.5) sm.yawTo = Math.min(sm.yawTo, 0.05);
       sm.yaw += (sm.yawTo - sm.yaw) * ease(3, dt);
       inner.rotation.y = sm.yaw;
+      // Bubbles rise through the body and start again at the bottom; the core pulses with his voice
+      for (const b of bubbles) {
+        const u = b.userData, k = (u.ph + t * u.sp) % 1, y = 0.15 + k * 1.3;
+        const w = Math.max(0, 0.82 - Math.abs(y - 0.8) * 0.55) * u.r / 0.55;
+        b.position.set(Math.sin(u.a + t * 0.3) * w, y, Math.cos(u.a + t * 0.3) * w * 0.7 - 0.05);
+        b.scale.setScalar(Math.min(1, k * 8, (1 - k) * 8));
+      }
+      core.material.emissiveIntensity = 0.8 + lv * 0.8 + Math.sin(t * 1.6) * 0.08;
       pupils.forEach((p, i) => { p.position.x = (i ? 0.25 : -0.25) + sm.yaw * 0.08 + Math.sin(t * 0.7) * 0.01; });
       // Blink every few seconds (sometimes twice)
       if (t >= sm.blinkAt + 0.14) sm.blinkAt = t + 2 + Math.random() * 3.5 - (Math.random() < 0.2 ? 1.85 : 0);
