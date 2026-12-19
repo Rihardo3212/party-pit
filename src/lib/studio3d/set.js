@@ -225,6 +225,69 @@ export function buildSet(scene) {
 
 /* ---------- Lewis, the host ---------- */
 
+// A classic stage microphone, held at its base (the group's origin) and pointing up its y axis:
+// a ball of wire mesh on top, a chrome band, a tapered handle with a ribbed rubber grip,
+// a small gold star badge and a cable trailing out of the bottom.
+function buildMic() {
+  const mic = new THREE.Group();
+  // Wire mesh: light criss-cross wires over a dark foam ball you can just see through them
+  const mesh = canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#2a2633'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#e8e6f4'; x.lineWidth = 2.2;
+    for (let i = -h; i < w + h; i += 9) {
+      x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke();
+      x.beginPath(); x.moveTo(i + h, 0); x.lineTo(i, h); x.stroke();
+    }
+  });
+  mesh.repeat.set(3, 2);
+  mesh.wrapS = mesh.wrapT = THREE.RepeatWrapping;
+  const grille = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 20), new THREE.MeshStandardMaterial({
+    map: mesh, metalness: 0.75, roughness: 0.4, bumpMap: mesh, bumpScale: 1.5, envMapIntensity: 1,
+  }));
+  grille.position.y = 0.42;
+  // A ridge round the middle of the ball where the two halves of the grille meet
+  const seam = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 8, 40), chrome('#f2f0ff'));
+  seam.rotation.x = Math.PI / 2;
+  seam.position.y = 0.42;
+  // Chrome collar that holds the ball
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.08, 0.05, 32), chrome('#f2f0ff'));
+  collar.position.y = 0.315;
+  const lipRing = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 32), chrome('#f2f0ff'));
+  lipRing.rotation.x = Math.PI / 2;
+  lipRing.position.y = 0.34;
+  // Handle: wider at the top, narrowing to the end, with a soft rounded tail
+  const handleShape = [[0, -0.12], [0.03, -0.118], [0.04, -0.1], [0.045, 0], [0.058, 0.15], [0.074, 0.28], [0.078, 0.29], [0, 0.29]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const handle = new THREE.Mesh(new THREE.LatheGeometry(handleShape, 32), satin('#1d1a26', { roughness: 0.5 }));
+  // Rubber grip on the lower part, with ribs running along it
+  const grip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.056, 0.048, 0.16, 32, 1, true),
+    new THREE.MeshStandardMaterial({ color: '#121018', roughness: 0.9, bumpMap: pattern('ribs'), bumpScale: 3 }),
+  );
+  grip.position.y = 0.05;
+  for (const y of [-0.03, 0.13]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(y < 0 ? 0.048 : 0.057, 0.006, 6, 28), chrome('#c9c4dd'));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    mic.add(ring);
+  }
+  // Gold star badge on the front of the handle
+  const star = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.011 : 0.025;
+    (i ? star.lineTo : star.moveTo).call(star, Math.cos(a) * rr, -Math.sin(a) * rr);
+  }
+  const badge = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }), chrome('#ffc400'));
+  badge.position.set(0, 0.22, 0.066);
+  badge.rotation.x = -0.1;
+  // Cable out of the bottom, curling away and down
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    [0, -0.11, 0], [0, -0.2, 0.01], [-0.06, -0.31, 0.03], [-0.2, -0.38, 0.04], [-0.4, -0.37, 0.02], [-0.6, -0.42, 0],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z))), 40, 0.014, 8), satin('#15121c', { roughness: 0.6 }));
+  mic.add(grille, seam, collar, lipRing, handle, grip, badge, cable);
+  return mic;
+}
+
 // Tileable water textures, drawn once: gentle ripples (as a normal map) and the
 // net of bright light lines you see on the bottom of a pool (caustics).
 function waterTex(kind) {
@@ -491,13 +554,8 @@ function buildLewis() {
   inner.add(handL);
   const handR = new THREE.Group();
   handR.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), hand));
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.42, 12), matte('#1b1626'));
-  stick.position.y = 0.18;
-  handR.add(stick);
-  const grill = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), metal('#d8d4ee', { roughness: 0.55 }));
-  grill.position.y = 0.42;
-  handR.add(grill);
-  handR.position.set(0.82, 0.78, 0.55);
+  handR.add(buildMic());
+  handR.position.set(0.82, 0.78, 0.6);
   handR.rotation.z = 0.3;
   inner.add(handR);
 
@@ -576,11 +634,12 @@ function buildLewis() {
       mouth.scale.x = 0.95 + lv * 0.25;
       smile.visible = talk < 0.5;
 
-      // Mic hand: up near his mouth while he talks
+      // Mic hand: while he talks he holds the mic out in front, level with his mouth and off to
+      // the side, so it never sinks into his face or the desk. It comes forward first, then turns.
       sm.mic += ((speaking ? 1 : 0) - sm.mic) * ease(4, dt);
-      const mk = sm.mic;
-      handR.position.set(0.82 - mk * 0.27, 0.78 - mk * 0.16 + Math.sin(t * 1.6) * 0.015, 0.55 + mk * 0.27);
-      handR.rotation.z = 0.3 + mk * 0.65;
+      const mk = sm.mic, fwd = Math.min(1, mk * 2);
+      handR.position.set(0.82 - mk * 0.1, 0.78 + mk * 0.1 + Math.sin(t * 1.6) * 0.015, 0.6 + fwd * 0.42);
+      handR.rotation.z = 0.3 + mk * 1.37;
       // Other hand: rests and bobs; while talking it gestures
       if (speaking && t >= sm.gestAt) { sm.gest = Math.floor(Math.random() * GESTURES.length); sm.gestAt = t + 0.8 + Math.random() * 0.9; }
       const gp = GESTURES[sm.gest];
