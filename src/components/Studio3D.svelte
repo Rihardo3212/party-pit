@@ -13,7 +13,8 @@
   const GAMES = {
     board: () => import('../lib/studio3d/board.js'),
     wedge: () => import('../lib/studio3d/wedge.js'),
-    showdown: () => import('../lib/studio3d/showdown.js')
+    showdown: () => import('../lib/studio3d/showdown.js'),
+    closest: () => import('../lib/studio3d/closest.js')
   };
 
   let box = $state(null);

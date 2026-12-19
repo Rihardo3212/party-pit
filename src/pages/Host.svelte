@@ -15,6 +15,7 @@
   import BoardOverlay from '../views/host/BoardOverlay.svelte';
   import WedgeOverlay from '../views/host/WedgeOverlay.svelte';
   import ShowdownOverlay from '../views/host/ShowdownOverlay.svelte';
+  import ClosestOverlay from '../views/host/ClosestOverlay.svelte';
   import HostMenu from '../components/HostMenu.svelte';
   import Studio3D from '../components/Studio3D.svelte';
   import { studio3d, inStudio } from '../lib/studio3d.svelte.js';
@@ -881,6 +882,8 @@
     <ScribbleStage {s} {avatars} {now} {db} />
   {:else if game === 'mix'}
     <MixStage {s} {avatars} {now} />
+  {:else if game === 'closest' && studioOn}
+    <ClosestOverlay {s} />
   {:else if game === 'closest'}
     <ClosestStage {s} {avatars} {now} />
   {:else if game === 'timeline'}

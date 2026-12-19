@@ -5,7 +5,8 @@
 export const STUDIO_PHASES = {
   board: new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']),
   wedge: new Set(['spin', 'wq', 'wreveal']),
-  showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin'])
+  showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin']),
+  closest: new Set(['cguess', 'creveal'])
 };
 export const inStudio = (game, phase) => !!STUDIO_PHASES[game]?.has(phase);
 /** Screenshots (?shot) always use 3D: no speed check. */
