@@ -231,16 +231,15 @@ function buildLewis() {
   g.add(inner);
   // Slime: see-through jelly that tints the light passing through it, with a wet shine on top
   const blue = new THREE.MeshPhysicalMaterial({
-    color: '#4a9dff', roughness: 0.2, transmission: 0.86, thickness: 1.6, ior: 1.33,
+    color: '#4a9dff', roughness: 0.42, transmission: 0.86, thickness: 1.6, ior: 1.33,
     attenuationColor: '#0b52ff', attenuationDistance: 0.4,
-    clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1, envMapIntensity: 0.9,
+    clearcoat: 0.25, clearcoatRoughness: 0.35, specularIntensity: 0.45, envMapIntensity: 0.4,
   });
   // The hands are small, so they need a cloudier slime or they look like dark glass marbles
   const hand = blue.clone();
   hand.transmission = 0.55;
   hand.emissive.set('#1f5fd6');
   hand.emissiveIntensity = 0.35;
-  const shade = satin('#2f74e6');
   const ink = satin('#16123a', { roughness: 0.6 });
 
   // Gumdrop jelly body
@@ -264,12 +263,6 @@ function buildLewis() {
     d.position.set(Math.sin(a) * 0.78, 0.08, Math.cos(a) * 0.78);
     inner.add(d);
   }
-  // Spots
-  for (const [x, y, r] of [[-0.62, 0.9, 0.06], [-0.55, 1.1, 0.04], [0.68, 0.95, 0.05]]) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), shade);
-    s.position.set(x, y, Math.sqrt(Math.max(0, 0.8 - x * x)) * 0.95);
-    inner.add(s);
-  }
   // Inside the slime: a softly glowing core and bubbles that float up through it
   const core = new THREE.Mesh(
     new THREE.SphereGeometry(0.42, 24, 16),
@@ -278,7 +271,7 @@ function buildLewis() {
   core.scale.set(1, 1.15, 0.8);
   core.position.set(0, 0.62, 0.12);
   inner.add(core);
-  const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', roughness: 0.05, transparent: true, opacity: 0.55, clearcoat: 1, envMapIntensity: 1.2 });
+  const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', roughness: 0.3, transparent: true, opacity: 0.45, envMapIntensity: 0.5 });
   const bubbles = [];
   for (let i = 0; i < 9; i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.035 + Math.random() * 0.04, 12, 8), bubbleMat);
@@ -292,7 +285,7 @@ function buildLewis() {
   inner.add(face);
   const pupils = [], eyes = [], brows = [];
   for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), gloss('#ffffff', { roughness: 0.2 }));
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), satin('#e6e6ee', { roughness: 0.45, clearcoat: 0.2 }));
     eye.scale.set(1, 1.15, 0.55);
     eye.position.set(s * 0.24, 1.22, 0.64);
     face.add(eye);
@@ -436,8 +429,8 @@ function buildLewis() {
       inner.rotation.y = sm.yaw;
       // Bubbles rise through the body and start again at the bottom; the core pulses with his voice
       for (const b of bubbles) {
-        const u = b.userData, k = (u.ph + t * u.sp) % 1, y = 0.15 + k * 1.3;
-        const w = Math.max(0, 0.82 - Math.abs(y - 0.8) * 0.55) * u.r / 0.55;
+        const u = b.userData, k = (u.ph + t * u.sp) % 1, y = 0.15 + k * 1.15;
+        const w = Math.max(0, 0.62 - Math.abs(y - 0.8) * 0.5) * u.r / 0.55;
         b.position.set(Math.sin(u.a + t * 0.3) * w, y, Math.cos(u.a + t * 0.3) * w * 0.7 - 0.05);
         b.scale.setScalar(Math.min(1, k * 8, (1 - k) * 8));
       }
