@@ -372,22 +372,62 @@ function buildLewis() {
     face.add(brow);
     brows.push(brow);
   }
-  // Monocle on his left (viewer's right) eye, with a gold chain
-  const gold = chrome('#ffc400', { roughness: 0.15 });
-  const mono = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 10, 32), gold);
-  mono.position.set(0.24, 1.22, 0.75);
+  // Monocle on his left (viewer's right) eye: a chunky gold rim with a glass lens, turned to
+  // follow the curve of his face, and a chain of little links hanging down the side
+  const gold = chrome('#ffc400', { roughness: 0.18 });
+  const mono = new THREE.Group();
+  mono.position.set(0.24, 1.22, surfZ(0.24, 1.22, 0.085));
+  mono.rotation.set(-0.22, 0.22, 0);
+  const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.026, 12, 40), gold);
+  const lip2 = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.01, 8, 40), gold);
+  lip2.position.z = -0.012;
+  const lens = new THREE.Mesh(
+    new THREE.CircleGeometry(0.19, 40),
+    new THREE.MeshPhysicalMaterial({ color: '#e6f6ff', roughness: 0.02, transparent: true, opacity: 0.16, clearcoat: 1, envMapIntensity: 1.4, depthWrite: false }),
+  );
+  mono.add(rimRing, lip2, lens);
   face.add(mono);
-  const chain = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.4, 1.08, 0.72), new THREE.Vector3(0.55, 0.85, 0.68), new THREE.Vector3(0.52, 0.6, 0.78)
-  ]), 20, 0.012, 6), gold);
-  face.add(chain);
-  // Grand handlebar moustache: out from the middle, curling up at the tips
+  const chainCurve = new THREE.CatmullRomCurve3([[0.43, 1.15], [0.5, 1.04], [0.56, 0.92], [0.6, 0.8], [0.62, 0.7]]
+    .map(([x, y]) => new THREE.Vector3(x, y, surfZ(x, y, 0.03))));
+  const linkGeo = new THREE.TorusGeometry(0.016, 0.0055, 6, 12);
+  const nLinks = Math.round(chainCurve.getLength() / 0.026);
+  for (let i = 0; i <= nLinks; i++) {
+    const u = i / nLinks, link = new THREE.Mesh(linkGeo, gold);
+    link.position.copy(chainCurve.getPointAt(u));
+    link.lookAt(link.position.clone().add(chainCurve.getTangentAt(u)));
+    link.rotateY(Math.PI / 2);
+    link.rotateZ(i % 2 ? Math.PI / 2 : 0);
+    face.add(link);
+  }
+
+  // Moustache: a full, soft handlebar, thick under the nose and tapering into curled-up tips.
+  // It sits below the eyes; the two thick inner ends overlap in the middle.
+  const stache = satin('#1f1429', { roughness: 0.45 });
+  const taper = (curve, segs, radial, rf) => {
+    const frames = curve.computeFrenetFrames(segs, false), pos = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const P = curve.getPointAt(i / segs), r = rf(i / segs), N = frames.normals[i], B = frames.binormals[i];
+      for (let j = 0; j <= radial; j++) {
+        const a = (j / radial) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+        pos.push(P.x + r * (c * N.x + sn * B.x), P.y + r * (c * N.y + sn * B.y), P.z + r * (c * N.z + sn * B.z) * 0.75);
+      }
+    }
+    for (let i = 0; i < segs; i++) for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j, b = a + radial + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
   for (const s of [-1, 1]) {
-    const pts = [[0.0, 1.02], [0.1, 0.99], [0.22, 0.98], [0.32, 1.02], [0.36, 1.1], [0.31, 1.14]]
-      .map(([x, y]) => new THREE.Vector3(s * x, y, surfZ(x, y, 0.035)));
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.045, 10), ink);
-    face.add(m);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), ink);
+    const pts = [[-0.04, 0.99], [0.1, 0.962], [0.2, 0.952], [0.29, 0.968], [0.355, 1.0], [0.385, 1.045], [0.365, 1.08], [0.33, 1.072]]
+      .map(([x, y]) => new THREE.Vector3(s * x, y, surfZ(Math.abs(x), y, 0.07)));
+    const geo = taper(new THREE.CatmullRomCurve3(pts), 48, 14, (u) => 0.014 + 0.074 * (1 - Math.pow(u, 1.5)));
+    face.add(new THREE.Mesh(geo, stache));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), stache);
     tip.position.copy(pts[pts.length - 1]);
     face.add(tip);
   }
