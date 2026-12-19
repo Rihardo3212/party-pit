@@ -1,5 +1,5 @@
-// The 3D game-show studio on the big screen: on by default, can be switched off from the
-// header, and turns itself off (for this visit) when the screen can't run it smoothly.
+// The 3D game-show studio on the big screen: experimental, so off until it's switched on in
+// the settings menu, and it turns itself off (for this visit) when the screen can't run it smoothly.
 
 /** The games that play in the studio, and their phases there (the rest stay 2D). */
 export const STUDIO_PHASES = {
@@ -8,8 +8,10 @@ export const STUDIO_PHASES = {
   showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin'])
 };
 export const inStudio = (game, phase) => !!STUDIO_PHASES[game]?.has(phase);
+/** Screenshots (?shot) always use 3D: no speed check. */
+export const forced3D = () => /[?&]shot\b/.test(location.search) || /[?&]shot\b/.test(location.hash);
 const KEY = 'bb-studio3d';
-const read = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
+const read = () => { try { return localStorage.getItem(KEY) === '1' || forced3D(); } catch { return false; } };
 
 export const studio3d = $state({
   on: read(),
@@ -25,5 +27,3 @@ export function setStudio3D(on) {
   try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private mode */ }
 }
 
-/** Screenshots (?shot) always use 3D: no speed check. */
-export const forced3D = () => /[?&]shot\b/.test(location.search) || /[?&]shot\b/.test(location.hash);

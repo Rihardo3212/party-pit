@@ -15,8 +15,9 @@
   import BoardOverlay from '../views/host/BoardOverlay.svelte';
   import WedgeOverlay from '../views/host/WedgeOverlay.svelte';
   import ShowdownOverlay from '../views/host/ShowdownOverlay.svelte';
+  import HostMenu from '../components/HostMenu.svelte';
   import Studio3D from '../components/Studio3D.svelte';
-  import { studio3d, setStudio3D, inStudio, STUDIO_PHASES } from '../lib/studio3d.svelte.js';
+  import { studio3d, inStudio } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
   import FakeStage from '../views/host/FakeStage.svelte';
   import DoodleStage from '../views/host/DoodleStage.svelte';
@@ -62,7 +63,7 @@
   import { fx } from '../lib/fx.js';
   import { DEVELOPER } from '../lib/brand.js';
   import Lewis from '../components/Lewis.svelte';
-  import { lewis, setLewisOn, hush } from '../lib/presenter.svelte.js';
+  import { lewis, hush } from '../lib/presenter.svelte.js';
   import { lewisReact, lewisHurry, clearCueTimers } from '../lib/presenter-cues.js';
   import { fit } from '../lib/fit.js';
   import { liveAvatars } from '../lib/character.js';
@@ -830,30 +831,12 @@
       {#if !soundOn}
         <button class="btn sun small" onclick={enableSound}>🔊 Turn on sound</button>
       {/if}
-      <button class="icon-btn" class:off={!lewis.on} onclick={() => { unlockAudio(); setLewisOn(!lewis.on); }} aria-label="Lewis the presenter" title="Lewis, the presenter">🎙️</button>
-      {#if STUDIO_PHASES[game] && !studio3d.failed}
-        <button class="icon-btn" class:off={!studio3d.on} onclick={() => setStudio3D(!studio3d.on)} aria-label="3D studio" title="3D studio">🎬</button>
+      {#if !watching && s && !['lobby', 'end'].includes(s.phase)}
+        <button class="icon-btn" onclick={() => host?.togglePause()} aria-label={s.pausedAt ? 'Resume game' : 'Pause game'} title={s.pausedAt ? 'Resume (P)' : 'Pause (P)'}>{s.pausedAt ? '▶️' : '⏸️'}</button>
       {/if}
-      <button class="icon-btn" class:off={!music} onclick={toggleMusic} aria-label="Music" title="Music">🎵</button>
-      <button class="icon-btn" onclick={toggleSfx} aria-label="Sound effects" title="Sound effects">{muted ? '🔇' : '🔊'}</button>
-      {#if canFull}
-        <button class="icon-btn full" onclick={toggleFull} aria-label={full ? 'Exit fullscreen' : 'Fullscreen'} title={full ? 'Exit fullscreen' : 'Fullscreen'}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            {#if full}
-              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-            {:else}
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            {/if}
-          </svg>
-        </button>
-      {/if}
-      {#if !watching}
-        {#if s && !['lobby', 'end'].includes(s.phase)}
-          <button class="icon-btn" onclick={() => host?.togglePause()} aria-label={s.pausedAt ? 'Resume game' : 'Pause game'} title={s.pausedAt ? 'Resume (P)' : 'Pause (P)'}>{s.pausedAt ? '▶️' : '⏸️'}</button>
-          <button class="icon-btn" onclick={() => { if (window.confirm('Return everyone to the lobby? The current game ends.')) host?.forceLobby(); }} aria-label="Return to lobby" title="Return to lobby">🏠</button>
-        {/if}
-        <button class="icon-btn" onclick={newRoom} aria-label="New room" title="New room">↻</button>
-      {/if}
+      <HostMenu {music} {muted} {full} {canFull} {watching} inGame={!!s && !['lobby', 'end'].includes(s.phase)}
+        onMusic={toggleMusic} onSfx={toggleSfx} onFull={toggleFull} onNewRoom={newRoom}
+        onLobby={() => { if (window.confirm('Return everyone to the lobby? The current game ends.')) host?.forceLobby(); }} />
     </div>
   </header>
 
@@ -1004,7 +987,7 @@
   .stage .pill { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
   .stage header .mode, .stage header :global(.crowd) { display: none; }
   .stage header .icon-btn { opacity: 0.3; transition: opacity 0.3s; }
-  .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible { opacity: 1; }
+  .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible, .stage header :global(.menu.open .icon-btn) { opacity: 1; }
   .stage header .code { font-size: 1rem; background: none; color: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; padding: 0; }
   .stage header .code b { color: rgba(255, 255, 255, 0.8); }
   .stage header .home { opacity: 0.6; }
