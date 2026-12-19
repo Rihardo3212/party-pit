@@ -6,7 +6,7 @@ import {
   THREE, FONT, BODY, C,
   gloss, glow, metal, matte, lacquer, chrome, satin,
   rbox, roundedGeo, canvasTex, rr, fitText, decal, beam,
-  shockwaveRing, sparkleBurst, disposeTree,
+  marqueePerimeter, shockwaveRing, sparkleBurst, disposeTree,
   clamp01, easeOutBack
 } from './kit.js';
 import { confetti } from './quiz.js';
@@ -107,11 +107,9 @@ function buildMarquee() {
   badgeGroup.add(badgeBox, badgeDecal);
   sign.add(badgeGroup);
 
-  // Perimeter chasing bulbs seated in chrome sockets
-  const perim = [];
-  const bw = SW + RIM, bh = SH + RIM, step = 0.36;
-  for (let x = -bw / 2; x <= bw / 2 + 0.01; x += step) perim.push([x, bh / 2], [x, -bh / 2]);
-  for (let y = -bh / 2 + step; y < bh / 2 - 0.05; y += step) perim.push([-bw / 2, y], [bw / 2, y]);
+  // Perimeter chasing bulbs seated in chrome sockets (clockwise, corner-aligned, evenly spaced)
+  const bw = SW + RIM, bh = SH + RIM;
+  const perim = marqueePerimeter(bw, bh, 0.38, 3);
   const sockets = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.088, 0.095, 0.08, 14), bracketMat, perim.length);
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.072, 16, 12), new THREE.MeshBasicMaterial(), perim.length);
   const m4 = new THREE.Matrix4(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
@@ -253,13 +251,13 @@ function buildMarquee() {
     sign.position.y = still ? 0 : Math.sin(t * 1.4) * 0.03;
     badgeGroup.rotation.y = still ? 0 : Math.sin(t * 1.8) * 0.08;
 
-    const step = still ? 0 : Math.floor(t * 7);
+    const step = still ? 0 : Math.floor(t * 3.2);
     if (step !== st.lastStep || st.color !== st.lastCol) {
       st.lastStep = step;
       st.lastCol = st.color;
       bulbCol.set(st.color);
       for (let i = 0; i < perim.length; i++) {
-        const on = (i + step) % 3 === 0;
+        const on = (i - step % 3 + 3) % 3 === 0;
         bulbs.setColorAt(i, tmp.copy(bulbCol).multiplyScalar(on ? 3.8 : 0.65));
       }
       bulbs.instanceColor.needsUpdate = true;

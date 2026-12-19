@@ -2,7 +2,7 @@
 // two pills on its rim (category, points), a countdown ring, chunky answer keys (or one wide
 // plaque for number questions), and a confetti burst. show()/hide() flip it in and out;
 // tick() animates it.
-import { THREE, FONT, BODY, C, LETTER_COLORS, gloss, rbox, roundedGeo, canvasTex, rr, fitText, wrapText, decal, disposeTree, clamp01, easeOutBack, easeOutCubic, metal, matte, lacquer } from './kit.js';
+import { THREE, FONT, BODY, C, LETTER_COLORS, gloss, rbox, roundedGeo, canvasTex, rr, fitText, wrapText, decal, marqueePerimeter, disposeTree, clamp01, easeOutBack, easeOutCubic, metal, matte, lacquer } from './kit.js';
 
 export const TILE_BLUE = '#2a1a86';
 
@@ -29,11 +29,9 @@ export function buildQuiz() {
   qd.position.z = 0.125;
   sign.add(qd);
 
-  // Marquee bulbs around the sign: one instanced mesh, coloured per phase
-  const perim = [];
-  const bw = SW + RIM, bh = SH + RIM, step = 0.36;
-  for (let x = -bw / 2; x <= bw / 2 + 0.01; x += step) perim.push([x, bh / 2], [x, -bh / 2]);
-  for (let y = -bh / 2 + step; y < bh / 2 - 0.05; y += step) perim.push([-bw / 2, y], [bw / 2, y]);
+  // Marquee bulbs around the sign: clockwise, corner-aligned, evenly spaced
+  const bw = SW + RIM, bh = SH + RIM;
+  const perim = marqueePerimeter(bw, bh, 0.38, 3);
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshBasicMaterial(), perim.length);
   const m4 = new THREE.Matrix4(), tmp = new THREE.Color(), bulbCol = new THREE.Color('#ffe066');
   perim.forEach(([x, y], i) => { bulbs.setMatrixAt(i, m4.makeTranslation(x, y, 0.02)); bulbs.setColorAt(i, bulbCol); });
@@ -256,13 +254,13 @@ export function buildQuiz() {
     const cK = still ? 1 : easeOutBack(clamp01((t - anim.inAt - 0.2) / 0.4)) * (1 - outK);
     for (const ch of chips) ch.grp.scale.setScalar(Math.max(0.001, cK));
 
-    // Marquee chase in the phase colour (dim when the answer is out)
-    const step = Math.floor(t * 8);
+    // Smooth clockwise marquee chase in the phase colour (dim when the answer is out)
+    const step = still ? 0 : Math.floor(t * 3.2);
     if (bulbs.last !== step || bulbs.lastCol !== anim.marquee + anim.lit) {
       bulbs.last = step; bulbs.lastCol = anim.marquee + anim.lit;
       bulbCol.set(anim.marquee);
       for (let i = 0; i < perim.length; i++) {
-        const on = anim.lit && (i + step) % 3 === 0;
+        const on = anim.lit && (i - step % 3 + 3) % 3 === 0;
         bulbs.setColorAt(i, tmp.copy(bulbCol).multiplyScalar(on ? 4 : anim.lit ? 0.7 : 0.45));
       }
       bulbs.instanceColor.needsUpdate = true;

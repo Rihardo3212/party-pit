@@ -280,6 +280,24 @@ export function beam(color, { top = 0.15, bottom = 1.3, height = 9, opacity = 0.
 
 /* ---------- bulbs: one instanced mesh per chain, with chase patterns ---------- */
 
+/**
+ * Evenly spaced clockwise perimeter points around a bw × bh marquee frame, landing cleanly
+ * on all 4 corners with uniform edge spacing and a total count divisible by `every` so the
+ * chase pattern wraps seamlessly with no corner seam.
+ */
+export function marqueePerimeter(bw, bh, spacing = 0.38, every = 3) {
+  let nx = Math.max(4, Math.round(bw / spacing));
+  const ny = Math.max(2, Math.round(bh / spacing));
+  // Ensure total bulbs 2*(nx + ny) is divisible by `every` for a seamless clockwise chase
+  while ((2 * (nx + ny)) % every !== 0) nx += 1;
+  const pts = [];
+  for (let i = 0; i <= nx; i++) pts.push([-bw / 2 + (i / nx) * bw, bh / 2]);
+  for (let j = 1; j < ny; j++) pts.push([bw / 2, bh / 2 - (j / ny) * bh]);
+  for (let i = nx; i >= 0; i--) pts.push([-bw / 2 + (i / nx) * bw, -bh / 2]);
+  for (let j = ny - 1; j >= 1; j--) pts.push([-bw / 2, bh / 2 - (j / ny) * bh]);
+  return pts;
+}
+
 export function bulbChain(points, { size = 0.07, colors = ['#ffe9a0'], on = 4, off = 0.35, every = 3, speed = 8 } = {}) {
   const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(size, 12, 8), new THREE.MeshBasicMaterial(), points.length);
   const m4 = new THREE.Matrix4();
