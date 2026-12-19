@@ -30,35 +30,31 @@ export function podium({ width = 1.5 } = {}) {
   const g = new THREE.Group();
   let color = '#ffffff';
 
-  // Shared materials harmonised with Lewis's curved studio host booth
-  const bodyMat = lacquer('#2b1c8a', { metalness: 0.36, roughness: 0.36, bumpMap: pattern('ribs'), bumpScale: 2.2 });
-  const darkPad = satin('#150c3d', { roughness: 0.72 });
-  const goldMat = metal('#ffcf3a', { roughness: 0.26 });
-  const chromeMat = chrome('#e6e2ff', { roughness: 0.14 });
-  const capMat = lacquer(color, { metalness: 0.34, roughness: 0.36, roughnessMap: pattern('flake') });
-  const stripMat = glow(color, 0.7);
-  const plinthMat = metal('#221566', { roughness: 0.38 });
-  const footMat = metal('#2b2050', { roughness: 0.36 });
+  // Clean, sleek materials harmonised with the studio set
+  const bodyMat = lacquer('#2b1c8a', { metalness: 0.32, roughness: 0.38, bumpMap: pattern('ribs'), bumpScale: 2.0 });
+  const darkPad = satin('#160d3f', { roughness: 0.72 });
+  const chromeMat = chrome('#e6e2ff', { roughness: 0.16 });
+  const capMat = lacquer(color, { metalness: 0.32, roughness: 0.38, roughnessMap: pattern('flake') });
+  const stripMat = glow(color, 0.55);
+  const footMat = metal('#231854', { roughness: 0.42 });
 
-  // Stepped sculpted base plinth + player-coloured under-LED bars (reflecting in the studio floor)
-  const plinth = rbox(width + 0.18, 0.075, 1.06, 0.036, plinthMat);
-  plinth.position.y = 0.038;
-  const foot = rbox(width + 0.04, 0.065, 0.95, 0.03, footMat);
-  foot.position.y = 0.105;
-  const underBar = rbox(width + 0.10, 0.026, 0.03, 0.012, stripMat);
-  underBar.position.set(0, 0.088, 0.518);
-  g.add(plinth, foot, underBar);
+  // Clean stepped plinth base
+  const plinth = rbox(width + 0.14, 0.08, 1.04, 0.036, footMat);
+  plinth.position.y = 0.04;
+  const foot = rbox(width + 0.02, 0.055, 0.94, 0.026, darkPad);
+  foot.position.y = 0.10;
+  g.add(plinth, foot);
 
-  // Flared sculpted broadcast cabinet (wider at the top console, tapered smoothly to the base)
-  const botHW = width * 0.435, topHW = width * 0.505;
+  // Flared sculpted cabinet (wider at the countertop, tapering cleanly to the base)
+  const botHW = width * 0.44, topHW = width * 0.50;
   const cabShape = new THREE.Shape();
   cabShape.moveTo(-botHW, 0.12);
   cabShape.lineTo(botHW, 0.12);
-  cabShape.quadraticCurveTo(botHW + 0.045, 0.58, topHW, 1.02);
-  cabShape.lineTo(-topHW, 1.02);
-  cabShape.quadraticCurveTo(-botHW - 0.045, 0.58, -botHW, 0.12);
+  cabShape.quadraticCurveTo(botHW + 0.035, 0.58, topHW, 1.03);
+  cabShape.lineTo(-topHW, 1.03);
+  cabShape.quadraticCurveTo(-botHW - 0.035, 0.58, -botHW, 0.12);
   const cabGeo = new THREE.ExtrudeGeometry(cabShape, {
-    depth: 0.84, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.042, bevelSegments: 4
+    depth: 0.84, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.04, bevelSegments: 4
   });
   cabGeo.translate(0, 0, -0.42);
   const body = new THREE.Mesh(cabGeo, bodyMat);
@@ -66,93 +62,56 @@ export function podium({ width = 1.5 } = {}) {
   body.receiveShadow = true;
   g.add(body);
 
-  // Vertical glowing corner accent blades + brushed-gold side trim rods following the cabinet flare
-  const bladeGeo = new THREE.CapsuleGeometry(0.015, 0.74, 6, 10);
-  const rodGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.80, 12);
-  const flareTilt = Math.atan2(topHW - botHW, 0.90);
-  for (const sgn of [-1, 1]) {
-    const midX = (botHW + topHW) * 0.5;
-    const blade = new THREE.Mesh(bladeGeo, stripMat);
-    blade.position.set(sgn * (midX - 0.02), 0.57, 0.468);
-    blade.rotation.z = -sgn * flareTilt;
-    const rod = new THREE.Mesh(rodGeo, goldMat);
-    rod.position.set(sgn * (midX + 0.03), 0.57, 0.455);
-    rod.rotation.z = -sgn * flareTilt;
-    g.add(blade, rod);
-  }
+  // Beveled player-coloured countertop with recessed dark deck pad & single accent light strip
+  const cap = rbox(width + 0.14, 0.14, 1.05, 0.06, capMat);
+  cap.position.y = 1.10;
+  const pad = rbox(width - 0.14, 0.018, 0.76, 0.008, darkPad);
+  pad.position.set(0, 1.174, -0.02);
+  const strip = rbox(width - 0.18, 0.042, 0.036, 0.016, stripMat);
+  strip.position.set(0, 0.985, 0.478);
+  g.add(cap, pad, strip);
 
-  // Sculpted player-coloured countertop with brushed-gold under-molding & recessed dark deck pad
-  const capTrim = rbox(width + 0.16, 0.042, 1.04, 0.02, goldMat);
-  capTrim.position.y = 1.042;
-  const cap = rbox(width + 0.18, 0.13, 1.07, 0.056, capMat);
-  cap.position.y = 1.115;
-  const pad = rbox(width - 0.10, 0.02, 0.78, 0.008, darkPad);
-  pad.position.set(0, 1.182, -0.02);
-  const strip = rbox(width - 0.24, 0.036, 0.038, 0.015, stripMat);
-  strip.position.set(0, 0.992, 0.478);
-  g.add(capTrim, cap, pad, strip);
-
-  // 11 warm marquee bulbs seated in chrome sockets across the front console lip
+  // 11 warm marquee bulbs seated neatly in chrome sockets across the front lip
   const NB = 11;
   const capBulbs = [];
   const sockM = new THREE.Matrix4();
-  const sockets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 10, 8), chromeMat, NB);
+  const sockets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 10, 8), chromeMat, NB);
   for (let i = 0; i < NB; i++) {
-    const bx = -width / 2 + 0.04 + i * (width - 0.08) / (NB - 1);
-    capBulbs.push(new THREE.Vector3(bx, 1.12, 0.55));
-    sockets.setMatrixAt(i, sockM.makeTranslation(bx, 1.12, 0.528));
+    const bx = -width / 2 + 0.05 + i * (width - 0.10) / (NB - 1);
+    capBulbs.push(new THREE.Vector3(bx, 1.105, 0.538));
+    sockets.setMatrixAt(i, sockM.makeTranslation(bx, 1.105, 0.518));
   }
-  const bulbs = bulbChain(capBulbs, { size: 0.031, colors: ['#ffe9a0'], every: 3, speed: 3.2, off: 0.45 });
+  const bulbs = bulbChain(capBulbs, { size: 0.03, colors: ['#ffe9a0'], every: 3, speed: 3.2, off: 0.45 });
   g.add(sockets, bulbs);
 
   const poolTex = canvasTex(256, 256);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), new THREE.MeshBasicMaterial({
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.25, 40), new THREE.MeshBasicMaterial({
     map: poolTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.025;
   g.add(pool);
 
-  // 3D recessed metallic-gold bezel framing the front digital LED scoreboard
-  const panelW = width - 0.26, panelH = panelW * 300 / 512;
-  const bezelGold = rbox(panelW + 0.07, panelH + 0.07, 0.042, 0.02, goldMat);
-  bezelGold.position.set(0, 0.555, 0.464);
-  const bezelDark = rbox(panelW + 0.02, panelH + 0.02, 0.044, 0.014, darkPad);
-  bezelDark.position.set(0, 0.555, 0.47);
+  // Clean recessed dark bezel framing the front digital scoreboard
+  const panelW = width - 0.22, panelH = panelW * 300 / 512;
+  const bezelDark = rbox(panelW + 0.05, panelH + 0.05, 0.036, 0.016, darkPad);
+  bezelDark.position.set(0, 0.545, 0.468);
   const panel = canvasTex(512, 300);
   const face = decal(panelW, panelH, panel);
-  face.position.set(0, 0.555, 0.496);
-  g.add(bezelGold, bezelDark, face);
+  face.position.set(0, 0.545, 0.49);
+  g.add(bezelDark, face);
 
-  // Sculpted illuminated game-show buzzer with stepped chrome collar & glowing base halo
-  const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.225, 0.055, 32), metal('#231e36', { roughness: 0.3 }));
-  btnBase.position.set(0, 1.21, 0.20);
-  const btnCollar = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.018, 10, 32), chromeMat);
+  // Clean stepped buzzer with chrome collar
+  const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.22, 0.05, 32), metal('#231e36', { roughness: 0.32 }));
+  btnBase.position.set(0, 1.202, 0.20);
+  const btnCollar = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.014, 10, 32), chromeMat);
   btnCollar.rotation.x = Math.PI / 2;
-  btnCollar.position.set(0, 1.235, 0.20);
-  const btnHalo = new THREE.Mesh(new THREE.TorusGeometry(0.222, 0.012, 8, 32), stripMat);
-  btnHalo.rotation.x = Math.PI / 2;
-  btnHalo.position.set(0, 1.192, 0.20);
-  const btnMat = gloss(color, { emissive: color, emissiveIntensity: 0.2 });
-  const btn = new THREE.Mesh(new THREE.SphereGeometry(0.162, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), btnMat);
-  btn.scale.y = 0.62;
-  btn.position.set(0, 1.236, 0.20);
-  g.add(btnBase, btnCollar, btnHalo, btn);
-
-  // Compact brushed-chrome gooseneck contestant mic on the front-left corner (sits below face height)
-  const micX = -width * 0.36;
-  const micMount = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.024, 16), chromeMat);
-  micMount.position.set(micX, 1.202, 0.22);
-  const micStem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-    new THREE.Vector3(micX, 1.21, 0.22),
-    new THREE.Vector3(micX - 0.02, 1.32, 0.19),
-    new THREE.Vector3(micX + 0.05, 1.37, 0.09),
-    new THREE.Vector3(micX + 0.11, 1.36, 0.02),
-  ]), 18, 0.011, 8), satin('#1c182c', { roughness: 0.45 }));
-  const micFoam = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.036, 8, 12), matte('#221d33', { roughness: 0.92 }));
-  micFoam.position.set(micX + 0.125, 1.356, 0.0);
-  micFoam.rotation.set(Math.PI / 2 - 0.15, 0, -0.55);
-  g.add(micMount, micStem, micFoam);
+  btnCollar.position.set(0, 1.226, 0.20);
+  const btnMat = gloss(color, { emissive: color, emissiveIntensity: 0.18 });
+  const btn = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), btnMat);
+  btn.scale.y = 0.6;
+  btn.position.set(0, 1.228, 0.20);
+  g.add(btnBase, btnCollar, btn);
 
   const key = new THREE.SpotLight(color, 0, 14, 0.42, 0.5, 1.5);
   key.position.set(0, 7.5, 2.5);
