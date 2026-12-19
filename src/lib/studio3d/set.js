@@ -232,18 +232,18 @@ function buildLewis() {
   // Slime: thick, gooey jelly. Mostly its own blue (the stage only shows through faintly),
   // lit a little from inside, with a soft wet sheen rather than a hard glassy shine.
   const blue = new THREE.MeshPhysicalMaterial({
-    color: '#3f9bff', roughness: 0.3, transmission: 0.62, thickness: 2.2, ior: 1.4,
-    attenuationColor: '#0058ff', attenuationDistance: 0.28,
-    emissive: '#0d48c4', emissiveIntensity: 0.45,
-    clearcoat: 0.55, clearcoatRoughness: 0.22, specularIntensity: 0.5, envMapIntensity: 0.45,
+    color: '#073c8f', roughness: 0.3, transmission: 0.22, thickness: 2.2, ior: 1.4,
+    attenuationColor: '#00205e', attenuationDistance: 0.25,
+    emissive: '#05398a', emissiveIntensity: 0.5,
+    clearcoat: 0.4, clearcoatRoughness: 0.22, specularIntensity: 0.35, envMapIntensity: 0.25,
   });
   // The hands and drips are small, so they need a cloudier slime or they look like dark glass
   const hand = blue.clone();
-  hand.transmission = 0.4;
-  hand.emissiveIntensity = 0.6;
+  hand.transmission = 0.2;
+  hand.emissiveIntensity = 0.5;
   // Glowing edge: light scatters through thin slime at the edges (a soft additive rim)
   const rimMat = new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color('#7fd0ff') }, k: { value: 0.75 } },
+    uniforms: { color: { value: new THREE.Color('#14a6c8') }, k: { value: 0.6 } },
     vertexShader: `varying vec3 vN; varying vec3 vV;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 color; uniform float k; varying vec3 vN; varying vec3 vV;
