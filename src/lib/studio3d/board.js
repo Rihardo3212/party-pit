@@ -1,6 +1,6 @@
 // Brain Board in the 3D studio: the category wall of point tiles, the shared quiz console,
 // and the rules for the podiums (who is lit, what their caption says, when the studio parties).
-import { THREE, FONT, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, disposeTree, clamp01, easeOutBack } from './kit.js';
+import { THREE, FONT, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, disposeTree, clamp01, easeOutBack, metal, satin } from './kit.js';
 import { buildQuiz, confetti, TILE_BLUE } from './quiz.js';
 import { T } from '../../engine/board.js';
 
@@ -21,7 +21,7 @@ function buildWall(board) {
   const s = Math.min(1.25, 10 / W, 4.1 / H);
   inner.scale.setScalar(s);
 
-  const frame = rbox(W + 0.7, H + 0.7, 0.4, 0.22, gloss('#1d0e55'));
+  const frame = rbox(W + 0.7, H + 0.7, 0.4, 0.22, metal('#3b2a8e', { roughness: 0.45 }));
   frame.position.set(0, H / 2, -0.3);
   inner.add(frame);
   for (const [w, h, x, y] of [[W + 0.5, 0.06, 0, H + 0.25], [W + 0.5, 0.06, 0, -0.25], [0.06, H + 0.5, -(W / 2 + 0.25), H / 2], [0.06, H + 0.5, W / 2 + 0.25, H / 2]]) {
@@ -30,7 +30,7 @@ function buildWall(board) {
     inner.add(edge);
   }
   for (const sx of [-1, 1]) {
-    const leg = rbox(0.35, 3, 0.35, 0.08, gloss('#1d0e55'));
+    const leg = rbox(0.35, 3, 0.35, 0.08, metal('#3a2f6e'));
     leg.position.set(sx * (W / 2 - 0.4), -1.4, -0.3);
     inner.add(leg);
   }
@@ -42,7 +42,7 @@ function buildWall(board) {
     const head = new THREE.Group();
     head.position.set(x, H - HH / 2, 0);
     inner.add(head);
-    head.add(rbox(TW, HH, 0.36, 0.12, gloss(color)));
+    head.add(rbox(TW, HH, 0.36, 0.12, satin(color)));
     const ht = canvasTex(600, 300, (c, w) => {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `100px ${FONT}`; c.fillText(cat.icon || '', w / 2, 90);

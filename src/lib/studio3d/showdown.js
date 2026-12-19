@@ -1,7 +1,7 @@
 // Showdown in the 3D studio: the category wheel (all trivia categories), the shared quiz
 // console for the questions, big cards for "last place picks" and the bets, and the final:
 // the two finalists light up and win stars on poles beside their podiums.
-import { THREE, FONT, BODY, C, gloss, rbox, canvasTex, fitText, decal, disposeTree, clamp01, easeOutBack, easeOutCubic } from './kit.js';
+import { THREE, FONT, BODY, C, rbox, canvasTex, fitText, decal, disposeTree, clamp01, easeOutBack, easeOutCubic, metal, satin } from './kit.js';
 import { buildWheel, spinAngle } from './wheel.js';
 import { buildQuiz, confetti } from './quiz.js';
 import { T, BETS, POINTS, WHEEL, catById } from '../../engine/showdown.js';
@@ -32,9 +32,9 @@ function buildCards() {
       const cg = new THREE.Group();
       cg.position.x = (i - (n - 1) / 2) * (CW + CGAP);
       g.add(cg);
-      const base = rbox(CW, CH, 0.3, 0.22, gloss(new THREE.Color(it.color).multiplyScalar(0.5)));
+      const base = rbox(CW, CH, 0.3, 0.22, metal(new THREE.Color(it.color).multiplyScalar(0.55), { roughness: 0.4 }));
       base.position.z = -0.08;
-      const cap = rbox(CW - 0.1, CH - 0.1, 0.26, 0.2, gloss(it.color, { roughness: 0.45, envMapIntensity: 0.25 }));
+      const cap = rbox(CW - 0.1, CH - 0.1, 0.26, 0.2, satin(it.color));
       cap.position.z = 0.06;
       const tex = canvasTex(800, 420, (c, w, h) => {
         c.textAlign = 'center'; c.textBaseline = 'middle';

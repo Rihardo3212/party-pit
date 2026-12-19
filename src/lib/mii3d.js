@@ -500,8 +500,47 @@ function applyGlossyRim(mat, rimStrength = 0.34) {
   return mat;
 }
 
+// The finish of the Mii being built: 'vinyl' (glossy toy, the default) or 'studio' (the 3D TV
+// studio: soft skin, cloth clothes and hats, satin hair; shoes, gold and gems stay shiny).
+let FINISH = 'vinyl';
+const STUDIO_FINISH = { skin: [0.56, 0.45], cloth: [0.84, 0.25], hair: [0.55, 0.55] };
+
+// Studio finish: a knit weave for cloth, fine strands for hair (bump maps, made once)
+const weaves = {};
+function weave(THREE, kind) {
+  if (weaves[kind]) return weaves[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#808080'; x.fillRect(0, 0, 128, 128);
+  if (kind === 'cloth') {
+    // rows of little V stitches
+    x.strokeStyle = '#d8d8d8'; x.lineWidth = 3;
+    for (let yy = 0; yy < 128; yy += 8) for (let xx = 0; xx < 128; xx += 8) {
+      x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + 4, yy + 7); x.lineTo(xx + 8, yy); x.stroke();
+    }
+  } else {
+    for (let i = 0; i < 260; i++) {
+      const v = 60 + Math.random() * 160;
+      x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 1 + Math.random() * 1.5;
+      const xx = Math.random() * 128;
+      x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx + (Math.random() - 0.5) * 6, 128); x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(kind === 'cloth' ? 7 : 4, kind === 'cloth' ? 7 : 1);
+  return (weaves[kind] = t);
+}
+
 function clayMat(THREE, color, opts = {}) {
-  const { rim = 0.34, ...rest } = opts;
+  let { rim = 0.34, kind = null, ...rest } = opts;
+  if (FINISH === 'studio' && STUDIO_FINISH[kind]) {
+    const [r, k] = STUDIO_FINISH[kind];
+    rest = { ...rest, roughness: r };
+    if (kind === 'cloth' || kind === 'hair') rest = { ...rest, bumpMap: weave(THREE, kind), bumpScale: kind === 'cloth' ? 1.2 : 0.8 };
+    rim *= k;
+  }
   const mat = new THREE.MeshStandardMaterial({
     color,
     roughness: rest.roughness ?? 0.32,
@@ -730,7 +769,7 @@ function addNose(THREE, headGroup, c, K, dims) {
   noseGroup.position.set(0, pt.y, pt.z);
   noseGroup.scale.setScalar(s);
 
-  const skinDark = clayMat(THREE, shade(K.skin, -0.09), { roughness: 0.46 });
+  const skinDark = clayMat(THREE, shade(K.skin, -0.09), { roughness: 0.46, kind: 'skin' });
   const nostrilMat = clayMat(THREE, shade(K.skin, -0.45), { roughness: 0.78 });
 
   switch (c.no) {
@@ -824,8 +863,8 @@ function addNose(THREE, headGroup, c, K, dims) {
 }
 
 function addEars(THREE, headGroup, c, K, dims) {
-  const skinMat = clayMat(THREE, K.skin);
-  const innerMat = clayMat(THREE, shade(K.skin, -0.15));
+  const skinMat = clayMat(THREE, K.skin, { kind: 'skin' });
+  const innerMat = clayMat(THREE, shade(K.skin, -0.15), { kind: 'skin' });
   for (const side of [-1, 1]) {
     if (c.ex === 8) {
       // Sculpted pointed elf ears sweeping cleanly outward & slightly back
@@ -868,7 +907,7 @@ const DOME_HATS = new Set([1, 2, 4, 5, 9]);
 function addHair(THREE, headGroup, c, K, dims) {
   if (!c.hr) return;
   const g = new THREE.Group();
-  const mat = clayMat(THREE, K.hair, { roughness: 0.42, metalness: 0.06 });
+  const mat = clayMat(THREE, K.hair, { roughness: 0.42, metalness: 0.06, kind: 'hair' });
   const tieMat = clayMat(THREE, K.x, { roughness: 0.35 });
   const sx = dims.sx / 0.46;
   const sy = dims.sy / 0.46;
@@ -952,7 +991,7 @@ function addHair(THREE, headGroup, c, K, dims) {
       break;
     }
     case 2: { // Close buzz cut (tight matte cap)
-      const buzzMat = clayMat(THREE, shade(K.hair, 0.06), { roughness: 0.82, metalness: 0.02 });
+      const buzzMat = clayMat(THREE, shade(K.hair, 0.06), { roughness: 0.82, metalness: 0.02, kind: 'hair' });
       g.add(makeHairShell(THREE, buzzMat, (nx, ny, nz, az, el) => {
         const absAz = Math.abs(az);
         const hairline = absAz < 1.15 ? 0.50 - 0.16 * Math.pow(absAz / 1.15, 1.6) : -0.32;
@@ -1480,9 +1519,9 @@ function addGlasses(THREE, headGroup, c, dims) {
 function addHat(THREE, headGroup, c, K, dims, refs) {
   if (!c.ht) return;
   const g = new THREE.Group();
-  const mat = clayMat(THREE, K.hat, { roughness: 0.45 });
-  const dark = clayMat(THREE, shade(K.hat, -0.25), { roughness: 0.52 });
-  const light = clayMat(THREE, shade(K.hat, 0.30), { roughness: 0.44 });
+  const mat = clayMat(THREE, K.hat, { roughness: 0.45, kind: 'cloth' });
+  const dark = clayMat(THREE, shade(K.hat, -0.25), { roughness: 0.52, kind: 'cloth' });
+  const light = clayMat(THREE, shade(K.hat, 0.30), { roughness: 0.44, kind: 'cloth' });
   const gold = clayMat(THREE, GOLD, { roughness: 0.24, metalness: 0.55 });
 
   // Scale snugly to head shape so hats never float or clip
@@ -2107,12 +2146,12 @@ function addBody(THREE, root, c, K, refs) {
   const body = new THREE.Group();
   const torsoTex = paintTorsoTexture(THREE, c, K);
   const topMat = applyGlossyRim(
-    new THREE.MeshStandardMaterial({ map: torsoTex, roughness: 0.34, metalness: 0.05 }),
-    0.34
+    new THREE.MeshStandardMaterial({ map: torsoTex, roughness: FINISH === 'studio' ? 0.84 : 0.34, metalness: FINISH === 'studio' ? 0 : 0.05, ...(FINISH === 'studio' ? { bumpMap: weave(THREE, 'cloth'), bumpScale: 1.2 } : {}) }),
+    FINISH === 'studio' ? 0.09 : 0.34
   );
-  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.38 });
-  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.42 });
-  const skinMat = clayMat(THREE, K.skin, { roughness: 0.32 });
+  const topDark = clayMat(THREE, shade(K.top, -0.22), { roughness: 0.38, kind: 'cloth' });
+  const pantsMat = clayMat(THREE, K.pants, { roughness: 0.42, kind: 'cloth' });
+  const skinMat = clayMat(THREE, K.skin, { roughness: 0.32, kind: 'skin' });
   const shoeMat = clayMat(THREE, '#ffffff', { roughness: 0.24, metalness: 0.08, rim: 0.28 });
 
   // Hips pivot at y = 0.50 so feet rest cleanly flush at y = 0!
@@ -2204,7 +2243,7 @@ function addBody(THREE, root, c, K, refs) {
   }
 
   // Neat short neck
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.102, 0.16, 16), clayMat(THREE, shade(K.skin, -0.08), { rim: 0.15 }));
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.102, 0.16, 16), clayMat(THREE, shade(K.skin, -0.08), { rim: 0.15, kind: 'skin' }));
   neck.position.y = 0.66;
   torsoGroup.add(neck);
 
@@ -2265,7 +2304,13 @@ export function setupMiiLights(THREE, scene) {
 }
 
 /** Build a complete animated 3D Mii rig from a character.js recipe. */
-export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
+/** finish: 'vinyl' (default) or 'studio' (softer, for the 3D TV studio). */
+export function buildMii(THREE, rawChar, { mood = 'idle', pose = null, finish = 'vinyl' } = {}) {
+  FINISH = finish;
+  try { return buildMiiNow(THREE, rawChar, mood, pose); } finally { FINISH = 'vinyl'; }
+}
+
+function buildMiiNow(THREE, rawChar, mood, pose) {
   const c = cleanChar(rawChar) || randomChar();
   const K = paletteOf(c);
   const root = new THREE.Group();
@@ -2296,8 +2341,8 @@ export function buildMii(THREE, rawChar, { mood = 'idle', pose = null } = {}) {
   head.position.set(0, 1.07, 0); // 0.50 hips + 1.07 = 1.57 world height
   const { geo: headGeo, dims } = buildHeadGeometry(THREE, c.hd);
   const headMat = applyGlossyRim(
-    new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.34, metalness: 0.04 }),
-    0.34
+    new THREE.MeshStandardMaterial({ map: faceTex, roughness: FINISH === 'studio' ? 0.52 : 0.34, metalness: FINISH === 'studio' ? 0 : 0.04 }),
+    FINISH === 'studio' ? 0.16 : 0.34
   );
   const headMesh = new THREE.Mesh(headGeo, headMat);
   headMesh.castShadow = true;

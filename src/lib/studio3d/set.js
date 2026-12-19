@@ -3,7 +3,7 @@
 // buildSet(scene) adds it all and returns tick(t, mode) to animate it; mode 'party' is the
 // big moment (everything flashes, the crowd jumps up).
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { THREE, gloss, glow, rbox, canvasTex, decal, beam, bulbChain, FONT } from './kit.js';
+import { THREE, pattern, gloss, glow, rbox, canvasTex, decal, beam, bulbChain, FONT, lacquer, satin, metal, chrome, matte, felt } from './kit.js';
 
 /* ---------- the whole set ---------- */
 
@@ -13,7 +13,7 @@ export function buildSet(scene) {
   const R = 9;
 
   // Deck
-  const deck = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.3, 0.4, 96), gloss('#1d0e55', { metalness: 0.4 }));
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.3, 0.4, 96), lacquer('#1d0e55', { metalness: 0.3 }));
   deck.position.y = -0.2;
   deck.receiveShadow = true;
   set.add(deck);
@@ -96,21 +96,21 @@ export function buildSet(scene) {
   }
   const archFrame = new THREE.Mesh(
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arch.map((p) => p.clone().setZ(-5.35))), 160, 0.16, 8),
-    gloss('#2a1675', { metalness: 0.5 })
+    metal('#4a37a8', { roughness: 0.4 })
   );
   set.add(archFrame);
-  const archBulbs = bulbChain(arch, { size: 0.09, colors: ['#ffe9a0', '#ffe9a0', '#ff7ab0'], every: 4 });
+  const archBulbs = bulbChain(arch, { size: 0.09, colors: ['#ffe9a0', '#ffe9a0', '#ff7ab0'], every: 4, speed: 6 });
   set.add(archBulbs);
 
   // Light towers either side
   const towers = [];
   for (const s of [-1, 1]) {
-    const tw = rbox(1.0, 8.4, 1.0, 0.18, gloss('#1d0e55', { metalness: 0.4 }));
+    const tw = rbox(1.0, 8.4, 1.0, 0.18, satin('#1d0e55'));
     tw.position.set(s * 10.6, 4.0, -1.5);
     set.add(tw);
     const pts = [];
     for (let i = 0; i < 26; i++) pts.push(new THREE.Vector3(s * 10.6, 0.4 + i * 0.3, -0.98));
-    const b = bulbChain(pts, { size: 0.11, colors: [s < 0 ? '#ff4fa3' : '#3ec8ff'], every: 5, speed: 12 });
+    const b = bulbChain(pts, { size: 0.11, colors: [s < 0 ? '#ff4fa3' : '#3ec8ff'], every: 5, speed: 7 });
     set.add(b);
     towers.push(b);
   }
@@ -119,15 +119,15 @@ export function buildSet(scene) {
   const truss = new THREE.Group();
   truss.position.set(0, 8.3, -2.2);
   set.add(truss);
-  const metal = gloss('#4b4470', { metalness: 0.8, roughness: 0.35 });
+  const steel = metal('#9a94b8', { roughness: 0.38 });
   for (const [y, z] of [[0.25, 0.25], [0.25, -0.25], [-0.25, 0.25], [-0.25, -0.25]]) {
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 26, 8), metal);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 26, 8), steel);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, y, z);
     truss.add(bar);
   }
   for (let x = -13; x <= 13; x += 0.5) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), metal);
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), steel);
     d.position.set(x, 0, 0.25);
     d.rotation.z = (Math.round(x * 2) % 2 ? 1 : -1) * 0.78;
     truss.add(d);
@@ -141,7 +141,7 @@ export function buildSet(scene) {
     truss.add(yoke);
     const head = new THREE.Group();
     yoke.add(head);
-    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.55, 16), gloss('#15102a', { metalness: 0.6 }));
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.55, 16), metal('#221c38', { roughness: 0.5 }));
     head.add(can);
     const lens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(4) }));
     lens.rotation.x = Math.PI / 2;
@@ -149,8 +149,51 @@ export function buildSet(scene) {
     head.add(lens);
     const b = beam(col, { top: 0.22, bottom: 1.9, height: 13, opacity: 0.085 });
     head.add(b);
-    heads.push({ yoke, head, i });
+    heads.push({ yoke, head, i, beam: b, lens });
   });
+
+  // The moving heads play a light show: a new pattern (and colours) every few seconds,
+  // blended smoothly, and a fast gold wave for the big moments.
+  const PAT = [
+    (t, i, o) => [Math.sin(t * 0.5 + i) * 0.6, Math.sin(t * 0.7 + i * 1.7) * 0.55 - o * 0.08, 0.25 + Math.sin(t * 0.6 + i * 0.6) * 0.2], // roam
+    (t, i, o) => [0, o * 0.17 * (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 0.9))), 0.3], // fan out and in
+    (t, i, o) => [0, (i % 2 ? 1 : -1) * Math.sin(t * 0.8) * 0.55 - o * 0.04, 0.3 + Math.cos(t * 0.8) * 0.12], // criss-cross
+    (t, i, o) => [Math.sin(t * 1.1 - i * 0.5) * 0.3, Math.sin(t * 1.1 - i * 0.5) * 0.5, 0.3], // wave
+    (t, i, o) => [Math.sin(t * 0.8 + i) * 0.2, -o * 0.11 + Math.sin(t * 0.6) * 0.14, 0.5 + Math.sin(t * 0.7 + i) * 0.1] // centre stage
+  ];
+  const PALETTES = [
+    beamCols,
+    ['#ffd23f', '#ff7a1a', '#ff4fa3', '#ffffff', '#ff4fa3', '#ff7a1a', '#ffd23f'],
+    ['#3ec8ff', '#22c55e', '#3ec8ff', '#ffffff', '#3ec8ff', '#22c55e', '#3ec8ff'],
+    ['#a855f7', '#ff4fa3', '#a855f7', '#ffffff', '#a855f7', '#ff4fa3', '#a855f7']
+  ].map((p) => p.map((c) => new THREE.Color(c)));
+  const SLOT = 7, BLEND = 2;
+  const goldC = new THREE.Color('#ffd23f'), cA = new THREE.Color(), cB = new THREE.Color();
+  let partyK = 0, lastT = 0;
+  function tickLights(t, m) {
+    const dt = Math.min(0.1, Math.max(0, t - lastT));
+    lastT = t;
+    partyK += ((m === 'party' ? 1 : 0) - partyK) * Math.min(1, dt * 4);
+    const n = Math.floor(t / SLOT);
+    const f = Math.min(1, (t - n * SLOT) / BLEND);
+    const bl = f * f * (3 - 2 * f);
+    const pa = PAT[(n + PAT.length - 1) % PAT.length], pb = PAT[n % PAT.length];
+    const ca = PALETTES[(n + PALETTES.length - 1) % PALETTES.length], cb = PALETTES[n % PALETTES.length];
+    heads.forEach(({ yoke, head, i, beam: bm, lens }) => {
+      const o = i - 3;
+      const a = pa(t, i, o), b = pb(t, i, o);
+      const w = Math.sin(t * 2.6 - i * 0.7); // party: a fast wave
+      const pr = [w * 0.35, w * 0.6, 0.3];
+      const v = (j) => (a[j] + (b[j] - a[j]) * bl) * (1 - partyK) + pr[j] * partyK;
+      yoke.rotation.y = v(0);
+      head.rotation.z = v(1);
+      head.rotation.x = v(2);
+      cA.copy(ca[i]).lerp(cb[i], bl).lerp(goldC, partyK * (i % 2 ? 1 : 0.5));
+      bm.material.color.copy(cA);
+      bm.material.opacity = 0.085 + partyK * 0.05;
+      lens.material.color.copy(cB.copy(cA).multiplyScalar(4));
+    });
+  }
 
   // Host desk with Lewis
   const host = buildHostDesk();
@@ -167,12 +210,7 @@ export function buildSet(scene) {
     archBulbs.tick(t, m === 'party' ? 'all' : 'chase');
     towers.forEach((b) => b.tick(t));
     rings.forEach((r, i) => { r.material.emissiveIntensity = 0.8 + Math.max(0, Math.sin(t * 3 - i * 0.9)) * (m === 'party' ? 4 : 2.2); });
-    heads.forEach(({ yoke, head, i }) => {
-      const k = m === 'party' ? 2.2 : 1;
-      yoke.rotation.y = Math.sin(t * 0.5 * k + i) * 0.6;
-      head.rotation.z = Math.sin(t * 0.7 * k + i * 1.7) * 0.55 + (i - 3) * -0.08;
-      head.rotation.x = 0.25 + Math.sin(t * 0.6 * k + i * 0.6) * 0.2;
-    });
+    tickLights(t, m);
     if (host.group.visible) host.tick(t, voice);
     crowd.tick(t, m);
   }
@@ -189,9 +227,11 @@ export function buildSet(scene) {
 
 function buildLewis() {
   const g = new THREE.Group();
-  const blue = gloss('#3d8bff', { roughness: 0.35 });
-  const shade = gloss('#2f74e6');
-  const ink = gloss('#16123a', { roughness: 0.5 });
+  const inner = new THREE.Group();
+  g.add(inner);
+  const blue = new THREE.MeshPhysicalMaterial({ color: '#3d8bff', roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 0.45 });
+  const shade = satin('#2f74e6');
+  const ink = satin('#16123a', { roughness: 0.6 });
 
   // Gumdrop jelly body
   const prof = [[0, 0], [0.82, 0.02], [0.92, 0.3], [0.9, 0.7], [0.8, 1.1], [0.6, 1.45], [0.32, 1.68], [0, 1.74]].map(([r, y]) => new THREE.Vector2(r, y));
@@ -206,34 +246,35 @@ function buildLewis() {
     return Math.sqrt(Math.max(0, r * r - x * x)) + out;
   };
   body.castShadow = true;
-  g.add(body);
+  inner.add(body);
   // Drippy bottom blobs
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), blue);
     d.position.set(Math.sin(a) * 0.78, 0.08, Math.cos(a) * 0.78);
-    g.add(d);
+    inner.add(d);
   }
   // Spots and tummy
   for (const [x, y, r] of [[-0.62, 0.9, 0.06], [-0.55, 1.1, 0.04], [0.68, 0.95, 0.05]]) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), shade);
     s.position.set(x, y, Math.sqrt(Math.max(0, 0.8 - x * x)) * 0.95);
-    g.add(s);
+    inner.add(s);
   }
-  const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), gloss('#7db8ff'));
+  const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), satin('#7db8ff', { roughness: 0.4 }));
   tummy.scale.set(1, 0.65, 0.5);
   tummy.position.set(0, 0.38, 0.6);
-  g.add(tummy);
+  inner.add(tummy);
 
   // Eyes, pupils, brows
   const face = new THREE.Group();
-  g.add(face);
-  const pupils = [];
+  inner.add(face);
+  const pupils = [], eyes = [], brows = [];
   for (const s of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), gloss('#ffffff', { roughness: 0.2 }));
     eye.scale.set(1, 1.15, 0.55);
     eye.position.set(s * 0.24, 1.22, 0.64);
     face.add(eye);
+    eyes.push(eye);
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), ink);
     p.scale.set(1, 1.2, 0.5);
     p.position.set(s * 0.25, 1.21, 0.73);
@@ -243,9 +284,10 @@ function buildLewis() {
     brow.rotation.z = Math.PI * 0.15;
     brow.position.set(s * 0.25, 1.36, surfZ(s * 0.25, 1.48, -0.02));
     face.add(brow);
+    brows.push(brow);
   }
   // Monocle on his left (viewer's right) eye, with a gold chain
-  const gold = gloss('#ffc400', { metalness: 0.7, roughness: 0.2 });
+  const gold = chrome('#ffc400', { roughness: 0.15 });
   const mono = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 10, 32), gold);
   mono.position.set(0.24, 1.22, 0.75);
   face.add(mono);
@@ -266,9 +308,19 @@ function buildLewis() {
   const smilePts = [-0.13, -0.07, 0, 0.07, 0.13].map((x) => { const y = 0.86 - (0.13 * 0.13 - x * x) * 3; return new THREE.Vector3(x, y, surfZ(x, y, 0.015)); });
   const smile = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts), 16, 0.022, 8), gloss('#3a0f3f'));
   face.add(smile);
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), gloss('#3a0f3f'));
-  mouth.scale.set(1.2, 0.3, 0.4);
-  mouth.position.set(0, 0.82, surfZ(0, 0.82, 0));
+  // Talking mouth: an open "D" (flat top, round bottom) with a tongue; the smile hides while it's open
+  const mouth = new THREE.Group();
+  mouth.position.set(0, 0.86, surfZ(0, 0.86, -0.035));
+  const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.14, 28, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), gloss('#3a0f3f', { roughness: 0.6 }));
+  cavity.scale.z = 0.5;
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), gloss('#ff6f91'));
+  tongue.scale.set(1.15, 0.55, 0.5);
+  tongue.position.set(0, -0.105, 0.025);
+  const lip = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.27, 4, 8), gloss('#3a0f3f'));
+  lip.rotation.z = Math.PI / 2;
+  mouth.add(cavity, tongue, lip);
+  mouth.scale.y = 0.05;
+  mouth.visible = false;
   face.add(mouth);
   for (const s of [-1, 1]) {
     const blush = new THREE.Mesh(new THREE.CircleGeometry(0.09, 20), new THREE.MeshBasicMaterial({ color: '#ff7ab0', transparent: true, opacity: 0.45 }));
@@ -281,14 +333,14 @@ function buildLewis() {
   const hat = new THREE.Group();
   hat.position.set(0.05, 1.66, 0);
   hat.rotation.z = -0.12;
-  g.add(hat);
-  const dark = gloss('#2b2547');
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40), gloss('#1e1a33'));
+  inner.add(hat);
+  const dark = felt('#2b2547');
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40), felt('#1e1a33'));
   hat.add(brim);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.72, 40), dark);
   crown.position.y = 0.39;
   hat.add(crown);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.14, 40), gloss('#7b3fe4'));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.14, 40), satin('#7b3fe4', { sheen: 0.8, sheenColor: new THREE.Color('#d9b8ff') }));
   band.position.y = 0.12;
   hat.add(band);
   const star = new THREE.Shape();
@@ -302,58 +354,102 @@ function buildLewis() {
   hat.add(st);
 
   // Bow tie
-  const red = gloss('#ff3b4f');
+  const red = satin('#ff3b4f', { sheen: 0.8, sheenColor: new THREE.Color('#ffb3bd') });
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), red);
     w.rotation.z = s * Math.PI / 2;
     w.position.set(s * 0.13, 0.62, 0.9);
-    g.add(w);
+    inner.add(w);
   }
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), gloss('#d61f37'));
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), satin('#d61f37'));
   knot.position.set(0, 0.62, 0.92);
-  g.add(knot);
+  inner.add(knot);
 
   // Hands: one waving, one holding the mic
   const handL = new THREE.Group();
   const hl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), blue);
   handL.add(hl);
   handL.position.set(-0.98, 0.95, 0.35);
-  g.add(handL);
+  inner.add(handL);
   const handR = new THREE.Group();
   handR.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), blue));
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.42, 12), gloss('#2b2240'));
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.42, 12), matte('#1b1626'));
   stick.position.y = 0.18;
   handR.add(stick);
-  const grill = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), gloss('#c9c4ea', { metalness: 0.6, roughness: 0.3 }));
+  const grill = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), metal('#d8d4ee', { roughness: 0.55 }));
   grill.position.y = 0.42;
   handR.add(grill);
   handR.position.set(0.82, 0.78, 0.55);
   handR.rotation.z = 0.3;
-  g.add(handR);
+  inner.add(handR);
 
+  // Idle: breathing, a gentle sway, blinking, looking around, the hat bobbing behind.
+  // Talking: the mouth follows his voice, he nods along, his brows go up, the mic comes up and
+  // the other hand gestures (a new gesture every second or so).
+  const HAND_L = { x: -0.98, y: 0.95, z: 0.35 };
+  const GESTURES = [[-1.05, 1.25, 0.55], [-0.85, 1.05, 0.8], [-1.15, 1.5, 0.35], [-0.7, 0.9, 0.85]];
+  const sm = { lv: 0, talk: 0, last: 0, yaw: 0, yawTo: 0, yawAt: 2, blinkAt: 1.5, gest: 0, gestAt: 0, hand: new THREE.Vector3(HAND_L.x, HAND_L.y, HAND_L.z), mic: 0 };
+  const handTo = new THREE.Vector3();
+  const ease = (k, dt) => 1 - Math.exp(-k * dt);
   return {
     group: g,
     tick(t, { speaking = false, level = 0 } = {}) {
-      const open = speaking ? Math.min(1, level * 1.3) : 0;
-      const w = Math.sin(t * (speaking ? 6 : 2.2));
-      const wob = speaking ? 0.03 + open * 0.03 : 0.015;
-      g.scale.set(1 + w * wob, 1 - w * wob * 1.3, 1 + w * wob);
-      const wave = speaking ? 1 : 0.25;
-      handL.position.y = (speaking ? 1.15 : 0.95) + Math.sin(t * 5) * 0.1 * wave;
-      handL.position.x = -0.98 + Math.sin(t * 5) * 0.06 * wave;
-      mouth.scale.y = 0.15 + open * 1.1;
-      const look = Math.sin(t * 0.7) * 0.025;
-      pupils.forEach((p, i) => { p.position.x = (i ? 0.25 : -0.25) + look; });
+      const dt = Math.min(0.1, Math.max(0, t - sm.last));
+      sm.last = t;
+      // Smooth the voice so the mouth moves like speech, not like a flicker
+      const target = speaking ? Math.min(1, level * 1.4) : 0;
+      sm.lv += (target - sm.lv) * ease(target > sm.lv ? 28 : 16, dt);
+      sm.talk += ((speaking ? 1 : 0) - sm.talk) * ease(5, dt);
+      const lv = sm.lv, talk = sm.talk;
+
+      // Body: breathe, sway, and nod with the words
+      const br = Math.sin(t * 1.6);
+      inner.scale.set(1 - br * 0.006 + lv * 0.012, 1 + br * 0.012 + lv * 0.02, 1 - br * 0.006 + lv * 0.012);
+      inner.rotation.z = Math.sin(t * 0.6) * 0.03 + Math.sin(t * 3.1) * 0.02 * talk;
+      inner.rotation.x = -lv * 0.07 + Math.sin(t * 0.9) * 0.01;
+      // Look around now and then: at the camera, the contestants, the crowd
+      if (t >= sm.yawAt) { sm.yawTo = [0, 0, -0.35, 0.25, -0.15][Math.floor(Math.random() * 5)]; sm.yawAt = t + 2.5 + Math.random() * 4; }
+      if (talk > 0.5) sm.yawTo = Math.min(sm.yawTo, 0.05);
+      sm.yaw += (sm.yawTo - sm.yaw) * ease(3, dt);
+      inner.rotation.y = sm.yaw;
+      pupils.forEach((p, i) => { p.position.x = (i ? 0.25 : -0.25) + sm.yaw * 0.08 + Math.sin(t * 0.7) * 0.01; });
+      // Blink every few seconds (sometimes twice)
+      if (t >= sm.blinkAt + 0.14) sm.blinkAt = t + 2 + Math.random() * 3.5 - (Math.random() < 0.2 ? 1.85 : 0);
+      const bl = t >= sm.blinkAt ? 0.12 : 1;
+      eyes.forEach((e) => { e.scale.y = 1.15 * bl; });
+      pupils.forEach((p) => { p.scale.y = 1.2 * bl; });
+      brows.forEach((b) => { b.position.y = 1.36 + lv * 0.05 + talk * 0.015; });
+      hat.rotation.z = -0.12 + Math.sin(t * 0.6 - 0.6) * 0.035 - lv * 0.03;
+      hat.position.y = 1.66 + Math.max(0, Math.sin(t * 1.6 - 0.5)) * 0.01 + lv * 0.02;
+
+      // Mouth: open with the voice, the smile shows when it closes
+      mouth.visible = talk > 0.05;
+      mouth.scale.y = 0.06 + lv * 1.3;
+      mouth.scale.x = 0.95 + lv * 0.25;
+      smile.visible = talk < 0.5;
+
+      // Mic hand: up near his mouth while he talks
+      sm.mic += ((speaking ? 1 : 0) - sm.mic) * ease(4, dt);
+      const mk = sm.mic;
+      handR.position.set(0.82 - mk * 0.27, 0.78 - mk * 0.16 + Math.sin(t * 1.6) * 0.015, 0.55 + mk * 0.27);
+      handR.rotation.z = 0.3 + mk * 0.65;
+      // Other hand: rests and bobs; while talking it gestures
+      if (speaking && t >= sm.gestAt) { sm.gest = Math.floor(Math.random() * GESTURES.length); sm.gestAt = t + 0.8 + Math.random() * 0.9; }
+      const gp = GESTURES[sm.gest];
+      if (talk > 0.3) handTo.set(gp[0], gp[1] + lv * 0.08, gp[2]);
+      else handTo.set(HAND_L.x, HAND_L.y + Math.sin(t * 1.6 + 0.4) * 0.03, HAND_L.z);
+      sm.hand.lerp(handTo, ease(6, dt));
+      handL.position.copy(sm.hand);
     }
   };
 }
 
 function buildHostDesk() {
   const g = new THREE.Group();
-  const desk = rbox(1.9, 1.15, 0.9, 0.16, gloss('#3b28b0'));
+  const desk = rbox(1.9, 1.15, 0.9, 0.16, lacquer('#3b28b0', { metalness: 0.45, roughness: 0.38, roughnessMap: pattern('flake') }));
   desk.position.y = 0.575;
   g.add(desk);
-  const topper = rbox(2.05, 0.14, 1.05, 0.06, gloss('#ffd23f', { metalness: 0.3 }));
+  const topper = rbox(2.05, 0.14, 1.05, 0.06, metal('#ffcf3a', { roughness: 0.3 }));
   topper.position.y = 1.19;
   g.add(topper);
   const logo = canvasTex(640, 300, (x, w, h) => {
@@ -368,7 +464,7 @@ function buildHostDesk() {
   g.add(d);
   const pts = [];
   for (let i = 0; i < 15; i++) pts.push(new THREE.Vector3(-0.84 + i * 0.12, 0.12, 0.47));
-  const bulbs = bulbChain(pts, { size: 0.04, colors: ['#ffe9a0'], every: 3, speed: 10 });
+  const bulbs = bulbChain(pts, { size: 0.04, colors: ['#ffe9a0'], every: 3, speed: 5 });
   g.add(bulbs);
 
   const lewis = buildLewis();
@@ -393,7 +489,7 @@ function buildHostDesk() {
 
 function buildAudience() {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: '#0c0624', roughness: 0.9 });
+  const mat = matte('#0c0624');
   const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.45, 4, 10);
   const headGeo = new THREE.SphereGeometry(0.22, 14, 10);
   const armGeo = new THREE.CapsuleGeometry(0.07, 0.55, 4, 6);
@@ -431,22 +527,51 @@ function buildAudience() {
         p.add(phone);
       }
       g.add(p);
-      people.push({ p, arms, phase: Math.random() * 10, base: p.position.y, cheer: Math.random() < 0.65 });
+      people.push({ p, head, arms, phone, phase: Math.random() * 10, base: p.position.y, cheer: Math.random() < 0.65, act: null, from: 0, until: 0, next: 1 + Math.random() * 10 });
     }
   });
+  // Now and then someone claps over their head or waves; in big moments most of them jump up
+  const ACTS = ['clap', 'clap', 'wave', 'lean'];
+  function arm(a, side, x, y, rz) { a.visible = true; a.position.set(side * x, y, 0); a.rotation.set(0, 0, rz); }
   return {
     group: g,
     tick(t, mode) {
       for (const pp of people) {
         const party = mode === 'party' && pp.cheer;
-        pp.p.position.y = pp.base + (party ? Math.abs(Math.sin(t * 7 + pp.phase)) * 0.18 : Math.sin(t * 1.5 + pp.phase) * 0.01);
-        pp.arms.forEach((a, i) => {
-          a.visible = party;
-          if (party) {
-            a.position.set((i ? 1 : -1) * 0.28, 0.85, 0);
-            a.rotation.z = (i ? -1 : 1) * (0.35 + Math.sin(t * 9 + pp.phase + i) * 0.25);
-          }
-        });
+        if (!pp.act && t >= pp.next) {
+          pp.act = ACTS[Math.floor(Math.random() * ACTS.length)];
+          pp.from = t;
+          pp.until = t + 1.4 + Math.random() * 1.8;
+        } else if (pp.act && t >= pp.until) {
+          pp.act = null;
+          pp.next = t + 5 + Math.random() * 14;
+        }
+        const act = party ? 'party' : pp.act;
+        const ph = pp.phase;
+        // Always a little alive: sway, breathe, look around
+        pp.p.rotation.z = Math.sin(t * 0.8 + ph) * 0.05 + (act === 'lean' ? Math.sin(Math.min(1, (t - pp.from) * 2) * Math.PI / 2) * 0.12 * (ph % 2 > 1 ? 1 : -1) : 0);
+        pp.head.position.x = Math.sin(t * 0.45 + ph * 1.3) * 0.05;
+        pp.head.position.y = 0.62 + (act === 'lean' ? 0.03 : 0);
+        let y = pp.base + Math.sin(t * 1.7 + ph) * 0.02;
+        const [l, r] = pp.arms;
+        if (act === 'party') {
+          y = pp.base + Math.abs(Math.sin(t * 7 + ph)) * 0.18;
+          arm(l, -1, 0.28, 0.85, 0.35 + Math.sin(t * 9 + ph) * 0.25);
+          arm(r, 1, 0.28, 0.85, -(0.35 + Math.sin(t * 9 + ph + 1) * 0.25));
+        } else if (act === 'clap') {
+          // hands meet over the head and part again, quickly
+          const c = Math.abs(Math.sin((t - pp.from) * 9));
+          arm(l, -1, 0.1 + c * 0.1, 0.8, 0.2 + c * 0.25);
+          arm(r, 1, 0.1 + c * 0.1, 0.8, -(0.2 + c * 0.25));
+          y += Math.abs(Math.sin((t - pp.from) * 9)) * 0.02;
+        } else if (act === 'wave') {
+          l.visible = false;
+          arm(r, 1, 0.3, 0.85, -0.3 + Math.sin((t - pp.from) * 7) * 0.4);
+        } else {
+          l.visible = false; r.visible = false;
+        }
+        pp.p.position.y = y;
+        if (pp.phone) pp.phone.position.y = 0.85 + Math.sin(t * 1.3 + ph) * 0.04;
       }
     }
   };

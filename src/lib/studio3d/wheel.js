@@ -1,7 +1,7 @@
 // The prize wheel of the 3D studio (Wedge Rush, Showdown): coloured slices with icons, pegs,
 // a flapper that clicks over them, rim bulbs, and a hub icon. Slices run clockwise from the
 // top, like the 2D wheel, and spinAngle() turns the game's spin into the same motion.
-import { THREE, FONT, gloss, rbox, canvasTex, decal, disposeTree, clamp01 } from './kit.js';
+import { THREE, FONT, rbox, canvasTex, decal, disposeTree, clamp01, metal, satin, chrome, lacquer } from './kit.js';
 
 // The 2D wheel's CSS timing, cubic-bezier(0.12, 0.7, 0.12, 1), so both look the same
 function bezier(x1, y1, x2, y2) {
@@ -39,9 +39,9 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
   const iconSize = N > 8 ? 0.62 : 0.85;
 
   // Stand down to the floor
-  const pole = rbox(0.5, 4.2, 0.5, 0.1, gloss('#1d0e55'));
+  const pole = rbox(0.5, 4.2, 0.5, 0.1, metal('#3a2f6e'));
   pole.position.set(0, -2.1, -0.5);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.3, 48), gloss('#1d0e55'));
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.3, 48), metal('#3a2f6e'));
   foot.position.set(0, -4.05, -0.5);
   rig.add(pole, foot);
 
@@ -51,7 +51,7 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
   items.forEach((it, i) => {
     // theta 0 at the top, going clockwise (as seen from the front): slice i like the 2D wheel
     const geo = new THREE.CylinderGeometry(R, R, D, Math.max(12, Math.round(192 / N)), 1, false, i * th, th);
-    const mat = gloss(it.color, { roughness: 0.45, envMapIntensity: 0.2, emissive: it.color, emissiveIntensity: 0 });
+    const mat = satin(it.color, { roughness: 0.5, envMapIntensity: 0.25, emissive: it.color, emissiveIntensity: 0 });
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
     m.castShadow = true;
@@ -63,17 +63,17 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
     d.rotation.z = -mid;
     wheel.add(d);
     const a = i * th;
-    const div = new THREE.Mesh(new THREE.BoxGeometry(0.06, R, D + 0.04), gloss('#ffffff'));
+    const div = new THREE.Mesh(new THREE.BoxGeometry(0.06, R, D + 0.04), chrome());
     div.position.set(Math.sin(a) * R / 2, Math.cos(a) * R / 2, 0);
     div.rotation.z = -a;
     wheel.add(div);
     // A peg at every divider: the flapper clicks over them
-    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 12), gloss('#e9e3ff', { metalness: 0.6, roughness: 0.2 }));
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 12), chrome());
     peg.rotation.x = Math.PI / 2;
     peg.position.set(Math.sin(a) * (R + 0.1), Math.cos(a) * (R + 0.1), 0.22);
     wheel.add(peg);
   });
-  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R + 0.1, 0.16, 16, 96), gloss('#2a1675', { metalness: 0.3 })));
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R + 0.1, 0.16, 16, 96), metal('#4a37a8', { roughness: 0.35 })));
 
   // Rim bulbs: one instanced mesh
   const NB = 30;
@@ -86,7 +86,7 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
   }
   wheel.add(bulbs);
 
-  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, D + 0.25, 48), gloss('#2a1675', { metalness: 0.3 }));
+  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, D + 0.25, 48), lacquer('#2a1675'));
   hubM.rotation.x = Math.PI / 2;
   wheel.add(hubM);
   const hubD = decal(0.72, 0.72, emojiTex(hub, 170));
@@ -96,10 +96,10 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
   // Flapper at the top: kicked by each peg going past
   const flap = new THREE.Group();
   flap.position.set(0, R + 0.35, 0.3);
-  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 3), gloss('#ffffff'));
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 3), satin('#ffffff'));
   fl.rotation.z = Math.PI;
   fl.position.y = -0.15;
-  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), gloss('#ff4757'));
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), lacquer('#ff4757'));
   pin.position.y = 0.12;
   flap.add(fl, pin);
   rig.add(flap);
@@ -113,9 +113,9 @@ export function buildWheel(items, { hub = '⚡', R = 2.05 } = {}) {
       const peg = Math.floor(angle / th);
       if (peg !== lastPeg) { lastPeg = peg; flap.rotation.z = -0.55; }
       flap.rotation.z *= still ? 0 : 0.86;
-      segMats.forEach((m, i) => { m.emissiveIntensity = i === landed ? 0.35 + Math.sin(t * 9) * 0.25 : 0; });
+      segMats.forEach((m, i) => { m.emissiveIntensity = i === landed ? 0.35 + Math.sin(t * 4) * 0.25 : 0; });
       const mode = landed >= 0 ? 'all' : 'chase';
-      const step = Math.floor(t * 10);
+      const step = Math.floor(t * (mode === 'all' ? 3 : 10));
       if (step === lastStep && mode === lastMode) return;
       lastStep = step; lastMode = mode;
       for (let i = 0; i < NB; i++) {

@@ -15,7 +15,7 @@ const SHOTS = {
   wide: { pos: new THREE.Vector3(0, 3.7, 15.4), look: new THREE.Vector3(0, 3.15, 0) },
   close: { pos: new THREE.Vector3(0, 4.45, 9.7), look: new THREE.Vector3(0, 4.6, -0.8) }
 };
-const MOVE = 1.6; // seconds a camera move takes
+const MOVE = 1.8; // seconds a camera move takes
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 export class Studio {
@@ -31,7 +31,9 @@ export class Studio {
     this.container = container;
     this.game = game;
     this.opts = { onSlow, onAnchor, voice, force };
-    this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A TV show keeps moving. With "reduce motion" on, the camera only glides (no swing, no drift).
+    this.still = false;
+    this.gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.r = createRenderer(container);
     const { scene } = this.r;
     this.studio = buildSet(scene);
@@ -51,6 +53,7 @@ export class Studio {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.r.renderer.setAnimationLoop(() => this.frame());
+    if (import.meta.env?.DEV) window.__studio = this; // for test scripts (camOverride)
   }
 
   resize() {
@@ -149,21 +152,24 @@ export class Studio {
 
   camera(t) {
     const cam = this.r.camera;
+    if (this.camOverride) { cam.position.copy(this.camOverride.pos); cam.lookAt(this.camOverride.look); return; }
     const still = this.still;
     // Where the shot is right now: gliding from the last spot to the new shot, on a gentle arc
     const sh = this.shot, to = SHOTS[sh.name];
-    const m = still ? 1 : easeInOut(clamp01((t - sh.at) / MOVE));
+    const gentle = this.gentle;
+    const m = still ? 1 : easeInOut(clamp01((t - sh.at) / (gentle ? MOVE * 1.4 : MOVE)));
     const { pos, look } = this.base;
     pos.lerpVectors(sh.from.pos, to.pos, m);
     look.lerpVectors(sh.from.look, to.look, m);
-    pos.x += Math.sin(Math.PI * m) * 1.1 * sh.dir;
-    pos.y += Math.sin(Math.PI * m) * 0.35;
+    const arc = gentle ? 0 : 1;
+    pos.x += Math.sin(Math.PI * m) * 1.1 * sh.dir * arc;
+    pos.y += Math.sin(Math.PI * m) * 0.35 * arc;
     const close = sh.name === 'close' ? m : 1 - m;
     // Keep the whole picture in frame on narrower windows: pull back
     const back = Math.max(1, (16 / 9) / cam.aspect);
     // The opening crane move, and a slow drift (less in the close-up)
-    const k = still ? 0 : 1 - easeOutCubic(clamp01(t / 2.6));
-    const amt = still ? 0 : 0.35 - close * 0.25;
+    const k = still || gentle ? 0 : 1 - easeOutCubic(clamp01(t / 2.6));
+    const amt = still || gentle ? 0 : 0.35 - close * 0.25;
     cam.position.set(
       pos.x + Math.sin(t * 0.23) * amt + k * -6,
       pos.y + Math.sin(t * 0.31) * amt * 0.3 + k * 5 + (back - 1) * 1.2,

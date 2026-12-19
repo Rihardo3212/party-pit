@@ -2,10 +2,7 @@
 // two pills on its rim (category, points), a countdown ring, chunky answer keys (or one wide
 // plaque for number questions), and a confetti burst. show()/hide() flip it in and out;
 // tick() animates it.
-import {
-  THREE, FONT, BODY, C, LETTER_COLORS, gloss, rbox, roundedGeo, canvasTex, rr, fitText, wrapText, decal,
-  disposeTree, clamp01, easeOutBack, easeOutCubic
-} from './kit.js';
+import { THREE, FONT, BODY, C, LETTER_COLORS, gloss, rbox, roundedGeo, canvasTex, rr, fitText, wrapText, decal, disposeTree, clamp01, easeOutBack, easeOutCubic, metal, matte, lacquer } from './kit.js';
 
 export const TILE_BLUE = '#2a1a86';
 
@@ -23,10 +20,10 @@ export function buildQuiz() {
   const sign = new THREE.Group();
   sign.position.y = SY;
   g.add(sign);
-  const back = rbox(SW + RIM * 2, SH + RIM * 2, 0.3, 0.3, gloss('#2a1675'));
+  const back = rbox(SW + RIM * 2, SH + RIM * 2, 0.3, 0.3, metal('#3b2a8e', { roughness: 0.45 }));
   back.position.z = -0.2;
   sign.add(back);
-  sign.add(rbox(SW, SH, 0.24, 0.22, gloss('#f4f1ff', { roughness: 0.5, envMapIntensity: 0.2 })));
+  sign.add(rbox(SW, SH, 0.24, 0.22, matte('#f4f1ff', { roughness: 0.7, envMapIntensity: 0.25 })));
   const qTex = canvasTex(2048, 380);
   const qd = decal(SW - 0.2, (SW - 0.2) * 380 / 2048, qTex, { roughness: 0.4 });
   qd.position.z = 0.125;
@@ -93,7 +90,7 @@ export function buildQuiz() {
   const ring = new THREE.Group();
   ring.position.set(SW / 2 + 0.55, SY + SH / 2 + 0.2, 0.2);
   g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.14, 48), gloss('#1d0e55'));
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.14, 48), matte('#1d0e55'));
   disc.rotation.x = Math.PI / 2;
   ring.add(disc);
   const rTex = canvasTex(256, 256);
@@ -138,12 +135,12 @@ export function buildQuiz() {
       kg.position.set(lastAlone ? 0 : (col - 0.5) * (BW + 0.3), KY - row * (BH + KGAP), 0.2);
       keysGroup.add(kg);
       const L = LETTER_COLORS[i % 4];
-      const base = rbox(BW, BH, 0.3, 0.2, gloss(new THREE.Color(L).multiplyScalar(0.55)));
+      const base = rbox(BW, BH, 0.3, 0.2, metal(new THREE.Color(L).multiplyScalar(0.6), { roughness: 0.4 }));
       base.position.z = -0.08;
       const capMat = gloss(TILE_BLUE);
       const cap = rbox(BW - 0.08, BH - 0.08, 0.26, 0.18, capMat);
       cap.position.z = 0.06;
-      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 40), gloss(L));
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 40), lacquer(L));
       coin.rotation.x = Math.PI / 2;
       coin.position.set(-BW / 2 + 0.42, 0, 0.21);
       const tex = canvasTex(1200, 200);
@@ -190,7 +187,7 @@ export function buildQuiz() {
   plaque.position.set(0, KY - (BH + KGAP) / 2, 0.2);
   g.add(plaque);
   const pMat = gloss(TILE_BLUE);
-  const pBase = rbox(PW, PH, 0.3, 0.24, gloss('#1d0e55'));
+  const pBase = rbox(PW, PH, 0.3, 0.24, metal('#2a1d70', { roughness: 0.45 }));
   pBase.position.z = -0.08;
   const pCap = rbox(PW - 0.1, PH - 0.1, 0.26, 0.2, pMat);
   pCap.position.z = 0.06;

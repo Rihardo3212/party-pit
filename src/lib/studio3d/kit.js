@@ -143,6 +143,69 @@ function backdropTexture() {
 
 export const gloss = (color, o = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.05, envMapIntensity: 0.55, ...o });
+// Surfaces, so the set isn't all one plastic:
+//   lacquer: deep glossy paint with a clear coat (host desk, podium caps)
+//   satin: soft sheen paint (podium bodies, towers, cards, wheel slices)
+//   metal: brushed metal with fine streaks (truss, frames, stands)
+//   chrome: mirror-bright (pegs, dividers, the mic)
+//   matte: no shine (rubber, the audience)
+//   felt: soft cloth with a fuzzy edge (Lewis's hat)
+let brushedTex = null;
+function brushed() {
+  if (brushedTex) return brushedTex;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    const v = 110 + Math.floor(Math.random() * 120);
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.globalAlpha = 0.35;
+    x.fillRect(Math.random() * 256 - 40, Math.random() * 256, 40 + Math.random() * 160, 1);
+  }
+  brushedTex = new THREE.CanvasTexture(c);
+  brushedTex.wrapS = brushedTex.wrapT = THREE.RepeatWrapping;
+  brushedTex.repeat.set(3, 3);
+  return brushedTex;
+}
+/** Surface patterns (bump / roughness maps), made once: 'ribs' (grooved panels), 'flake' (glitter). */
+const patterns = {};
+export function pattern(kind) {
+  if (patterns[kind]) return patterns[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  if (kind === 'ribs') {
+    const g = x.createLinearGradient(0, 0, 32, 0);
+    g.addColorStop(0, '#202020'); g.addColorStop(0.18, '#d0d0d0'); g.addColorStop(0.82, '#d0d0d0'); g.addColorStop(1, '#202020');
+    x.fillStyle = g;
+    for (let i = 0; i < 8; i++) { x.save(); x.translate(i * 32, 0); x.fillRect(0, 0, 32, 256); x.restore(); }
+  } else {
+    x.fillStyle = '#707070'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      const v = Math.random() < 0.5 ? 20 + Math.random() * 60 : 160 + Math.random() * 90;
+      x.fillStyle = `rgb(${v},${v},${v})`;
+      x.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (kind === 'ribs') t.repeat.set(1.5, 1);
+  else t.repeat.set(4, 4);
+  return (patterns[kind] = t);
+}
+export const lacquer = (color, o = {}) =>
+  new THREE.MeshPhysicalMaterial({ color, roughness: 0.32, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.7, ...o });
+export const satin = (color, o = {}) =>
+  new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45, envMapIntensity: 0.45, ...o });
+export const metal = (color, o = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.9, roughnessMap: brushed(), envMapIntensity: 0.95, ...o });
+export const chrome = (color = '#eef0ff', o = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.07, metalness: 1, envMapIntensity: 1.3, ...o });
+export const matte = (color, o = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, envMapIntensity: 0.15, ...o });
+export const felt = (color, o = {}) =>
+  new THREE.MeshPhysicalMaterial({ color, roughness: 0.9, metalness: 0, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.12), envMapIntensity: 0.15, ...o });
 export const glow = (color, intensity = 2.2) =>
   new THREE.MeshStandardMaterial({ color: '#000000', emissive: color, emissiveIntensity: intensity, roughness: 0.4 });
 
@@ -227,8 +290,16 @@ export function bulbChain(points, { size = 0.07, colors = ['#ffe9a0'], on = 4, o
     mesh.setColorAt(i, tmp.copy(base[i % base.length]).multiplyScalar(off));
   });
   let last = -1;
+  /** mode: 'chase' (running lights), 'all' (all blink together, slowly), 'glow' (all on, gently pulsing), 'off'. */
   mesh.tick = (t, mode = 'chase') => {
-    const step = Math.floor(t * speed);
+    if (mode === 'glow') {
+      const k = off + (on - off) * (0.6 + 0.4 * Math.sin(t * 2.6));
+      for (let i = 0; i < points.length; i++) mesh.setColorAt(i, tmp.copy(base[i % base.length]).multiplyScalar(k));
+      mesh.instanceColor.needsUpdate = true;
+      last = -1;
+      return;
+    }
+    const step = Math.floor(t * (mode === 'all' ? 2.4 : speed));
     const key = step * 3 + (mode === 'all' ? 1 : mode === 'off' ? 2 : 0);
     if (key === last) return;
     last = key;

@@ -3,7 +3,7 @@
 // from the rig that comes on when it's their turn.
 import { buildMii, animateMii, buildCrown3D } from '../mii3d.js';
 import { isChar, cleanChar, PARTS, PALETTE } from '../character.js';
-import { THREE, FONT, BODY, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, bulbChain, disposeTree, easeOutCubic, clamp01 } from './kit.js';
+import { THREE, pattern, FONT, BODY, C, gloss, glow, rbox, canvasTex, rr, fitText, decal, bulbChain, disposeTree, easeOutCubic, clamp01, satin, lacquer, matte, metal, chrome } from './kit.js';
 
 // Bots and players without a character still get one: always the same one for the same id.
 function seededChar(id) {
@@ -30,23 +30,24 @@ export function podium({ width = 1.5 } = {}) {
   const g = new THREE.Group();
   let color = '#ffffff';
 
-  const bodyMat = gloss('#3b28b0');
+  // Grooved panels on the sides, glitter in the coloured top
+  const bodyMat = satin('#3b28b0', { bumpMap: pattern('ribs'), bumpScale: 2.5 });
   const body = rbox(width, 1.05, 0.95, 0.14, bodyMat);
   body.position.y = 0.525;
-  const capMat = gloss(color);
+  const capMat = lacquer(color, { metalness: 0.35, roughness: 0.4, roughnessMap: pattern('flake') });
   const cap = rbox(width + 0.12, 0.16, 1.07, 0.07, capMat);
   cap.position.y = 1.1;
   const stripMat = glow(color, 0.6);
   const strip = rbox(width - 0.1, 0.06, 0.04, 0.02, stripMat);
   strip.position.set(0, 0.97, 0.49);
-  const footMat = gloss('#222');
+  const footMat = matte('#222');
   const foot = rbox(width + 0.16, 0.1, 1.1, 0.05, footMat);
   foot.position.y = 0.05;
   g.add(body, cap, strip, foot);
 
   const capBulbs = [];
   for (let i = 0; i < 11; i++) capBulbs.push(new THREE.Vector3(-width / 2 + 0.06 + i * (width - 0.12) / 10, 1.1, 0.545));
-  const bulbs = bulbChain(capBulbs, { size: 0.035, colors: ['#ffe9a0'], every: 3, speed: 9, off: 0.5 });
+  const bulbs = bulbChain(capBulbs, { size: 0.035, colors: ['#ffe9a0'], every: 3, speed: 3.5, off: 0.5 });
   g.add(bulbs);
 
   const poolTex = canvasTex(256, 256);
@@ -63,7 +64,7 @@ export function podium({ width = 1.5 } = {}) {
   face.position.set(0, 0.52, 0.48);
   g.add(face);
 
-  const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 32), gloss('#222'));
+  const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 32), metal('#2a2a33', { roughness: 0.35 }));
   btnBase.position.set(0, 1.21, 0.22);
   const btnMat = gloss(color, { emissive: color, emissiveIntensity: 0.15 });
   const btn = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), btnMat);
@@ -91,7 +92,7 @@ export function podium({ width = 1.5 } = {}) {
   pie.rotation.set(-0.1, -0.2, 0);
   pie.visible = false;
   g.add(pie);
-  const pieArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10), gloss('#d9d2ff', { metalness: 0.5 }));
+  const pieArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10), chrome());
   pieArm.rotation.z = Math.PI / 2;
   pieArm.position.set(-0.3, 0, -0.06);
   pie.add(pieArm);
@@ -107,7 +108,7 @@ export function podium({ width = 1.5 } = {}) {
   starCol.position.set(width / 2 - 0.02, 1.12, -0.3);
   starCol.visible = false;
   g.add(starCol);
-  const starPoleMat = gloss('#d9d2ff', { metalness: 0.3 });
+  const starPoleMat = metal('#d9d2ff', { roughness: 0.3 });
   const starPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.3, 10), starPoleMat);
   starPole.position.set(0, 0.65, -0.08);
   starCol.add(starPole);
@@ -131,7 +132,7 @@ export function podium({ width = 1.5 } = {}) {
     if (stars.length !== p.max) {
       for (const x of stars) { starCol.remove(x.m); x.m.geometry.dispose(); x.m.material.dispose(); }
       stars = Array.from({ length: p.max }, (_, i) => {
-        const m = new THREE.Mesh(starGeo(), gloss('#ffc400', { emissive: '#ffc400', emissiveIntensity: 0, metalness: 0.3 }));
+        const m = new THREE.Mesh(starGeo(), metal('#ffc400', { emissive: '#ffc400', emissiveIntensity: 0, roughness: 0.25, roughnessMap: null }));
         m.position.y = 0.42 + i * 0.4;
         m.castShadow = true;
         starCol.add(m);
@@ -151,7 +152,7 @@ export function podium({ width = 1.5 } = {}) {
       const k = clamp01((t - x.at) / 1.2);
       const fresh = t - x.at < 3 && !still;
       x.m.material.color.copy(x.on ? gold : starDark);
-      x.m.material.emissiveIntensity = x.on ? (fresh ? 1.2 + Math.sin(t * 10) * 0.5 : 0.45) : 0;
+      x.m.material.emissiveIntensity = x.on ? (fresh ? 1.2 + Math.sin(t * 6) * 0.5 : 0.45) : 0;
       x.m.scale.setScalar(x.on ? (fresh ? 1 + Math.sin(Math.PI * k) * 0.5 : 1) : 0.8);
       x.m.rotation.y = still ? 0 : x.on && fresh ? easeOutCubic(k) * Math.PI * 4 : Math.sin(t * 1.4 + i + st.phase) * 0.25;
     });
@@ -210,7 +211,7 @@ export function podium({ width = 1.5 } = {}) {
     const scale = n === 1 ? 0.92 : n === 2 ? 0.74 : 0.6;
     const gap = n === 1 ? 0 : n === 2 ? 0.6 : 0.48;
     st.rigs = chars.map((c, i) => {
-      const rig = buildMii(THREE, c, { mood: 'idle', pose: 'idle' });
+      const rig = buildMii(THREE, c, { mood: 'idle', pose: 'idle', finish: 'studio' });
       rig.root.scale.setScalar(scale);
       rig.x = (i - (n - 1) / 2) * gap;
       rig.z = -0.62 - (n === 3 && i === 1 ? 0.18 : 0);
@@ -265,7 +266,7 @@ export function podium({ width = 1.5 } = {}) {
       const k = clamp01((t - sl.at) / 0.5);
       const fresh = t - sl.at < 3;
       sl.m.material.color.copy(sl.on ? sl.color : dark);
-      sl.m.material.emissiveIntensity = sl.on ? (fresh && !still ? 0.5 + Math.sin(t * 10) * 0.35 : 0.22) : 0;
+      sl.m.material.emissiveIntensity = sl.on ? (fresh && !still ? 0.5 + Math.sin(t * 6) * 0.35 : 0.22) : 0;
       sl.m.scale.y = sl.on ? 1 : 0.4;
       sl.m.position.z = sl.on ? (still ? 0.03 : 0.03 + (fresh ? Math.sin(Math.PI * k) * 0.25 : 0)) : 0;
     }
@@ -333,16 +334,16 @@ export function podium({ width = 1.5 } = {}) {
         animateMii(rig, t, { mood, pose, phase: st.phase + i * 1.7, still });
         rig.root.position.set(rig.x, rig.root.position.y + 0.3, rig.z);
       });
-      const k = st.lit ? 0.75 + Math.sin(t * 8) * 0.25 : 0;
-      stripMat.emissiveIntensity = st.lit ? 3 + Math.sin(t * 8) : 0.6;
+      const k = st.lit ? 0.75 + Math.sin(t * 2.6) * 0.25 : 0;
+      stripMat.emissiveIntensity = st.lit ? 2.6 + Math.sin(t * 2.6) * 0.6 : 0.6;
       btnMat.emissiveIntensity = st.lit ? 1.6 : 0.15;
       key.intensity += ((st.lit ? 70 : 0) - key.intensity) * 0.1;
       if (st.crownObj) st.crownObj.rotation.y = t * 1.2;
       tickPie(t, still);
       tickStars(t, still);
-      bulbs.tick(t, st.lit ? 'all' : 'chase');
+      bulbs.tick(t, st.lit ? 'glow' : 'chase');
       pool.material.opacity = st.lit ? 0.9 : 0.45;
-      g.position.y = st.lit && !still ? Math.abs(Math.sin(t * 4)) * 0.04 * k : 0;
+      g.position.y = st.lit && !still ? Math.abs(Math.sin(t * 3)) * 0.03 * k : 0;
     },
     get color() { return color; },
     dispose() {
