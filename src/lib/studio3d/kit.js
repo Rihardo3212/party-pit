@@ -329,6 +329,107 @@ export function sparkles(scene, n = 160, spread = 16) {
   return (t) => { pts.rotation.y = t * 0.02; pts.position.y = Math.sin(t * 0.3) * 0.2; };
 }
 
+/* ---------- studio VFX (zero per-frame allocations) ---------- */
+
+/**
+ * Expanding additive energy ring on the floor or around a prop (mode switches, player ready,
+ * answer slam). fire(pos, color, t, { flat }) triggers a ripple; tick(t) animates it.
+ */
+export function shockwaveRing(scene, { maxRadius = 2.6, dur = 0.85 } = {}) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: '#ffd23f', transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.76, 1.0, 56), mat);
+  mesh.visible = false;
+  scene.add(mesh);
+  let at = -99;
+  return {
+    fire(pos, color, t, { flat = true } = {}) {
+      mesh.position.copy(pos);
+      mesh.rotation.set(flat ? -Math.PI / 2 : 0, 0, 0);
+      mat.color.set(color || '#ffd23f');
+      at = t;
+    },
+    tick(t) {
+      const k = (t - at) / dur;
+      mesh.visible = k >= 0 && k < 1;
+      if (!mesh.visible) return;
+      const e = easeOutCubic(k);
+      mesh.scale.setScalar(0.25 + e * maxRadius);
+      mat.opacity = (1 - e) * 0.85;
+    },
+    dispose() { scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); }
+  };
+}
+
+/**
+ * Twinkling additive diamond sparkles that erupt from a world point on big studio beats
+ * (player joins/ready, mode switch, spot-on answer). One instanced mesh, zero allocations in tick.
+ */
+export function sparkleBurst(scene, { count = 56, dur = 1.35, spread = 2.4 } = {}) {
+  const geo = new THREE.OctahedronGeometry(0.085, 0);
+  const mat = new THREE.MeshBasicMaterial({
+    color: '#ffffff', transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  scene.add(mesh);
+  const parts = Array.from({ length: count }, () => {
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.4 + Math.random() * 0.9) * spread;
+    return {
+      vx: Math.cos(a) * sp,
+      vy: 0.8 + Math.random() * 2.2,
+      vz: Math.sin(a) * sp * 0.45,
+      spin: (Math.random() - 0.5) * 9,
+      ph: Math.random() * 6.28,
+      sz: 0.55 + Math.random() * 0.9
+    };
+  });
+  const origin = new THREE.Vector3();
+  const c1 = new THREE.Color('#ffd23f'), c2 = new THREE.Color('#ffffff'), tmp = new THREE.Color();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler();
+  const p = new THREE.Vector3(), sc = new THREE.Vector3();
+  let at = -99;
+  return {
+    fire(pos, color, t) {
+      origin.copy(pos);
+      c1.set(color || '#ffd23f');
+      for (let i = 0; i < count; i++) {
+        mesh.setColorAt(i, tmp.copy(i % 3 === 0 ? c2 : c1).multiplyScalar(1.8));
+      }
+      mesh.instanceColor.needsUpdate = true;
+      at = t;
+    },
+    tick(t) {
+      const dt = t - at;
+      const k = dt / dur;
+      mesh.visible = k >= 0 && k < 1;
+      if (!mesh.visible) return;
+      const fade = 1 - k * k;
+      for (let i = 0; i < count; i++) {
+        const pt = parts[i];
+        const drag = 1 - k * 0.45;
+        p.set(
+          origin.x + pt.vx * dt * drag,
+          origin.y + pt.vy * dt * drag - 1.1 * dt * dt,
+          origin.z + pt.vz * dt * drag
+        );
+        const tw = (0.45 + 0.55 * Math.abs(Math.sin(t * 14 + pt.ph))) * fade * pt.sz;
+        sc.set(tw * 0.7, tw * 1.4, tw * 0.7);
+        eu.set(pt.ph + t * pt.spin, t * pt.spin * 0.8, 0);
+        q.setFromEuler(eu);
+        mesh.setMatrixAt(i, m4.compose(p, q, sc));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    dispose() { scene.remove(mesh); geo.dispose(); mat.dispose(); }
+  };
+}
+
 /* ---------- easing ---------- */
 export const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const easeOutBack = (v) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(v - 1, 3) + c1 * Math.pow(v - 1, 2); };

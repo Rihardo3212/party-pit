@@ -557,7 +557,7 @@ function smoothstep(a, b, x) {
 }
 
 /** Build a smooth tapered 3D curved hair lock / horn along control points. */
-function makeTaperedTube(THREE, pts, radiusFn, mat, segs = 22, radialSegs = 12, squashFn = null) {
+function makeTaperedTube(THREE, pts, radiusFn, mat, segs = 28, radialSegs = 18, squashFn = null) {
   const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const frames = curve.computeFrenetFrames(segs, false);
   const positions = [];
@@ -2128,15 +2128,16 @@ function paintTorsoTexture(THREE, c, K) {
 }
 
 function buildMinimalShoeGeo(THREE) {
-  const geo = new THREE.SphereGeometry(1, 22, 16);
+  const geo = new THREE.SphereGeometry(1, 32, 24);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i) * 0.105;
-    let y = p.getY(i) * 0.068;
-    let z = p.getZ(i) * 0.145;
-    if (y < -0.024) y = -0.024 + (y + 0.024) * 0.25; // clean flat sneaker sole
-    if (z > 0) y *= 0.92; // sleek rounded toe
-    p.setXYZ(i, x, y + 0.032, z + 0.042);
+    let x = p.getX(i) * 0.106;
+    let y = p.getY(i) * 0.072;
+    let z = p.getZ(i) * 0.152;
+    // Slight tapered toe & sculpted heel counter
+    if (z > 0.03) { x *= 1 - (z - 0.03) * 0.55; y *= 0.9; }
+    if (y < -0.022) y = -0.022 + (y + 0.022) * 0.22; // clean flat sneaker sole
+    p.setXYZ(i, x, y + 0.034, z + 0.044);
   }
   geo.computeVertexNormals();
   return geo;
@@ -2153,6 +2154,7 @@ function addBody(THREE, root, c, K, refs) {
   const pantsMat = clayMat(THREE, K.pants, { roughness: 0.42, kind: 'cloth' });
   const skinMat = clayMat(THREE, K.skin, { roughness: 0.32, kind: 'skin' });
   const shoeMat = clayMat(THREE, '#ffffff', { roughness: 0.24, metalness: 0.08, rim: 0.28 });
+  const soleMat = clayMat(THREE, shade(K.top, -0.15), { roughness: 0.45, metalness: 0.04, rim: 0.12 });
 
   // Hips pivot at y = 0.50 so feet rest cleanly flush at y = 0!
   const hips = new THREE.Group();
@@ -2160,9 +2162,10 @@ function addBody(THREE, root, c, K, refs) {
   body.add(hips);
   refs.hips = hips;
 
-  // Articulated Wii Mii legs (Hip -> Thigh -> Knee -> Shin -> Minimal White Sneaker!)
-  const legGeo = new THREE.CapsuleGeometry(0.082, 0.22, 8, 16);
+  // Articulated Wii Mii legs (Hip -> Thigh -> Knee -> Shin -> Sculpted Sneaker!)
+  const legGeo = new THREE.CapsuleGeometry(0.082, 0.22, 12, 24);
   const shoeGeo = buildMinimalShoeGeo(THREE);
+  const soleGeo = new THREE.CylinderGeometry(0.104, 0.108, 0.024, 28);
   for (const side of [-1, 1]) {
     const leg = new THREE.Group();
     leg.position.set(side * 0.128, 0.02, 0);
@@ -2180,9 +2183,14 @@ function addBody(THREE, root, c, K, refs) {
     shin.castShadow = true;
     knee.add(shin);
 
-    const shoe = new THREE.Mesh(shoeGeo, shoeMat);
+    const shoe = new THREE.Group();
     shoe.position.y = -0.26;
-    shoe.castShadow = true;
+    const upper = new THREE.Mesh(shoeGeo, shoeMat);
+    upper.castShadow = true;
+    const sole = new THREE.Mesh(soleGeo, soleMat);
+    sole.scale.set(1.0, 1, 1.38);
+    sole.position.set(0, 0.012, 0.042);
+    shoe.add(upper, sole);
     knee.add(shoe);
 
     leg.add(knee);
@@ -2197,60 +2205,70 @@ function addBody(THREE, root, c, K, refs) {
   hips.add(torsoGroup);
   refs.torso = torsoGroup;
 
-  // Iconic minimal Classic Wii Mii smooth tapered bell torso (or flared dress for tp=6)
-  const pts = c.tp === 6
+  // Smooth spline-interpolated Mii bell torso (or flared dress for tp=6)
+  const ctrl = c.tp === 6
     ? [
         new THREE.Vector2(0.001, -0.12),
         new THREE.Vector2(0.39, -0.12),
-        new THREE.Vector2(0.31, 0.14),
-        new THREE.Vector2(0.25, 0.36),
-        new THREE.Vector2(0.21, 0.54),
-        new THREE.Vector2(0.14, 0.62),
-        new THREE.Vector2(0.001, 0.63)
+        new THREE.Vector2(0.35, -0.02),
+        new THREE.Vector2(0.30, 0.14),
+        new THREE.Vector2(0.245, 0.36),
+        new THREE.Vector2(0.205, 0.54),
+        new THREE.Vector2(0.135, 0.62),
+        new THREE.Vector2(0.001, 0.635)
       ]
     : [
         new THREE.Vector2(0.001, 0.00),
         new THREE.Vector2(0.26, 0.00),
         new THREE.Vector2(0.32, 0.06),
-        new THREE.Vector2(0.29, 0.28),
-        new THREE.Vector2(0.23, 0.50),
-        new THREE.Vector2(0.15, 0.61),
-        new THREE.Vector2(0.001, 0.63)
+        new THREE.Vector2(0.31, 0.18),
+        new THREE.Vector2(0.285, 0.32),
+        new THREE.Vector2(0.225, 0.50),
+        new THREE.Vector2(0.145, 0.61),
+        new THREE.Vector2(0.001, 0.635)
       ];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), topMat);
+  const smoothPts = new THREE.SplineCurve(ctrl).getPoints(28);
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(smoothPts, 56), topMat);
   torso.scale.set(1.05, 1, 0.88);
   torso.castShadow = true;
   torsoGroup.add(torso);
 
   // Clean minimal 3D outfit accents matching the Wii Mii aesthetic
   if (c.tp === 1) { // Hoodie: cozy 3D folded hood behind neck
-    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.056, 12, 24), topDark);
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.056, 18, 36), topDark);
     hood.rotation.x = Math.PI / 2 + 0.18;
     hood.position.set(0, 0.59, -0.042);
     torsoGroup.add(hood);
-  } else if (c.tp === 2) { // Collared shirt: cute tiny buttons
+  } else if (c.tp === 2) { // Collared shirt: neat sculpted buttons
     for (const by of [0.42, 0.30, 0.18]) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.020, 10, 8), topDark);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.020, 14, 12), topDark);
       b.position.set(0, by, 0.248);
       torsoGroup.add(b);
     }
   } else if (c.tp === 6) { // Dress: clean waist sash belt
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.258, 0.025, 10, 28), topDark);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.258, 0.025, 14, 40), topDark);
     belt.rotation.x = Math.PI / 2;
     belt.scale.set(1.05, 0.88, 1);
     belt.position.y = 0.25;
     torsoGroup.add(belt);
+  } else {
+    // Subtle collar hem ring so the neck-to-shirt join looks finished
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.018, 12, 32), topDark);
+    collar.rotation.x = Math.PI / 2;
+    collar.scale.set(1.05, 0.9, 1);
+    collar.position.y = 0.618;
+    torsoGroup.add(collar);
   }
 
-  // Neat short neck
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.102, 0.16, 16), clayMat(THREE, shade(K.skin, -0.08), { rim: 0.15, kind: 'skin' }));
+  // Neat smooth neck
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.104, 0.16, 28), clayMat(THREE, shade(K.skin, -0.08), { rim: 0.15, kind: 'skin' }));
   neck.position.y = 0.66;
   torsoGroup.add(neck);
 
-  // Iconic Detached Floating Classic Wii Mii Sphere Hands!
+  // Iconic Detached Floating Classic Wii Mii Sphere Hands (high-poly smooth!)
   for (const side of [-1, 1]) {
     const hand = new THREE.Group();
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.105, 22, 16), skinMat);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), skinMat);
     orb.castShadow = true;
     hand.add(orb);
 
@@ -2258,7 +2276,7 @@ function addBody(THREE, root, c, K, refs) {
       // Cute minimal rounded V peace fingers shown during 'peace' pose
       const peace = new THREE.Group();
       for (const f of [-1, 1]) {
-        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.09, 6, 10), skinMat);
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, 0.09, 10, 16), skinMat);
         finger.position.set(f * 0.042, 0.115, 0);
         finger.rotation.z = -f * 0.24;
         finger.castShadow = true;
@@ -2290,7 +2308,7 @@ export function setupMiiLights(THREE, scene) {
   const key = new THREE.DirectionalLight('#ffffff', 1.25);
   key.position.set(1.9, 3.8, 4.2);
   key.castShadow = true;
-  key.shadow.mapSize.set(512, 512);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.radius = 4;
   scene.add(key);
 
@@ -2551,95 +2569,212 @@ export function animateMii(rig, t = 0, { mood = rig.mood, pose = rig.pose, phase
   }
 }
 
-/** Build a glossy 3D Nintendo-style golden crown (VIP / 1st-place winner). */
+/** Build a high-poly regal game-show golden crown (VIP / 1st-place winner). */
 export function buildCrown3D(THREE) {
   const g = new THREE.Group();
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xffc81a,
-    roughness: 0.22,
-    metalness: 0.65,
-    emissive: 0x553300,
-    emissiveIntensity: 0.18
+  const goldMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffcc22,
+    roughness: 0.18,
+    metalness: 0.85,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.1,
+    emissive: 0x5c3600,
+    emissiveIntensity: 0.16
   });
-  const gemMat = new THREE.MeshStandardMaterial({
-    color: 0xff2e55,
-    roughness: 0.15,
-    metalness: 0.2,
-    emissive: 0x660015,
-    emissiveIntensity: 0.25
+  const velvetMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb81434,
+    roughness: 0.92,
+    metalness: 0,
+    sheen: 0.65,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color('#ff6b8a')
   });
+  const gemColors = [0xff2452, 0x22a6ff, 0x22d67a, 0x22a6ff, 0xff2452];
+  const gemMats = gemColors.map((col) => new THREE.MeshPhysicalMaterial({
+    color: col,
+    roughness: 0.08,
+    metalness: 0.15,
+    clearcoat: 1,
+    emissive: col,
+    emissiveIntensity: 0.28
+  }));
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.13, 20), goldMat);
-  base.castShadow = true;
-  g.add(base);
+  // Sculpted flared band via smooth spline lathe
+  const bandPts = new THREE.SplineCurve([
+    new THREE.Vector2(0.195, -0.07),
+    new THREE.Vector2(0.205, -0.02),
+    new THREE.Vector2(0.225, 0.035),
+    new THREE.Vector2(0.248, 0.085)
+  ]).getPoints(16);
+  const band = new THREE.Mesh(new THREE.LatheGeometry(bandPts, 48), goldMat);
+  band.castShadow = true;
+  g.add(band);
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.024, 10, 24), goldMat);
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = -0.055;
-  g.add(rim);
+  // Plush red velvet dome inside the crown
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.195, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), velvetMat);
+  cap.scale.y = 0.78;
+  cap.position.y = 0.02;
+  g.add(cap);
+
+  // Dual beveled gold rims (bottom & upper molding)
+  for (const [r, tube, y] of [[0.202, 0.024, -0.062], [0.244, 0.018, 0.075]]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 14, 48), goldMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = y;
+    g.add(rim);
+  }
+
+  // Smooth tapered prongs (curved lathe spires instead of 5-sided cones) + polished tips + inset gems
+  const prongPts = new THREE.SplineCurve([
+    new THREE.Vector2(0.068, 0),
+    new THREE.Vector2(0.056, 0.05),
+    new THREE.Vector2(0.036, 0.12),
+    new THREE.Vector2(0.018, 0.175),
+    new THREE.Vector2(0.001, 0.185)
+  ]).getPoints(14);
+  const prongGeo = new THREE.LatheGeometry(prongPts, 24);
+  const tipGeo = new THREE.SphereGeometry(0.036, 20, 16);
+  const bezelGeo = new THREE.TorusGeometry(0.032, 0.008, 10, 24);
+  const gemGeo = new THREE.OctahedronGeometry(0.028, 1);
 
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 5), goldMat);
-    spike.position.set(Math.cos(a) * 0.185, 0.13, Math.sin(a) * 0.185);
-    spike.rotation.z = -Math.cos(a) * 0.16;
-    spike.rotation.x = Math.sin(a) * 0.16;
-    spike.castShadow = true;
-    g.add(spike);
+    const ca = Math.cos(a), sa = Math.sin(a);
 
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), i === 0 ? gemMat : goldMat);
-    tip.position.set(Math.cos(a) * 0.21, 0.225, Math.sin(a) * 0.21);
+    const prong = new THREE.Mesh(prongGeo, goldMat);
+    prong.position.set(ca * 0.205, 0.062, sa * 0.205);
+    prong.rotation.z = -ca * 0.18;
+    prong.rotation.x = sa * 0.18;
+    prong.castShadow = true;
+    g.add(prong);
+
+    const tip = new THREE.Mesh(tipGeo, i === 0 ? gemMats[0] : goldMat);
+    tip.position.set(ca * 0.238, 0.245, sa * 0.238);
     g.add(tip);
+
+    // Bezel-set cabochon jewel centered on the band under each prong
+    const bezel = new THREE.Mesh(bezelGeo, goldMat);
+    bezel.position.set(ca * 0.222, 0.008, sa * 0.222);
+    bezel.lookAt(ca * 2, 0.008, sa * 2);
+    g.add(bezel);
+
+    const gem = new THREE.Mesh(gemGeo, gemMats[i % gemMats.length]);
+    gem.scale.set(1, 1.12, 0.55);
+    gem.position.set(ca * 0.226, 0.008, sa * 0.226);
+    gem.lookAt(ca * 2, 0.008, sa * 2);
+    g.add(gem);
   }
   return g;
 }
 
-/** Build a playful animated 3D mystery Mii silhouette while a player is still making their character. */
+/** Build a sculpted, glossy high-poly 3D mystery Mii figure while a player is making their character. */
 export function buildMysteryMii3D(THREE, tint = '#8c7ae6') {
   const root = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(tint).lerp(new THREE.Color('#2b2240'), 0.45),
+  const baseCol = new THREE.Color(tint).lerp(new THREE.Color('#2d1e5c'), 0.32);
+  const darkCol = new THREE.Color(tint).lerp(new THREE.Color('#1a103a'), 0.58);
+  const bodyMat = applyGlossyRim(
+    new THREE.MeshPhysicalMaterial({
+      color: baseCol,
+      roughness: 0.26,
+      metalness: 0.12,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.18,
+      transparent: true,
+      opacity: 0.92
+    }),
+    0.42
+  );
+  const accentMat = new THREE.MeshPhysicalMaterial({
+    color: darkCol,
     roughness: 0.35,
     metalness: 0.15,
-    transparent: true,
-    opacity: 0.88
+    clearcoat: 0.45
   });
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 0.78, 20), bodyMat);
-  torso.position.y = 0.72;
+  // Smooth spline-interpolated Mii bell torso matching full Miis
+  const torsoPts = new THREE.SplineCurve([
+    new THREE.Vector2(0.001, 0.0),
+    new THREE.Vector2(0.26, 0.0),
+    new THREE.Vector2(0.32, 0.06),
+    new THREE.Vector2(0.305, 0.2),
+    new THREE.Vector2(0.27, 0.36),
+    new THREE.Vector2(0.215, 0.52),
+    new THREE.Vector2(0.14, 0.61),
+    new THREE.Vector2(0.001, 0.635)
+  ]).getPoints(24);
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 48), bodyMat);
+  torso.scale.set(1.05, 1, 0.88);
+  torso.position.y = 0.50;
   torso.castShadow = true;
   root.add(torso);
 
-  for (const sx of [-0.13, 0.13]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 8, 12), bodyMat);
-    leg.position.set(sx, 0.21, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.104, 0.16, 24), accentMat);
+  neck.position.y = 1.16;
+  root.add(neck);
+
+  // Smooth legs + sculpted sneakers + floating mystery hands
+  const legGeo = new THREE.CapsuleGeometry(0.082, 0.34, 12, 22);
+  const shoeGeo = buildMinimalShoeGeo(THREE);
+  const handGeo = new THREE.SphereGeometry(0.102, 24, 18);
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(legGeo, accentMat);
+    leg.position.set(sx * 0.128, 0.27, 0);
     leg.castShadow = true;
     root.add(leg);
+
+    const shoe = new THREE.Mesh(shoeGeo, bodyMat);
+    shoe.position.set(sx * 0.128, 0.0, 0);
+    shoe.castShadow = true;
+    root.add(shoe);
+
+    const hand = new THREE.Mesh(handGeo, bodyMat);
+    hand.position.set(sx * 0.44, 0.78, 0.06);
+    hand.castShadow = true;
+    root.add(hand);
   }
 
+  // Crisp high-res glowing "?" head decal on a smooth 48x36 sphere
   const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 256;
+  cv.width = 512;
+  cv.height = 512;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = new THREE.Color(tint).lerp(new THREE.Color('#352a54'), 0.42).getStyle();
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 148px system-ui, sans-serif';
+  ctx.fillStyle = baseCol.getStyle();
+  ctx.fillRect(0, 0, 512, 512);
+  const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 175);
+  grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(256, 256, 140, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('?', 128, 134);
+  ctx.font = `230px 'Lilita One', system-ui, sans-serif`;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 20;
+  ctx.strokeStyle = 'rgba(20,8,56,0.45)';
+  ctx.strokeText('?', 256, 266);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('?', 256, 266);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const headMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.1 });
-  const headGeo = new THREE.SphereGeometry(0.50, 28, 22);
+  tex.anisotropy = 8;
+  const headMat = applyGlossyRim(
+    new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.24, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.16 }),
+    0.4
+  );
+  const headGeo = new THREE.SphereGeometry(0.47, 48, 36);
   const pos = headGeo.attributes.position;
   const uv = headGeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     if (z > 0) {
       const u = 0.5 + Math.atan2(x, z) / Math.PI;
-      const v = 0.5 + Math.asin(Math.max(-1, Math.min(1, y / 0.50))) / Math.PI;
+      const v = 0.5 + Math.asin(Math.max(-1, Math.min(1, y / 0.47))) / Math.PI;
       uv.setXY(i, u, v);
     } else {
       uv.setXY(i, 0.02, 0.02);

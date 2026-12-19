@@ -26,7 +26,7 @@
       coverTimer = setTimeout(() => (wipe.hide = false), x.big ? 520 : 370);
     }
     timer = setTimeout(() => (show = null), x.kind === 'curtain' ? 2900 : x.big ? 1500 : 1050);
-    try { sfx.whoosh(); } catch { /* sound is optional */ }
+    try { (x.kind === 'wipe' ? sfx.stageWipe : sfx.whoosh)(); } catch { /* sound is optional */ }
   }
 
   // The round counter of the mode on screen (or of Party Mix between mini games).
@@ -54,9 +54,25 @@
         play({ kind: 'curtain' });
         return;
       }
+      // Returning to the lobby from a game or end screen: smooth studio wipe back home.
+      if (now.phase === 'lobby' && a.phase !== 'lobby') {
+        play({ kind: 'wipe', color: '#4a2bb8', icon: '🎉', title: 'Party Pit Studio', sub: 'Pick the next game!' });
+        return;
+      }
+      if (now.phase === 'teamdraw' && a.phase !== 'teamdraw') {
+        play({ kind: 'wipe', color: '#2f8cff', icon: '🎽', title: 'Team Time!', sub: 'Meet the squads' });
+        return;
+      }
       if (now.phase === 'intro' && a.phase !== 'intro') {
         const m = MODES[now.game];
         if (m) play({ kind: 'wipe', big: true, color: m.color, icon: m.icon, title: m.name, sub: m.tagline });
+        return;
+      }
+      // Leaving intro / teamdraw / lobby into the first live round: punchy broadcast wipe
+      // that cleanly covers the 3D studio mount so the stage sweeps in already rendered.
+      if (['lobby', 'teamdraw', 'intro'].includes(a.phase) && !['lobby', 'teamdraw', 'intro', 'end'].includes(now.phase)) {
+        const m = MODES[now.sub || now.game];
+        if (m) play({ kind: 'wipe', color: m.color, icon: m.icon, title: 'Showtime!', sub: m.name });
         return;
       }
       if (['lobby', 'teamdraw', 'intro', 'end'].includes(now.phase)) return;
@@ -117,15 +133,29 @@
   }
   .b1 { background: color-mix(in srgb, var(--c) 55%, #fff); animation-delay: 0s; }
   .b2 { background: color-mix(in srgb, var(--c) 70%, #000); animation-delay: 0.05s; }
-  .b3 { background: var(--c); animation-delay: 0.1s; display: grid; place-items: center; }
+  .b3 {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 45%, color-mix(in srgb, var(--c) 72%, #120636) 100%);
+    animation-delay: 0.1s; display: grid; place-items: center; overflow: hidden;
+  }
+  .b3::before {
+    content: ''; position: absolute; inset: -30%;
+    background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.26) 49%, rgba(255, 255, 255, 0.05) 58%, transparent 66%);
+    animation: sheen var(--d) ease-in-out both; animation-delay: 0.12s;
+  }
+  @keyframes sheen { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
   @keyframes wipe {
     0% { transform: skewX(-14deg) translateX(-110%); }
     34%, 64% { transform: skewX(-14deg) translateX(0); }
     100% { transform: skewX(-14deg) translateX(110%); }
   }
   .label {
+    position: relative; z-index: 1;
     transform: skewX(14deg); display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center;
     animation: label var(--d) cubic-bezier(0.2, 1.6, 0.4, 1) both; animation-delay: 0.1s;
+  }
+  .label::before {
+    content: ''; position: absolute; width: 420px; height: 420px; border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 68%);
   }
   @keyframes label {
     0%, 22% { transform: skewX(14deg) scale(0.3) rotate(-8deg); opacity: 0; }

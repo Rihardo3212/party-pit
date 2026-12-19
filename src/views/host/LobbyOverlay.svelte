@@ -150,8 +150,8 @@
   }
   .rcard.dim { opacity: 0.5; filter: grayscale(0.75); }
   .rcard.empty-r {
-    border: 2px dashed rgba(255, 255, 255, 0.22);
-    background: rgba(20, 10, 56, 0.45);
+    border: 2px dashed rgba(255, 255, 255, 0.28);
+    background: rgba(20, 10, 58, 0.72);
     box-shadow: none;
   }
   .rcard:hover .pctrl, .rcard:focus-within .pctrl { opacity: 1; }

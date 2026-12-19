@@ -65,12 +65,14 @@ export function buildQuiz() {
       let tw = 0;
       ch.tex.redraw((c, w, h) => {
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillStyle = color === C.sun ? C.paperInk : '#fff';
-        fitText(c, label, w - 120, 62);
+        const darkText = color === C.sun;
+        if (!darkText) { c.shadowColor = 'rgba(15,6,45,0.55)'; c.shadowOffsetY = 3; }
+        c.fillStyle = darkText ? C.paperInk : '#fff';
+        fitText(c, label, w - 180, 56);
         tw = c.measureText(label).width;
-        c.fillText(label, w / 2, h / 2 + 3);
+        c.fillText(label, w / 2, h / 2 + 2);
       });
-      ch.w = Math.max(0.95, tw / PX + 0.5);
+      ch.w = Math.max(1.15, Math.min(1100 / PX, tw / PX + 0.78));
       // Crop the label to the pill, so it never covers the other pill's text
       const f = Math.min(1, ch.w / (1100 / PX));
       ch.d.scale.x = f;

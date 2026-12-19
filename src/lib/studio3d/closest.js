@@ -4,14 +4,16 @@
 // lock-in / result status lines.
 import {
   THREE, FONT, BODY, C,
-  rbox, canvasTex, rr, fitText, decal, disposeTree,
+  rbox, canvasTex, rr, fitText, decal,
+  shockwaveRing, sparkleBurst, disposeTree,
   clamp01, easeOutBack,
   metal, satin, lacquer, chrome, glow
 } from './kit.js';
 import { buildQuiz, confetti } from './quiz.js';
 import { T, formatNum, questionById } from '../../engine/closest.js';
 
-const CYAN = '#06b6d4';
+const CYAN = '#0891b2';
+const CYAN_GLOW = '#06b6d4';
 const QUIZ_Y = 2.95;
 const LINE_Y = 3.06;
 const LINE_Z = -0.58;
@@ -59,30 +61,34 @@ function buildNumberLine() {
   body.add(frame, recess);
 
   // Glowing top and bottom accent strips (tinted per phase / double points)
-  const trimMat = glow(CYAN, 1.35);
+  const trimMat = glow(CYAN_GLOW, 1.35);
   const topTrim = rbox(BOARD_W - 0.36, 0.055, 0.05, 0.025, trimMat);
   topTrim.position.set(0, BOARD_H / 2 - 0.06, 0.04);
   const botTrim = rbox(BOARD_W - 0.36, 0.055, 0.05, 0.025, trimMat);
   botTrim.position.set(0, -BOARD_H / 2 + 0.06, 0.04);
   body.add(topTrim, botTrim);
 
-  // Chrome rail + glowing core bar + end caps + instanced ticks
+  // High-poly chrome rail + glowing core bar + sculpted beveled end housings + instanced ticks
   const railMat = chrome('#eef0ff');
-  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, RAIL_W, 18), railMat);
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, RAIL_W, 32), railMat);
   rail.rotation.z = Math.PI / 2;
   rail.position.set(0, RAIL_Y, 0.1);
-  const railGlowMat = glow(CYAN, 0.95);
+  const railGlowMat = glow(CYAN_GLOW, 0.95);
   const railGlow = rbox(RAIL_W, 0.04, 0.04, 0.02, railGlowMat);
   railGlow.position.set(0, RAIL_Y, 0.06);
   body.add(rail, railGlow);
 
-  const capGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.13, 24);
-  const capMat = lacquer(CYAN);
+  const collarGeo = new THREE.TorusGeometry(0.125, 0.026, 14, 32);
+  const capGeo = new THREE.CylinderGeometry(0.115, 0.125, 0.14, 32);
+  const capMat = lacquer(CYAN_GLOW);
   for (const sx of [-1, 1]) {
+    const cx = sx * (RAIL_W / 2 + 0.04);
     const cap = new THREE.Mesh(capGeo, capMat);
     cap.rotation.x = Math.PI / 2;
-    cap.position.set(sx * (RAIL_W / 2 + 0.04), RAIL_Y, 0.1);
-    body.add(cap);
+    cap.position.set(cx, RAIL_Y, 0.1);
+    const collar = new THREE.Mesh(collarGeo, railMat);
+    collar.position.set(cx, RAIL_Y, 0.13);
+    body.add(cap, collar);
   }
 
   const TICK_N = 11;
@@ -119,19 +125,21 @@ function buildNumberLine() {
 
   const puck = new THREE.Group();
   puck.position.set(0, RAIL_Y, 0.15);
-  const puckRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 32), chrome());
+  const puckRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.12, 40), chrome());
   puckRing.rotation.x = Math.PI / 2;
-  const puckCore = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 32), lacquer(C.sun));
+  const puckBevel = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.028, 14, 40), chrome('#ffffff'));
+  puckBevel.position.z = 0.055;
+  const puckCore = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.14, 40), lacquer(C.sun));
   puckCore.rotation.x = Math.PI / 2;
-  const puckTex = canvasTex(128, 128, (c, w, h) => {
+  const puckTex = canvasTex(256, 256, (c, w, h) => {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = C.paperInk;
-    c.font = `92px ${FONT}`;
-    c.fillText('?', w / 2, h / 2 + 5);
+    c.font = `182px ${FONT}`;
+    c.fillText('?', w / 2, h / 2 + 10);
   });
   const puckDecal = decal(0.32, 0.32, puckTex);
-  puckDecal.position.z = 0.08;
-  puck.add(puckRing, puckCore, puckDecal);
+  puckDecal.position.z = 0.082;
+  puck.add(puckRing, puckBevel, puckCore, puckDecal);
   guessGroup.add(puck);
 
   // Reveal mode: dynamic guess pills, beads, stems, and the big glowing green answer flag
@@ -250,10 +258,10 @@ function buildNumberLine() {
       const val = `${fmt(p.n)}${badge}`;
       const label = compact ? val : `${p.name} · ${val}`;
 
-      measureCtx.font = `800 54px ${BODY}`;
+      measureCtx.font = `800 52px ${BODY}`;
       const tw = measureCtx.measureText(label).width;
-      const pw = Math.max(1.25, Math.min(compact ? 1.6 : 2.65, tw / PILL_PX + 0.42));
-      const ph = 0.36;
+      const pw = Math.max(1.38, Math.min(compact ? 1.7 : 2.8, tw / PILL_PX + 0.58));
+      const ph = 0.37;
 
       let px = Math.max(-halfSpan + pw / 2, Math.min(halfSpan - pw / 2, rx));
       let row = 0;
@@ -269,9 +277,13 @@ function buildNumberLine() {
       const mg = new THREE.Group();
       revealGroup.add(mg);
 
-      // Bead on the 3D rail at the exact guess value
-      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), lacquer(p.color));
+      // High-poly bead + chrome collar on the 3D rail at the exact guess value
+      const bead = new THREE.Group();
       bead.position.set(rx, RAIL_Y, 0.14);
+      bead.add(
+        new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), lacquer(p.color)),
+        new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.018, 10, 28), railMat)
+      );
       mg.add(bead);
 
       // Stem connecting the bead on the rail to the bottom of the pill
@@ -291,15 +303,15 @@ function buildNumberLine() {
       pill.position.set(px, py, 0.14 + row * 0.03);
       const box = rbox(pw, ph, 0.11, 0.16, satin(p.color, { opacity: p.best ? 1 : 0.72, transparent: !p.best }));
       pill.add(box);
-      const cw = Math.max(280, Math.round(pw * PILL_PX));
-      const ch = 104;
+      const cw = Math.max(320, Math.round(pw * PILL_PX));
+      const ch = 112;
       const tex = canvasTex(cw, ch, (x, w, h) => {
         if (p.spot) {
           x.strokeStyle = C.sun; x.lineWidth = 8;
-          rr(x, 6, 6, w - 12, h - 12, 36); x.stroke();
+          rr(x, 6, 6, w - 12, h - 12, 38); x.stroke();
         }
         x.textAlign = 'center'; x.textBaseline = 'middle';
-        fitText(x, label, w - 36, 56, BODY, '800');
+        fitText(x, label, w - 64, 52, BODY, '800');
         x.lineJoin = 'round'; x.lineWidth = 10; x.strokeStyle = 'rgba(18,8,50,0.75)';
         x.strokeText(label, w / 2, h / 2 + 2);
         x.fillStyle = '#ffffff';
@@ -331,7 +343,7 @@ function buildNumberLine() {
     const ax = sorted.length ? toX(c.answer) : 0;
     const ansLabel = `✅ ${fmt(c.answer)}${unitText}`;
     measureCtx.font = `86px ${FONT}`;
-    const aw = Math.max(2.1, Math.min(5.2, measureCtx.measureText(ansLabel).width / 210 + 0.65));
+    const aw = Math.max(2.35, Math.min(5.5, measureCtx.measureText(ansLabel).width / 210 + 0.88));
     const fx = Math.max(-halfSpan + aw / 2, Math.min(halfSpan - aw / 2, ax));
 
     const ag = new THREE.Group();
@@ -353,10 +365,10 @@ function buildNumberLine() {
     const fw = Math.max(512, Math.round(aw * 240));
     const fh = 128;
     const fTex = canvasTex(fw, fh, (x, w, h) => {
-      x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 7;
+      x.strokeStyle = 'rgba(255,255,255,0.72)'; x.lineWidth = 7;
       rr(x, 6, 6, w - 12, h - 12, 42); x.stroke();
       x.textAlign = 'center'; x.textBaseline = 'middle';
-      fitText(x, ansLabel, w - 56, 80);
+      fitText(x, ansLabel, w - 92, 74);
       x.lineJoin = 'round'; x.lineWidth = 11; x.strokeStyle = 'rgba(6,48,20,0.75)';
       x.strokeText(ansLabel, w / 2, h / 2 + 4);
       x.fillStyle = '#ffffff';
@@ -445,6 +457,8 @@ export function buildScreen(scene) {
   root.add(line.group);
 
   const party = confetti(scene);
+  const answerWave = shockwaveRing(scene, { maxRadius: 2.5, dur: 0.8 });
+  const answerSpark = sparkleBurst(scene, { count: 48, dur: 1.25, spread: 2.2 });
   const st = { qSig: '', burst: null };
   const burstPos = new THREE.Vector3();
 
@@ -470,16 +484,21 @@ export function buildScreen(scene) {
       [c.year ? '📅 Answer with a year' : `🔢 Answer in ${c.unit}`, CYAN],
       c.double ? [`⚡ Q${c.round}/${c.rounds} · 2× points!`, C.red] : [`Question ${c.round} of ${c.rounds}`, C.sun]
     ]);
-    quiz.setMarquee(c.double ? C.red : CYAN, !reveal);
+    quiz.setMarquee(c.double ? C.red : CYAN_GLOW, !reveal);
     quiz.setRing(!reveal && c.until ? c.until - now : null, T.guess + T.intro);
 
     if (reveal) {
       line.setReveal(s, c, q, t);
-      const anyWon = Object.values(c.gained || {}).some((p) => p > 0);
-      if (anyWon && st.burst !== qsig) {
+      if (st.burst !== qsig) {
         st.burst = qsig;
         line.answerWorld(burstPos);
-        party.fire(burstPos, t + line.answerDelay);
+        const fireAt = t + line.answerDelay;
+        answerWave.fire(burstPos, C.green, fireAt, { flat: false });
+        const anyWon = Object.values(c.gained || {}).some((p) => p > 0);
+        if (anyWon) {
+          party.fire(burstPos, fireAt);
+          answerSpark.fire(burstPos, C.sun, fireAt);
+        }
       }
     } else {
       line.setGuess(c, t);
@@ -489,13 +508,17 @@ export function buildScreen(scene) {
   function tick(t, still = false) {
     quiz.tick(t, still);
     line.tick(t, still);
-    if (!still) party.tick(t);
+    if (!still) {
+      party.tick(t);
+      answerWave.tick(t);
+      answerSpark.tick(t);
+    }
   }
 
   return {
     update,
     tick,
-    dispose() { quiz.dispose(); line.dispose(); }
+    dispose() { quiz.dispose(); line.dispose(); answerWave.dispose(); answerSpark.dispose(); }
   };
 }
 

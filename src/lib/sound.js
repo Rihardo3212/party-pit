@@ -169,5 +169,28 @@ export const sfx = {
   },
   react: () => tone(900 + Math.random() * 500, 0, 0.08, 'sine', 0.07, 1500),
   // falling whistle + thunk, for a map pin landing
-  pinDrop: () => { tone(1500, 0, 0.32, 'sine', 0.1, 450); tone(170, 0.3, 0.16, 'sine', 0.32, 60); hiss(0.3, 0.08, 0.12, 'lowpass', 1200); }
+  pinDrop: () => { tone(1500, 0, 0.32, 'sine', 0.1, 450); tone(170, 0.3, 0.16, 'sine', 0.32, 60); hiss(0.3, 0.08, 0.12, 'lowpass', 1200); },
+  // Studio-grade broadcast wipe: silky air sweep + warm harmonic sparkle chord
+  stageWipe: () => {
+    hiss(0, 0.48, 0.18, 'bandpass', 320, 3400, 1.4);
+    hiss(0.08, 0.36, 0.1, 'highpass', 2400, 5200, 0.9);
+    tone(140, 0, 0.24, 'sine', 0.16, 260);
+    [523.25, 659.25, 783.99, 1174.66].forEach((f, i) => tone(f, 0.05 + i * 0.035, 0.34, 'sine', 0.065));
+  },
+  // Crisp tactile broadcast detent + bright shimmer when switching games in the lobby
+  modeSwitch: () => {
+    tone(320, 0, 0.045, 'triangle', 0.14, 520);
+    tone(783.99, 0.03, 0.16, 'sine', 0.11, 1046.5);
+    tone(1567.98, 0.06, 0.24, 'sine', 0.055);
+  },
+  // Joyful ascending chime + bell sparkle when a player finishes making their 3D character
+  playerReady: () => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.055, 0.28, 'triangle', 0.11));
+    tone(2093, 0.22, 0.42, 'sine', 0.055);
+  },
+  // Dramatic warm studio swell + crystalline accent
+  spotlight: () => {
+    tone(110, 0, 0.38, 'sine', 0.18, 165);
+    tone(880, 0.06, 0.32, 'sine', 0.08, 1318.5);
+  }
 };

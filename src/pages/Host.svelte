@@ -236,7 +236,11 @@
     const fansOf = (x) => Object.values(x.audience || {}).map((f) => f.fan || '').join();
     if (count(b.audience) > count(a.audience)) sfx.bloop();
     else if (fansOf(b) !== fansOf(a)) sfx.react();
-    if (b.settings.game !== a.settings.game && b.phase === 'lobby') sfx.pop();
+    if (b.settings.game !== a.settings.game && b.phase === 'lobby') sfx.modeSwitch();
+    if (b.phase === 'lobby' && a.phase === 'lobby') {
+      const newlyReady = b.order.some((id) => b.players[id]?.ready && !a.players[id]?.ready);
+      if (newlyReady) sfx.playerReady();
+    }
 
     // Leftover confetti must not rain over the next question (fresh confetti for this moment stays).
     if (a.phase !== b.phase && b.phase !== 'end') fx.calm();
@@ -998,6 +1002,12 @@
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible, .stage header :global(.menu.open .icon-btn) { opacity: 1; }
   .stage header .code { font-size: 1rem; background: none; color: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; padding: 0; }
   .stage header .code b { color: rgba(255, 255, 255, 0.8); }
+  .lobby-studio header .code {
+    background: rgba(22, 10, 62, 0.82); color: rgba(255, 255, 255, 0.9);
+    padding: 0.22rem 0.78rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(6px);
+  }
+  .lobby-studio header .code b { color: #ffd23f; }
   .stage header .home { opacity: 0.6; }
   .stage .footer { color: rgba(255, 255, 255, 0.6); }
 
