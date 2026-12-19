@@ -307,3 +307,7 @@ export function party(s) {
   if (s.phase === 'sdfwin' && f?.winner) return { key: 'win', delay: 0.2, len: 6 };
   return null;
 }
+
+/** The camera: close on the question sign while everyone answers (back out wide for the answer). */
+const CLOSE = new Set(['sdq', 'sdfq']);
+export const shot = (s) => (CLOSE.has(s.phase) ? 'close' : 'wide');

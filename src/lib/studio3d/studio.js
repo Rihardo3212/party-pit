@@ -9,12 +9,19 @@ import { isChar } from '../character.js';
 import { buildSet } from './set.js';
 import { podium } from './podium.js';
 
-const CAM = { pos: new THREE.Vector3(0, 3.7, 15.4), look: new THREE.Vector3(0, 3.15, 0) };
+// Camera shots: the whole stage, and a close-up on the question sign. Each game says which
+// one it wants (game.shot(s)); the camera glides between them like a studio camera on a crane.
+const SHOTS = {
+  wide: { pos: new THREE.Vector3(0, 3.7, 15.4), look: new THREE.Vector3(0, 3.15, 0) },
+  close: { pos: new THREE.Vector3(0, 4.45, 9.7), look: new THREE.Vector3(0, 4.6, -0.8) }
+};
+const MOVE = 1.6; // seconds a camera move takes
+const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 export class Studio {
   /**
    * game: a game module (./board.js, ./wedge.js, ./showdown.js):
-   *   { buildScreen(scene), podiums(s), party(s), pies?(s), stars?(s) }.
+   *   { buildScreen(scene), podiums(s), party(s), shot?(s) ('wide' | 'close'), pies?(s), stars?(s) }.
    * opts.onSlow(): this screen is too slow for 3D, show 2D instead.
    * opts.onAnchor({x, y}): the spot just above Lewis's hat, in container pixels (his speech bubble).
    * opts.voice(): { on, speaking, level } of Lewis right now.
@@ -38,6 +45,8 @@ export class Studio {
     this.anchor = { x: -1, y: -1 };
     this.v = new THREE.Vector3();
     this.party = { key: null, from: 0, until: 0 };
+    this.shot = { name: 'wide', at: -99, dir: 1, from: { pos: SHOTS.wide.pos.clone(), look: SHOTS.wide.look.clone() } };
+    this.base = { pos: SHOTS.wide.pos.clone(), look: SHOTS.wide.look.clone() };
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
@@ -86,6 +95,11 @@ export class Studio {
     // Big moments: the whole studio flashes and the crowd jumps up
     const p = this.game.party(s);
     if (p && p.key !== this.party.key) this.party = { key: p.key, from: t + (p.delay || 0), until: t + (p.delay || 0) + p.len };
+    // Camera: start a move from wherever it is now
+    const shot = SHOTS[this.game.shot?.(s)] ? this.game.shot(s) : 'wide';
+    if (shot !== this.shot.name) {
+      this.shot = { name: shot, at: t, dir: shot === 'close' ? 1 : -1, from: { pos: this.base.pos.clone(), look: this.base.look.clone() } };
+    }
   }
 
   layout(s) {
@@ -135,17 +149,27 @@ export class Studio {
 
   camera(t) {
     const cam = this.r.camera;
-    // Keep the whole stage in frame on narrower windows: pull back
+    const still = this.still;
+    // Where the shot is right now: gliding from the last spot to the new shot, on a gentle arc
+    const sh = this.shot, to = SHOTS[sh.name];
+    const m = still ? 1 : easeInOut(clamp01((t - sh.at) / MOVE));
+    const { pos, look } = this.base;
+    pos.lerpVectors(sh.from.pos, to.pos, m);
+    look.lerpVectors(sh.from.look, to.look, m);
+    pos.x += Math.sin(Math.PI * m) * 1.1 * sh.dir;
+    pos.y += Math.sin(Math.PI * m) * 0.35;
+    const close = sh.name === 'close' ? m : 1 - m;
+    // Keep the whole picture in frame on narrower windows: pull back
     const back = Math.max(1, (16 / 9) / cam.aspect);
-    const k = this.still ? 0 : 1 - easeOutCubic(clamp01(t / 2.6));
-    const amt = this.still ? 0 : 0.35;
-    const p = CAM.pos, l = CAM.look;
+    // The opening crane move, and a slow drift (less in the close-up)
+    const k = still ? 0 : 1 - easeOutCubic(clamp01(t / 2.6));
+    const amt = still ? 0 : 0.35 - close * 0.25;
     cam.position.set(
-      p.x + Math.sin(t * 0.23) * amt + k * -6,
-      p.y + Math.sin(t * 0.31) * amt * 0.3 + k * 5 + (back - 1) * 1.2,
-      l.z + (p.z - l.z) * back + k * 6
+      pos.x + Math.sin(t * 0.23) * amt + k * -6,
+      pos.y + Math.sin(t * 0.31) * amt * 0.3 + k * 5 + (back - 1) * 1.2,
+      look.z + (pos.z - look.z) * back + k * 6
     );
-    cam.lookAt(l.x, l.y + k * 1.5, l.z);
+    cam.lookAt(look.x, look.y + k * 1.5, look.z);
   }
 
   trackAnchor() {
@@ -154,9 +178,11 @@ export class Studio {
     host.bubbleWorld(this.v).project(this.r.camera);
     const w = this.container.clientWidth, h = this.container.clientHeight;
     const x = (this.v.x * 0.5 + 0.5) * w, y = (-this.v.y * 0.5 + 0.5) * h;
-    if (Math.abs(x - this.anchor.x) > 1 || Math.abs(y - this.anchor.y) > 1) {
-      this.anchor = { x, y };
-      this.opts.onAnchor({ x, y });
+    // Off screen (the close-up): his bubble goes to the corner instead
+    const off = x < 30 || x > w - 30 || y < 160 || y > h;
+    if (off !== this.anchor.off || (!off && (Math.abs(x - this.anchor.x) > 1 || Math.abs(y - this.anchor.y) > 1))) {
+      this.anchor = { x, y, off };
+      this.opts.onAnchor({ x, y, off });
     }
   }
 

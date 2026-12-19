@@ -297,3 +297,6 @@ export function party(s) {
   return null;
 }
 
+/** The camera: close on the question sign while a question is open (back out wide when someone buzzes, and for the answer). */
+const CLOSE = new Set(['question', 'finalQ']);
+export const shot = (s) => (CLOSE.has(s.phase) ? 'close' : 'wide');

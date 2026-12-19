@@ -941,7 +941,10 @@
   {#if studioOn}
     <!-- In the studio Lewis stands at his desk in 3D; his bubble hangs beside his head. -->
     {#if showLewis && lewis.speaking && studio3d.anchor}
-      {#key lewis.text}<div class="says studio-says" style:left="{studio3d.anchor.x - 90}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>{/key}
+      {#key lewis.text}
+        {#if studio3d.anchor.off}<div class="says studio-says corner">{lewis.text}</div>
+        {:else}<div class="says studio-says" style:left="{studio3d.anchor.x - 90}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>{/if}
+      {/key}
     {/if}
   {:else}
   <div class="dock" class:host={showLewis} class:round class:compact>
@@ -1046,6 +1049,9 @@
     max-width: 290px; font-size: 1.15rem; border-radius: 22px;
   }
   .says.studio-says::before { left: 78px; bottom: -14px; width: 24px; height: 16px; clip-path: polygon(0 0, 100% 0, 30% 100%); }
+  /* Lewis is out of the shot (close-up): his bubble sits in the bottom corner */
+  .says.studio-says.corner { left: 18px; top: auto; bottom: 18px; transform: none; animation-name: says-in; transform-origin: 0 100%; }
+  .says.studio-says.corner::before { display: none; }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
   @keyframes says-in-up { from { transform: translateY(-100%) scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }

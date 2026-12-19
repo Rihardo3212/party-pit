@@ -152,3 +152,6 @@ export function party(s) {
   return null;
 }
 
+/** The camera: close on the question sign while everyone answers (back out wide for the answer). */
+const CLOSE = new Set(['wq']);
+export const shot = (s) => (CLOSE.has(s.phase) ? 'close' : 'wide');
