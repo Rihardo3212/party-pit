@@ -3,7 +3,7 @@
 // buildSet(scene) adds it all and returns tick(t, mode) to animate it; mode 'party' is the
 // big moment (everything flashes, the crowd jumps up).
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { THREE, pattern, gloss, glow, rbox, canvasTex, decal, beam, bulbChain, FONT, lacquer, satin, metal, chrome, matte, felt } from './kit.js';
+import { THREE, pattern, gloss, glow, rbox, canvasTex, rr, decal, beam, bulbChain, FONT, lacquer, satin, metal, chrome, matte, felt } from './kit.js';
 
 /* ---------- the whole set ---------- */
 
@@ -653,40 +653,224 @@ function buildLewis() {
 
 function buildHostDesk() {
   const g = new THREE.Group();
-  const desk = rbox(1.9, 1.15, 0.9, 0.16, lacquer('#3b28b0', { metalness: 0.45, roughness: 0.38, roughnessMap: pattern('flake') }));
-  desk.position.y = 0.575;
-  g.add(desk);
-  const topper = rbox(2.05, 0.14, 1.05, 0.06, metal('#ffcf3a', { roughness: 0.3 }));
-  topper.position.y = 1.19;
-  g.add(topper);
-  const logo = canvasTex(640, 300, (x, w, h) => {
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `130px ${FONT}`;
-    x.lineWidth = 18; x.lineJoin = 'round'; x.strokeStyle = '#ff3b4f';
-    x.strokeText('PARTY', w / 2, 95); x.fillStyle = '#fff'; x.fillText('PARTY', w / 2, 95);
-    x.strokeStyle = '#c99a10'; x.strokeText('PIT', w / 2, 215); x.fillStyle = '#ffd23f'; x.fillText('PIT', w / 2, 215);
-  });
-  const d = decal(1.6, 0.75, logo);
-  d.position.set(0, 0.6, 0.46);
-  g.add(d);
-  const pts = [];
-  for (let i = 0; i < 15; i++) pts.push(new THREE.Vector3(-0.84 + i * 0.12, 0.12, 0.47));
-  const bulbs = bulbChain(pts, { size: 0.04, colors: ['#ffe9a0'], every: 3, speed: 5 });
-  g.add(bulbs);
+  const CZ = -0.32; // shared centre for both Lewis and his wrap-around booth
 
+  const shellMat = lacquer('#2c1c8e', { metalness: 0.38, roughness: 0.36, bumpMap: pattern('ribs'), bumpScale: 2.2 });
+  const darkInner = satin('#160a42', { roughness: 0.72 });
+  const goldMat = metal('#ffcf3a', { roughness: 0.26 });
+  const chromeMat = chrome('#e6e2ff', { roughness: 0.14 });
+  const floorLed = glow('#3ec8ff', 1.35);
+  const basinGlow = glow('#1cb8e8', 1.25);
+
+  const ARC = Math.PI * 1.24;
+  const A0 = -ARC / 2;
+
+  // Helper: build a smooth beveled C-arc slab in XZ centred at (0, y, CZ)
+  function arcSlab(rIn, rOut, depth, bevel, arcHalf, mat) {
+    const sh = new THREE.Shape();
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const a = -arcHalf + (i / steps) * (arcHalf * 2);
+      const x = Math.sin(a) * rOut, y = Math.cos(a) * rOut;
+      if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const a = -arcHalf + (i / steps) * (arcHalf * 2);
+      sh.lineTo(Math.sin(a) * rIn, Math.cos(a) * rIn);
+    }
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, {
+      depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4
+    });
+    geo.rotateX(Math.PI / 2); // 2D +Y -> 3D +Z (front), +Z extrusion -> -Y (down)
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  function frontArcTorus(r, tube, arc, mat) {
+    const geo = new THREE.TorusGeometry(r, tube, 12, 48, arc);
+    geo.rotateZ(Math.PI / 2 - arc / 2);
+    geo.rotateX(Math.PI / 2);
+    return new THREE.Mesh(geo, mat);
+  }
+
+  // Stepped circular base plinth + glowing cyan under-trim reflecting in the mirror floor
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.17, 1.27, 0.14, 48, 1, false, A0, ARC), metal('#231668', { roughness: 0.38 }));
+  plinth.position.set(0, 0.07, CZ);
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const underLed = frontArcTorus(1.23, 0.024, ARC, floorLed);
+  underLed.position.set(0, 0.14, CZ);
+  g.add(underLed);
+
+  // Flared wrap-around ribbed lacquer front body
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.12, 0.94, 48, 1, false, A0, ARC), shellMat);
+  body.position.set(0, 0.61, CZ);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // Solid inner shelf / basin that Lewis sits inside, with a glowing watery-cyan waist collar
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.66, 40), darkInner);
+  basin.position.set(0, 0.33, CZ);
+  const basinRing = new THREE.Mesh(new THREE.TorusGeometry(0.915, 0.026, 12, 44), basinGlow);
+  basinRing.rotation.x = Math.PI / 2;
+  basinRing.position.set(0, 1.01, CZ);
+  g.add(basin, basinRing);
+
+  // Curved brushed-gold countertop (y = 1.10 top — leaves Lewis's red bow tie completely visible!)
+  const counter = arcSlab(0.92, 1.33, 0.075, 0.028, Math.PI * 0.64, goldMat);
+  counter.position.set(0, 1.1, CZ);
+  g.add(counter);
+
+  // Recessed dark satin writing pad inlay on the top of the curved counter
+  const pad = arcSlab(0.97, 1.24, 0.014, 0.004, Math.PI * 0.58, darkInner);
+  pad.position.set(0, 1.132, CZ);
+  g.add(pad);
+
+  // Curved brass molding trims framing the front badge area
+  for (const [r, y] of [[1.235, 0.97], [1.145, 0.29]]) {
+    const trim = frontArcTorus(r, 0.022, Math.PI * 0.96, goldMat);
+    trim.position.set(0, y, CZ);
+    g.add(trim);
+  }
+
+  // Curved front PARTY PIT broadcast badge wrapped tightly onto the desk arc
+  const logo = canvasTex(768, 340, (x, w, h) => {
+    x.fillStyle = 'rgba(18, 8, 56, 0.55)';
+    rr(x, 28, 18, w - 56, h - 36, 56);
+    x.fill();
+    x.strokeStyle = '#ffcf3a';
+    x.lineWidth = 10;
+    rr(x, 28, 18, w - 56, h - 36, 56);
+    x.stroke();
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `128px ${FONT}`;
+    x.lineWidth = 18;
+    x.lineJoin = 'round';
+    x.strokeStyle = '#ff3b4f';
+    x.strokeText('PARTY', w / 2, 118);
+    x.fillStyle = '#fff';
+    x.fillText('PARTY', w / 2, 118);
+    x.strokeStyle = '#b57f00';
+    x.strokeText('PIT', w / 2, 232);
+    x.fillStyle = '#ffd23f';
+    x.fillText('PIT', w / 2, 232);
+  });
+  const plaque = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.225, 1.155, 0.6, 36, 1, true, -0.58, 1.16),
+    new THREE.MeshStandardMaterial({ map: logo, transparent: true, roughness: 0.42, envMapIntensity: 0.25 })
+  );
+  plaque.position.set(0, 0.63, CZ);
+  g.add(plaque);
+
+  // Curved marquee bulbs seated in chrome sockets along the lower front curve
+  const pts = [];
+  const NB = 15;
+  const m4 = new THREE.Matrix4();
+  const sockets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.044, 10, 8), chromeMat, NB);
+  for (let i = 0; i < NB; i++) {
+    const a = -0.78 + (i / (NB - 1)) * 1.56;
+    const x = Math.sin(a) * 1.15;
+    const z = CZ + Math.cos(a) * 1.15;
+    pts.push(new THREE.Vector3(x, 0.21, z));
+    sockets.setMatrixAt(i, m4.makeTranslation(Math.sin(a) * 1.12, 0.21, CZ + Math.cos(a) * 1.12));
+  }
+  const bulbs = bulbChain(pts, { size: 0.036, colors: ['#ffe9a0'], every: 3, speed: 3.5 });
+  g.add(sockets, bulbs);
+
+  // Glossy deep-ocean slime oozing seamlessly from Lewis's waist across the gold rim (flanking the plaque cleanly)
+  const slimeMat = new THREE.MeshPhysicalMaterial({
+    color: '#1b5ac2', roughness: 0.08, metalness: 0.02,
+    emissive: '#062c70', emissiveIntensity: 0.28,
+    clearcoat: 0.65, clearcoatRoughness: 0.08, envMapIntensity: 0.45,
+    transparent: true, opacity: 0.92
+  });
+  const blobGeo = new THREE.SphereGeometry(1, 20, 14);
+  for (const [a, r, sx, sy, sz] of [
+    [-0.64, 0.96, 0.22, 0.032, 0.24],
+    [-0.66, 1.16, 0.24, 0.034, 0.20],
+    [-0.76, 1.24, 0.14, 0.030, 0.14],
+    [0.64, 1.02, 0.16, 0.028, 0.19],
+    [0.66, 1.22, 0.14, 0.028, 0.13],
+  ]) {
+    const b = new THREE.Mesh(blobGeo, slimeMat);
+    b.scale.set(sx, sy, sz);
+    b.position.set(Math.sin(a) * r, 1.132, CZ + Math.cos(a) * r);
+    b.rotation.y = a;
+    g.add(b);
+  }
+  for (const [ax, dropH, r] of [[-0.64, 0.21, 0.044], [-0.75, 0.13, 0.034], [0.66, 0.14, 0.036]]) {
+    const sx = Math.sin(ax) * 1.32, sz = CZ + Math.cos(ax) * 1.32;
+    const lip = new THREE.Mesh(new THREE.SphereGeometry(r * 0.95, 12, 10), slimeMat);
+    lip.scale.set(1.15, 0.7, 1.15);
+    lip.position.set(sx, 1.11, sz);
+    const run = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.62, dropH, 8, 12), slimeMat);
+    run.position.set(sx, 1.095 - dropH / 2, sz);
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), slimeMat);
+    bead.scale.set(0.95, 1.22, 0.95);
+    bead.position.set(sx, 1.075 - dropH, sz + 0.006);
+    g.add(lip, run, bead);
+  }
+
+  // Host cue cards fanned neatly on the left wing of the curved desk
+  const cardTex = canvasTex(128, 176, (x, w, h) => {
+    x.fillStyle = '#fffdf7';
+    rr(x, 4, 4, w - 8, h - 8, 14);
+    x.fill();
+    x.fillStyle = '#ff3b4f';
+    rr(x, 14, 14, w - 28, 22, 8);
+    x.fill();
+    x.fillStyle = '#c4bce0';
+    for (let i = 0; i < 4; i++) x.fillRect(16, 52 + i * 24, w - 32 - (i % 2) * 20, 10);
+  });
+  const cardMat = satin('#ffffff', { map: cardTex, roughness: 0.65 });
+  const cardGeo = new THREE.BoxGeometry(0.24, 0.012, 0.32);
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Mesh(cardGeo, cardMat);
+    c.position.set(-0.98 + i * 0.04, 1.14 + i * 0.012, CZ + 0.56 + i * 0.02);
+    c.rotation.y = 0.72 - i * 0.22;
+    c.castShadow = true;
+    g.add(c);
+  }
+
+  // Brass-bezeled "ON AIR" studio tally dome on the right wing (brightens when Lewis speaks!)
+  const tallyGroup = new THREE.Group();
+  tallyGroup.position.set(0.88, 1.135, CZ + 0.74);
+  const tallyBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.055, 24), goldMat);
+  tallyBase.position.y = 0.027;
+  const tallyMat = glow('#ff3b4f', 0.8);
+  const tallyDome = new THREE.Mesh(new THREE.SphereGeometry(0.082, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), tallyMat);
+  tallyDome.position.y = 0.052;
+  tallyGroup.add(tallyBase, tallyDome);
+  g.add(tallyGroup);
+
+  // Lewis nestled snugly inside the curved booth
   const lewis = buildLewis();
   lewis.group.scale.setScalar(0.95);
-  lewis.group.position.set(0, 0.62, -0.75);
+  lewis.group.position.set(0, 0.64, CZ);
   g.add(lewis.group);
+
   // Keep him lit with a real (invisible) light from the rig above, not a floating cone
-  const key = new THREE.SpotLight('#dfe9ff', 40, 14, 0.45, 0.6, 1.5);
+  const key = new THREE.SpotLight('#dfe9ff', 42, 14, 0.45, 0.6, 1.5);
   key.position.set(1.5, 7.5, 3.5);
-  key.target.position.set(0, 1.6, -0.6);
+  key.target.position.set(0, 1.6, CZ);
   g.add(key, key.target);
+
   const head = new THREE.Vector3(0.1, 2.55, 0);
   return {
     group: g,
-    tick: (t, voice) => { lewis.tick(t, voice); bulbs.tick(t); },
+    tick: (t, voice) => {
+      lewis.tick(t, voice);
+      bulbs.tick(t);
+      const speaking = !!voice?.speaking;
+      tallyMat.emissiveIntensity = speaking ? 2.6 + Math.sin(t * 10) * 0.6 : 0.75 + Math.sin(t * 2) * 0.15;
+      basinGlow.emissiveIntensity = speaking ? 1.8 + (voice.level || 0) * 1.2 : 1.15 + Math.sin(t * 1.8) * 0.15;
+    },
     /** Just above his hat, in the world (where his speech bubble hangs). */
     bubbleWorld: (out) => { lewis.group.updateWorldMatrix(true, false); return out.copy(head).applyMatrix4(lewis.group.matrixWorld); }
   };
