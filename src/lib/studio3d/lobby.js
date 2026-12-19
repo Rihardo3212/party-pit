@@ -1,7 +1,7 @@
-// Lobby in the 3D studio: an architectural overhead marquee sign displaying the selected game
-// (updating live with a pop & sparkle burst whenever the VIP switches modes), and sculpted
-// circular spotlight pedestals on the mirror floor where players stand as mystery "?" figures
-// while creating their character and pop into animated 3D Miis once ready.
+// Lobby in the 3D studio: a stage-mounted game-show centerpiece marquee (supported by
+// grounded studio columns with glowing trim, updating live when the VIP changes modes),
+// and illuminated beveled contestant stage risers on the mirror floor with built-in front
+// nameplates, spotlight cones, spinning VIP crown, and live 3D Mii characters.
 import {
   THREE, FONT, BODY, C,
   gloss, glow, metal, matte, lacquer, chrome, satin,
@@ -15,10 +15,10 @@ import { isChar, cleanChar } from '../character.js';
 import { MAX_SOLO, TEAMS } from '../room.js';
 import { MODES, GROUPS, MIX_GROUP_IDS, lengthOf } from '../modes.js';
 
-const MARQUEE_Y = 4.68;
-const MARQUEE_Z = -0.85;
-const SW = 7.9;
-const SH = 1.72;
+const MARQUEE_Y = 4.6;
+const MARQUEE_Z = -1.05;
+const SW = 8.1;
+const SH = 1.76;
 const RIM = 0.28;
 
 // Deepen mode colours so titles stay saturated and punchy on the brightly lit white marquee card
@@ -31,10 +31,10 @@ function legibleColor(hex) {
 
 function computeSpots(n, many) {
   if (!many) {
-    const xs = [-2.55, -0.85, 0.85, 2.55];
-    const zs = [2.85, 2.45, 2.45, 2.85];
+    const xs = [-2.6, -0.87, 0.87, 2.6];
+    const zs = [3.0, 2.6, 2.6, 3.0];
     const rots = [0.16, 0.05, -0.05, -0.16];
-    return Array.from({ length: n }, (_, i) => ({ x: xs[i] ?? 0, z: zs[i] ?? 2.5, rot: rots[i] ?? 0 }));
+    return Array.from({ length: n }, (_, i) => ({ x: xs[i] ?? 0, z: zs[i] ?? 2.6, rot: rots[i] ?? 0 }));
   }
   const frontN = Math.ceil(n / 2);
   const backN = n - frontN;
@@ -42,12 +42,12 @@ function computeSpots(n, many) {
   const spanF = Math.min(6.4, Math.max(2.8, (frontN - 1) * 1.25));
   for (let i = 0; i < frontN; i++) {
     const f = frontN === 1 ? 0 : i / (frontN - 1) - 0.5;
-    out.push({ x: f * spanF, z: 3.1 + Math.abs(f) * 0.4, rot: -f * 0.3 });
+    out.push({ x: f * spanF, z: 3.15 + Math.abs(f) * 0.4, rot: -f * 0.3 });
   }
   const spanB = Math.min(6.2, Math.max(2.4, (backN - 1) * 1.25));
   for (let i = 0; i < backN; i++) {
     const f = backN === 1 ? 0 : i / (backN - 1) - 0.5;
-    out.push({ x: f * spanB, z: 1.55 + Math.abs(f) * 0.35, rot: -f * 0.25 });
+    out.push({ x: f * spanB, z: 1.6 + Math.abs(f) * 0.35, rot: -f * 0.25 });
   }
   return out;
 }
@@ -57,28 +57,39 @@ function computeSpots(n, many) {
 function buildMarquee() {
   const g = new THREE.Group();
 
-  // Twin brushed-steel suspension struts hanging the marquee cleanly from the overhead rig
-  const steel = metal('#6c6496', { roughness: 0.36 });
+  // Grounded studio support pillars anchoring the centerpiece display to the stage deck
+  // (clear of the top StudioBanner so nothing pokes behind the broadcast banner!)
+  const pillarMat = metal('#2f2278', { roughness: 0.42 });
   const bracketMat = chrome('#e4e0ff', { roughness: 0.14 });
+  const pillarGlowMat = glow('#8b7cf0', 1.35);
   for (const sx of [-1, 1]) {
-    const x = sx * (SW * 0.36);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 16), steel);
-    strut.position.set(x, SH / 2 + RIM + 1.45, -0.2);
-    const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 20), bracketMat);
-    clamp.position.set(x, SH / 2 + RIM + 0.06, -0.2);
-    g.add(strut, clamp);
+    const px = sx * (SW * 0.41);
+    const col = rbox(0.36, 4.1, 0.36, 0.08, pillarMat);
+    col.position.set(px, -SH / 2 - 1.9, -0.26);
+    const strip = rbox(0.06, 3.6, 0.06, 0.02, pillarGlowMat);
+    strip.position.set(px, -SH / 2 - 1.85, -0.07);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.14, 32), pillarMat);
+    foot.position.set(px, -MARQUEE_Y + 0.07, -0.26);
+    g.add(col, strip, foot);
   }
 
   const sign = new THREE.Group();
   g.add(sign);
 
-  // Sculpted outer brushed-metal frame, inner chrome bezel trim, and bright matte face
+  // Sculpted outer brushed-metal frame, chrome inner bezel, side accent fins, and bright matte face
   const back = rbox(SW + RIM * 2, SH + RIM * 2, 0.34, 0.28, metal('#3b2a8e', { roughness: 0.4 }));
   back.position.z = -0.2;
   const innerBezel = rbox(SW + 0.1, SH + 0.1, 0.22, 0.24, bracketMat);
   innerBezel.position.z = -0.02;
   const card = rbox(SW, SH, 0.24, 0.22, matte('#f5f2ff', { roughness: 0.72, envMapIntensity: 0.22 }));
   sign.add(back, innerBezel, card);
+
+  const finMat = glow('#ff3b4f', 1.45);
+  for (const sx of [-1, 1]) {
+    const fin = rbox(0.12, SH * 0.78, 0.16, 0.05, finMat);
+    fin.position.set(sx * (SW / 2 + RIM + 0.12), 0, -0.1);
+    sign.add(fin);
+  }
 
   const faceTex = canvasTex(2048, 440);
   const face = decal(SW - 0.16, (SW - 0.16) * 440 / 2048, faceTex, { roughness: 0.42 });
@@ -96,7 +107,7 @@ function buildMarquee() {
   badgeGroup.add(badgeBox, badgeDecal);
   sign.add(badgeGroup);
 
-  // Perimeter chasing bulbs seated in chrome sockets (two instanced meshes, zero overhead)
+  // Perimeter chasing bulbs seated in chrome sockets
   const perim = [];
   const bw = SW + RIM, bh = SH + RIM, step = 0.36;
   for (let x = -bw / 2; x <= bw / 2 + 0.01; x += step) perim.push([x, bh / 2], [x, -bh / 2]);
@@ -113,7 +124,7 @@ function buildMarquee() {
   });
   sign.add(sockets, bulbs);
 
-  // Up to two pills sitting on the marquee's top rim with generous padding so text never crowds edges
+  // Up to two pills sitting on the marquee's top rim with generous horizontal margins
   const PX = 220;
   const chips = [0, 1].map(() => {
     const grp = new THREE.Group();
@@ -146,7 +157,7 @@ function buildMarquee() {
         tw = c.measureText(label).width;
         c.fillText(label, w / 2, h / 2 + 2);
       });
-      ch.w = Math.max(1.15, Math.min(1200 / PX, tw / PX + 0.8));
+      ch.w = Math.max(1.15, Math.min(1200 / PX, tw / PX + 0.82));
       const f = Math.min(1, ch.w / (1200 / PX));
       ch.d.scale.x = f;
       ch.tex.repeat.x = f;
@@ -172,6 +183,8 @@ function buildMarquee() {
       : [];
 
     st.color = mode.color;
+    finMat.emissive.set(mode.color);
+    pillarGlowMat.emissive.set(mode.color);
     const faceSig = `${mode.id}|${len.label}|${len.detail}`;
     let switched = false;
     if (faceSig !== st.faceSig) {
@@ -186,7 +199,6 @@ function buildMarquee() {
         c.fillText(mode.icon, w / 2, h / 2 + 12);
       });
 
-      // Measure title & tagline so the [3D icon plaque + text block] sits optically centred
       faceTex.redraw((c, w, h) => {
         const badgeW = 310;
         const gap = 64;
@@ -205,7 +217,6 @@ function buildMarquee() {
         const badgeCenterPx = startX + badgeW / 2;
         const textX = startX + badgeW + gap;
 
-        // Place the 3D icon badge to match the measured pixel centre
         const worldW = SW - 0.16;
         badgeGroup.position.x = (badgeCenterPx / w - 0.5) * worldW;
 
@@ -221,7 +232,6 @@ function buildMarquee() {
       });
     }
 
-    // Split length label and detail across two clean pills so text never crowds the rounded ends
     const chipList = [[len.label, mode.color]];
     if (mode.needsPack) {
       chipList.push([`✍️ ${packN} secret question${packN === 1 ? '' : 's'}`, C.sun]);
@@ -240,7 +250,7 @@ function buildMarquee() {
     const k = clamp01((t - st.popAt) / 0.45);
     const sc = still ? 1 : easeOutBack(k);
     sign.scale.setScalar(Math.max(0.001, sc));
-    sign.position.y = still ? 0 : Math.sin(t * 1.4) * 0.035;
+    sign.position.y = still ? 0 : Math.sin(t * 1.4) * 0.03;
     badgeGroup.rotation.y = still ? 0 : Math.sin(t * 1.8) * 0.08;
 
     const step = still ? 0 : Math.floor(t * 7);
@@ -259,40 +269,83 @@ function buildMarquee() {
   return { group: g, update, tick, dispose() { disposeTree(g); } };
 }
 
-/* ---------------------------------------------------------------- sculpted stage pads */
+/* ---------------------------------------------------------------- game-show stage risers */
 
-function buildPedestal(color, { waiting = false } = {}) {
+function buildRiser(color, { waiting = false, slotNum = 0 } = {}) {
   const g = new THREE.Group();
-  const baseMat = lacquer(waiting ? '#261768' : '#1e1058', { roughness: 0.28, metalness: 0.25 });
-  const rimMat = chrome('#d8d4f8', { roughness: 0.16 });
-  const ringMat = glow(color, waiting ? 0.95 : 1.45);
+  const baseMat = lacquer(waiting ? '#241566' : '#1d0f56', { roughness: 0.28, metalness: 0.25 });
+  const rimMat = chrome('#dcd8ff', { roughness: 0.16 });
+  const ringMat = glow(color, waiting ? 0.9 : 1.4);
 
-  // Sculpted beveled stage disc riser (high-poly 48 radial segments)
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, 0.085, 48), baseMat);
-  base.position.y = 0.042;
+  // Illuminated beveled circular game-show riser (48 segs)
+  const H = waiting ? 0.14 : 0.2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.64, H, 48), baseMat);
+  base.position.y = H / 2;
   base.receiveShadow = true;
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.022, 12, 48), rimMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.024, 12, 48), rimMat);
   collar.rotation.x = Math.PI / 2;
-  collar.position.y = 0.08;
-  const led = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 12, 48), ringMat);
+  collar.position.y = H - 0.006;
+  const led = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.028, 12, 48), ringMat);
   led.rotation.x = Math.PI / 2;
-  led.position.y = 0.088;
+  led.position.y = H + 0.004;
   const topDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.44, 40),
-    satin(waiting ? '#2e1c82' : '#231364', { roughness: 0.45 })
+    new THREE.CircleGeometry(0.47, 40),
+    satin(waiting ? '#2c1a7e' : '#231364', { roughness: 0.45 })
   );
   topDisc.rotation.x = -Math.PI / 2;
-  topDisc.position.y = 0.086;
+  topDisc.position.y = H + 0.002;
   g.add(base, collar, led, topDisc);
+
+  // Angled 3D front nameplate display mounted on the front lip of the riser
+  const plateTex = canvasTex(512, 160);
+  const plateFrame = rbox(1.18, 0.36, 0.08, 0.09, metal('#2b1e74', { roughness: 0.38 }));
+  const plateDecal = decal(1.1, 0.34, plateTex);
+  plateDecal.position.z = 0.045;
+  const plate = new THREE.Group();
+  plate.add(plateFrame, plateDecal);
+  plate.position.set(0, 0.16, 0.6);
+  plate.rotation.x = -0.26;
+  g.add(plate);
+
+  let plateSig = '';
+  function setPlate(title, sub, accentCol) {
+    const sig = `${title}|${sub}|${accentCol}`;
+    if (sig === plateSig) return;
+    plateSig = sig;
+    plateTex.redraw((x, w, h) => {
+      x.fillStyle = '#140838';
+      rr(x, 8, 8, w - 16, h - 16, 28);
+      x.fill();
+      x.lineWidth = 8;
+      x.strokeStyle = accentCol || '#8b7cf0';
+      rr(x, 8, 8, w - 16, h - 16, 28);
+      x.stroke();
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      if (sub) {
+        x.fillStyle = '#ffffff';
+        fitText(x, title, w - 56, 62);
+        x.fillText(title, w / 2, h * 0.38);
+        x.fillStyle = sub === 'Ready!' ? '#5ef08f' : '#c8c0f0';
+        fitText(x, sub, w - 64, 38, BODY, '800');
+        x.fillText(sub, w / 2, h * 0.74);
+      } else {
+        x.fillStyle = 'rgba(220,214,255,0.65)';
+        fitText(x, title, w - 56, 52, BODY, '800');
+        x.fillText(title, w / 2, h / 2);
+      }
+    });
+  }
+
+  if (waiting) setPlate(`Spot ${slotNum}`, 'waiting…', '#6a5bc2');
 
   let cone = null;
   if (!waiting) {
-    // Soft translucent overhead spotlight cone descending onto the joined player's pedestal
-    cone = beam(color, { top: 0.18, bottom: 0.65, height: 6.2, opacity: 0.085 });
-    cone.position.y = 6.28;
+    cone = beam(color, { top: 0.18, bottom: 0.68, height: 6.2, opacity: 0.075 });
+    cone.position.y = 6.2 + H;
     g.add(cone);
   }
-  return { group: g, ringMat, cone };
+  return { group: g, topY: H + 0.005, ringMat, cone, plate, setPlate };
 }
 
 /* ---------------------------------------------------------------- the screen */
@@ -308,16 +361,17 @@ export function buildScreen(scene) {
   const stage = new THREE.Group();
   root.add(stage);
 
-  // 4 sculpted waiting pedestals for open solo spots
+  // 4 sculpted waiting risers for open solo spots
   const soloSpots = computeSpots(MAX_SOLO, false);
-  const emptyPads = soloSpots.map((sp) => {
-    const ped = buildPedestal('#8b7cf0', { waiting: true });
+  const emptyPads = soloSpots.map((sp, i) => {
+    const ped = buildRiser('#8b7cf0', { waiting: true, slotNum: i + 1 });
     ped.group.position.set(sp.x, 0.005, sp.z);
+    ped.group.rotation.y = sp.rot;
     stage.add(ped.group);
     return ped;
   });
 
-  // Reusable 3D VFX: confetti, floor shockwave ripple, and twinkling diamond sparkles
+  // Reusable 3D VFX
   const partyFx = confetti(scene);
   const floorWave = shockwaveRing(scene, { maxRadius: 2.3, dur: 0.9 });
   const marqueeWave = shockwaveRing(scene, { maxRadius: 3.4, dur: 0.75 });
@@ -359,7 +413,7 @@ export function buildScreen(scene) {
       const key = isReady ? `r:${JSON.stringify(clean)}` : `m:${p.color}`;
       const ringCol = many && p.team && TEAMS[p.team] ? TEAMS[p.team].color : (p.color || '#ffc400');
       const isVip = pid === s.vip;
-      const sp = spots[idx] || { x: 0, z: 2.5, rot: 0 };
+      const sp = spots[idx] || { x: 0, z: 2.6, rot: 0 };
 
       let ent = entries.get(pid);
       if (!ent) {
@@ -367,11 +421,11 @@ export function buildScreen(scene) {
         holder.position.set(sp.x, 0.005, sp.z);
         holder.rotation.y = sp.rot;
 
-        const ped = buildPedestal(ringCol);
+        const ped = buildRiser(ringCol);
         holder.add(ped.group);
 
         const charGroup = new THREE.Group();
-        charGroup.position.y = 0.088; // stand cleanly on top of the beveled pedestal
+        charGroup.position.y = ped.topY;
         holder.add(charGroup);
 
         const crown = buildCrown3D(THREE);
@@ -384,6 +438,7 @@ export function buildScreen(scene) {
           id: pid,
           holder,
           charGroup,
+          ped,
           ringMat: ped.ringMat,
           cone: ped.cone,
           crown,
@@ -400,7 +455,7 @@ export function buildScreen(scene) {
         };
         entries.set(pid, ent);
         if (t > 0.6) {
-          burstPos.set(sp.x, 0.1, sp.z);
+          burstPos.set(sp.x, 0.14, sp.z);
           floorWave.fire(burstPos, ringCol, t, { flat: true });
         }
       }
@@ -411,6 +466,10 @@ export function buildScreen(scene) {
       ent.ringMat.emissive.set(ringCol);
       if (ent.cone) ent.cone.material.color.set(ringCol);
       ent.crown.visible = isVip;
+      ent.ped.plate.visible = !many;
+      if (!many) {
+        ent.ped.setPlate(`${isVip ? '👑 ' : ''}${p.name || 'Player'}`, p.ready ? 'Ready!' : 'making…', ringCol);
+      }
 
       if (ent.key !== key) {
         const wasReady = ent.ready;
@@ -426,10 +485,10 @@ export function buildScreen(scene) {
           ent.crown.position.y = ent.crownBaseY;
           ent.popAt = t;
           if (!wasReady && t > 0.6) {
-            burstPos.set(sp.x, 1.9, sp.z);
+            burstPos.set(sp.x, 1.95, sp.z);
             partyFx.fire(burstPos, t);
             sparklesFx.fire(burstPos, ringCol, t);
-            burstPos.set(sp.x, 0.1, sp.z);
+            burstPos.set(sp.x, 0.14, sp.z);
             floorWave.fire(burstPos, ringCol, t, { flat: true });
           }
         } else {
@@ -464,10 +523,10 @@ export function buildScreen(scene) {
 
     emptyPads.forEach((pad, idx) => {
       if (!pad.group.visible) return;
-      pad.ringMat.emissiveIntensity = still ? 0.95 : 0.75 + Math.sin(t * 2.4 + idx * 0.9) * 0.35;
+      pad.ringMat.emissiveIntensity = still ? 0.9 : 0.72 + Math.sin(t * 2.4 + idx * 0.9) * 0.32;
     });
 
-    const baseScale = liveMany ? 0.86 : 1.04;
+    const baseScale = liveMany ? 0.84 : 1.02;
     for (const ent of entries.values()) {
       ent.holder.position.x += (ent.tx - ent.holder.position.x) * follow;
       ent.holder.position.z += (ent.tz - ent.holder.position.z) * follow;
@@ -476,8 +535,8 @@ export function buildScreen(scene) {
       const age = Math.max(0, t - ent.popAt);
       const pop = !still && age < 0.55 ? easeOutBack(clamp01(age / 0.55)) : 1;
       ent.charGroup.scale.setScalar(Math.max(0.01, pop * baseScale));
-      ent.ringMat.emissiveIntensity = still ? 1.45 : 1.3 + Math.sin(t * 2.6 + ent.phase) * 0.25;
-      if (ent.cone) ent.cone.material.opacity = still ? 0.08 : 0.065 + Math.sin(t * 1.9 + ent.phase) * 0.025;
+      ent.ringMat.emissiveIntensity = still ? 1.4 : 1.25 + Math.sin(t * 2.6 + ent.phase) * 0.25;
+      if (ent.cone) ent.cone.material.opacity = still ? 0.075 : 0.06 + Math.sin(t * 1.9 + ent.phase) * 0.022;
 
       if (ent.crown.visible) {
         ent.crown.rotation.y = still ? 0 : t * 1.4 + ent.phase;

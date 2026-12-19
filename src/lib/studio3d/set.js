@@ -696,50 +696,83 @@ function buildHostDesk() {
 
 function buildAudience() {
   const g = new THREE.Group();
-  const mat = matte('#0c0624');
-  const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.45, 4, 10);
-  const headGeo = new THREE.SphereGeometry(0.22, 14, 10);
-  const armGeo = new THREE.CapsuleGeometry(0.07, 0.55, 4, 6);
+  // Dark studio-indigo silhouettes with a gentle sheen so they catch stage light subtly
+  const mat = satin('#11082e', { roughness: 0.82, clearcoat: 0.15 });
+  const bodyGeo = new THREE.CapsuleGeometry(0.27, 0.36, 8, 16);
+  const shoulderGeo = new THREE.SphereGeometry(0.28, 16, 12);
+  const neckGeo = new THREE.CylinderGeometry(0.08, 0.098, 0.14, 12);
+  const headGeo = new THREE.SphereGeometry(0.205, 18, 14);
+  const upperArmGeo = new THREE.CapsuleGeometry(0.048, 0.17, 6, 10);
+  const foreArmGeo = new THREE.CapsuleGeometry(0.042, 0.15, 6, 10);
+  const handGeo = new THREE.SphereGeometry(0.056, 12, 10);
+
   const people = [];
-  const rows = [{ z: 9.0, y: 0.14, n: 22 }, { z: 10.0, y: 0.5, n: 24 }];
+  // Seated cleanly along the bottom edge of 16:9 so heads & cheering hands frame the stage without blocking podiums
+  const rows = [{ z: 9.1, y: 0.24, n: 22 }, { z: 10.2, y: 0.56, n: 24 }];
   rows.forEach((row, ri) => {
-    // Riser
-    const riser = new THREE.Mesh(new THREE.BoxGeometry(30, 0.4, 1), new THREE.MeshStandardMaterial({ color: '#0a041c' }));
-    riser.position.set(0, row.y - 0.2 + 0.0, row.z);
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(30, 0.45, 1.1), new THREE.MeshStandardMaterial({ color: '#09031a', roughness: 0.95 }));
+    riser.position.set(0, row.y - 0.22, row.z);
     g.add(riser);
     for (let i = 0; i < row.n; i++) {
       const p = new THREE.Group();
-      const x = -12 + (i + (ri % 2) * 0.5) * (24 / row.n) + (Math.random() - 0.5) * 0.25;
-      const hgt = 0.9 + Math.random() * 0.25;
-      p.position.set(x, row.y + hgt * 0.4, row.z + (Math.random() - 0.5) * 0.2);
+      const x = -12 + (i + (ri % 2) * 0.5) * (24 / row.n) + (Math.random() - 0.5) * 0.24;
+      const hgt = 0.92 + Math.random() * 0.18;
+      p.position.set(x, row.y + hgt * 0.38, row.z + (Math.random() - 0.5) * 0.18);
+
       const body = new THREE.Mesh(bodyGeo, mat);
-      p.add(body);
+      const shoulders = new THREE.Mesh(shoulderGeo, mat);
+      shoulders.scale.set(1.14, 0.54, 0.72);
+      shoulders.position.y = 0.28;
+      const neck = new THREE.Mesh(neckGeo, mat);
+      neck.position.y = 0.44;
       const head = new THREE.Mesh(headGeo, mat);
       head.position.y = 0.62;
-      p.add(head);
+      p.add(body, shoulders, neck, head);
+
+      // Shoulder-pivoted arms with elbow + rounded hand so arms always connect cleanly to the shoulders
       const arms = [];
       for (const s of [-1, 1]) {
-        const a = new THREE.Mesh(armGeo, mat);
-        a.position.set(s * 0.3, 0.3, 0);
-        a.visible = false;
-        p.add(a);
-        arms.push(a);
+        const shoulder = new THREE.Group();
+        shoulder.position.set(s * 0.26, 0.3, 0.04);
+        const upper = new THREE.Mesh(upperArmGeo, mat);
+        upper.position.y = 0.1;
+        shoulder.add(upper);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = 0.21;
+        const fore = new THREE.Mesh(foreArmGeo, mat);
+        fore.position.y = 0.085;
+        const hand = new THREE.Mesh(handGeo, mat);
+        hand.scale.set(1, 1.15, 0.65);
+        hand.position.y = 0.19;
+        elbow.add(fore, hand);
+        shoulder.add(elbow);
+
+        shoulder.visible = false;
+        p.add(shoulder);
+        arms.push({ shoulder, elbow, side: s });
       }
-      // Some people hold up their phone, glowing
+
+      // A few audience members hold up a glowing phone at chest/head height
       let phone = null;
-      if (Math.random() < 0.12) {
-        phone = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfe8ff').multiplyScalar(2.5) }));
-        phone.position.set(0.35, 0.85, -0.05);
+      if (Math.random() < 0.1) {
+        phone = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfe8ff').multiplyScalar(2.2) }));
+        phone.position.set(0.32, 0.72, -0.05);
         phone.rotation.y = Math.PI;
         p.add(phone);
       }
       g.add(p);
-      people.push({ p, head, arms, phone, phase: Math.random() * 10, base: p.position.y, cheer: Math.random() < 0.65, act: null, from: 0, until: 0, next: 1 + Math.random() * 10 });
+      people.push({ p, head, arms, phone, phase: Math.random() * 10, base: p.position.y, cheer: Math.random() < 0.62, act: null, from: 0, until: 0, next: 1 + Math.random() * 10 });
     }
   });
-  // Now and then someone claps over their head or waves; in big moments most of them jump up
+
+  // Natural audience gestures: chest-level clapping, side wave, leaning, and V-arm party cheers
   const ACTS = ['clap', 'clap', 'wave', 'lean'];
-  function arm(a, side, x, y, rz) { a.visible = true; a.position.set(side * x, y, 0); a.rotation.set(0, 0, rz); }
+  function poseArm(a, sz, sx, ez) {
+    a.shoulder.visible = true;
+    a.shoulder.rotation.set(sx, 0, sz);
+    a.elbow.rotation.set(0, 0, ez);
+  }
   return {
     group: g,
     tick(t, mode) {
@@ -755,30 +788,32 @@ function buildAudience() {
         }
         const act = party ? 'party' : pp.act;
         const ph = pp.phase;
-        // Always a little alive: sway, breathe, look around
-        pp.p.rotation.z = Math.sin(t * 0.8 + ph) * 0.05 + (act === 'lean' ? Math.sin(Math.min(1, (t - pp.from) * 2) * Math.PI / 2) * 0.12 * (ph % 2 > 1 ? 1 : -1) : 0);
-        pp.head.position.x = Math.sin(t * 0.45 + ph * 1.3) * 0.05;
-        pp.head.position.y = 0.62 + (act === 'lean' ? 0.03 : 0);
-        let y = pp.base + Math.sin(t * 1.7 + ph) * 0.02;
+        pp.p.rotation.z = Math.sin(t * 0.8 + ph) * 0.04 + (act === 'lean' ? Math.sin(Math.min(1, (t - pp.from) * 2) * Math.PI / 2) * 0.1 * (ph % 2 > 1 ? 1 : -1) : 0);
+        pp.head.position.x = Math.sin(t * 0.45 + ph * 1.3) * 0.04;
+        pp.head.position.y = 0.62 + (act === 'lean' ? 0.025 : 0);
+        let y = pp.base + Math.sin(t * 1.7 + ph) * 0.018;
         const [l, r] = pp.arms;
         if (act === 'party') {
-          y = pp.base + Math.abs(Math.sin(t * 7 + ph)) * 0.18;
-          arm(l, -1, 0.28, 0.85, 0.35 + Math.sin(t * 9 + ph) * 0.25);
-          arm(r, 1, 0.28, 0.85, -(0.35 + Math.sin(t * 9 + ph + 1) * 0.25));
+          y = pp.base + Math.abs(Math.sin(t * 7 + ph)) * 0.11;
+          const pump = Math.sin(t * 9 + ph) * 0.18;
+          poseArm(l, 0.56 + pump, -0.18, -0.22 + pump * 0.4);
+          poseArm(r, -(0.56 + Math.sin(t * 9 + ph + 0.8) * 0.18), -0.18, 0.22 - pump * 0.4);
         } else if (act === 'clap') {
-          // hands meet over the head and part again, quickly
+          // Elbows angled out, forearms bent inward so hands clap naturally in front of chest/chin
           const c = Math.abs(Math.sin((t - pp.from) * 9));
-          arm(l, -1, 0.1 + c * 0.1, 0.8, 0.2 + c * 0.25);
-          arm(r, 1, 0.1 + c * 0.1, 0.8, -(0.2 + c * 0.25));
-          y += Math.abs(Math.sin((t - pp.from) * 9)) * 0.02;
+          poseArm(l, 0.68 - c * 0.12, -0.35, -1.15 - c * 0.28);
+          poseArm(r, -(0.68 - c * 0.12), -0.35, 1.15 + c * 0.28);
+          y += c * 0.015;
         } else if (act === 'wave') {
-          l.visible = false;
-          arm(r, 1, 0.3, 0.85, -0.3 + Math.sin((t - pp.from) * 7) * 0.4);
+          l.shoulder.visible = false;
+          const w = Math.sin((t - pp.from) * 7.5);
+          poseArm(r, -0.62 + w * 0.14, -0.12, 0.22 + w * 0.28);
         } else {
-          l.visible = false; r.visible = false;
+          l.shoulder.visible = false;
+          r.shoulder.visible = false;
         }
         pp.p.position.y = y;
-        if (pp.phone) pp.phone.position.y = 0.85 + Math.sin(t * 1.3 + ph) * 0.04;
+        if (pp.phone) pp.phone.position.y = 0.72 + Math.sin(t * 1.3 + ph) * 0.03;
       }
     }
   };
