@@ -8,7 +8,7 @@ export const STUDIO_PHASES = {
   showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin']),
   closest: new Set(['cguess', 'creveal'])
 };
-export const inStudio = (game, phase) => !!STUDIO_PHASES[game]?.has(phase);
+export const inStudio = (game, phase) => phase === 'lobby' || !!STUDIO_PHASES[game]?.has(phase);
 /** Screenshots (?shot) always use 3D: no speed check. */
 export const forced3D = () => /[?&]shot\b/.test(location.search) || /[?&]shot\b/.test(location.hash);
 const KEY = 'bb-studio3d';

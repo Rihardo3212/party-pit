@@ -9,6 +9,7 @@
   import FxLayer from '../components/FxLayer.svelte';
   import CrowdChip from '../components/CrowdChip.svelte';
   import LobbyView from '../views/host/LobbyView.svelte';
+  import LobbyOverlay from '../views/host/LobbyOverlay.svelte';
   import TeamDrawView from '../views/host/TeamDrawView.svelte';
   import IntroView from '../views/host/IntroView.svelte';
   import BoardStage from '../views/host/BoardStage.svelte';
@@ -772,8 +773,8 @@
 
   const here = (pid) => isLocal || !!presence[pid];
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
-  // Brain Board and Wedge Rush play in the 3D game-show studio (unless switched off, or the
-  // screen can't run it)
+  // Lobby has its own 3D module so switching games in the lobby doesn't remount the studio.
+  const studioKey = $derived(s?.phase === 'lobby' ? 'lobby' : game);
   const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);
   const stage = $derived(!!s && (STAGE.has(s.phase) || studioOn));
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
@@ -812,9 +813,9 @@
 
 <svelte:window bind:innerHeight={winH} onkeydown={onKeydown} />
 
-<div class="screen" class:stage class:studio={studioOn}>
+<div class="screen" class:stage class:studio={studioOn} class:lobby-studio={studioOn && s?.phase === 'lobby'}>
   {#if studioOn}
-    {#key game}<Studio3D {game} {s} {avatars} {now} />{/key}
+    {#key studioKey}<Studio3D game={studioKey} {s} {avatars} {now} />{/key}
   {:else}
     <Backdrop {stage} />
   {/if}
@@ -848,6 +849,8 @@
     <div class="center"><div class="lost"><h2>No room {cleanCode(watch)} right now</h2><p class="muted">Check the code on the big screen. This page updates by itself once the room is open.</p><a class="btn" href="#/">Home</a></div></div>
   {:else if !s}
     <div class="center"><h2>{watching ? 'Connecting to the big screen…' : 'Opening room…'}</h2></div>
+  {:else if s.phase === 'lobby' && studioOn}
+    <LobbyOverlay {s} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
   {:else if s.phase === 'lobby'}
     <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
   {:else if s.phase === 'teamdraw'}
@@ -989,7 +992,9 @@
   .fit-box { overflow: hidden; } /* nobody scrolls a TV: content is zoomed to fit instead */
   .stage .pill { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
   .stage header .mode, .stage header :global(.crowd) { display: none; }
+  .lobby-studio header :global(.crowd) { display: inline-flex; }
   .stage header .icon-btn { opacity: 0.3; transition: opacity 0.3s; }
+  .lobby-studio header .icon-btn { opacity: 0.9; }
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible, .stage header :global(.menu.open .icon-btn) { opacity: 1; }
   .stage header .code { font-size: 1rem; background: none; color: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; padding: 0; }
   .stage header .code b { color: rgba(255, 255, 255, 0.8); }

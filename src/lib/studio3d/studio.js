@@ -136,7 +136,7 @@ export class Studio {
     const s = this.state;
     const now = this.clock();
     const still = this.still;
-    if (s) this.screen.update(s, { t, now });
+    if (s) this.screen.update(s, { t, now, avatars: this.avatars });
     this.screen.tick(t, still, now);
     for (const pd of this.pods.values()) pd.tick(t, now, still);
     const voice = this.opts.voice() || {};

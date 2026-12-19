@@ -11,6 +11,7 @@
   let { game, s, avatars, now } = $props();
 
   const GAMES = {
+    lobby: () => import('../lib/studio3d/lobby.js'),
     board: () => import('../lib/studio3d/board.js'),
     wedge: () => import('../lib/studio3d/wedge.js'),
     showdown: () => import('../lib/studio3d/showdown.js'),
