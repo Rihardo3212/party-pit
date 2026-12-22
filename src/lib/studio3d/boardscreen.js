@@ -150,7 +150,7 @@ export function boardScreen(w, h) {
   const wordsH = Math.round(PX * sh / w);
   const words = canvasTex(PX, wordsH);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(w, sh), flat(words, { transparent: true }));
-  label.position.z = 0.008;
+  label.position.set(0, 0.03, 0.008);
   strip.add(under, bar, label);
 
   // The picked tile, as a card in front of the screen

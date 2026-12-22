@@ -6,7 +6,7 @@
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildMii, animateMii, buildCrown3D } from '../mii3d.js';
 import { COLORS, SKINS, isChar } from '../character.js';
-import { THREE, TOY, FONT, BODY, C, paint, limb, rbox, canvasTex, rr, fitText, bulbChain, marqueePerimeter, disposeTree, clamp01, easeOutBack, easeOutCubic } from './kit.js';
+import { THREE, TOY, FONT, BODY, C, paint, limb, rbox, canvasTex, rr, fitText, bulbChain, disposeTree, clamp01, easeOutBack, easeOutCubic } from './kit.js';
 import { charsOf, faceOf } from './podium.js';
 import { buildLewis } from './set.js';
 import { confetti } from './quiz.js';
@@ -221,12 +221,35 @@ function booth() {
   };
 }
 
+/** Evenly spaced points round a w × h rounded rectangle, clockwise, with one exactly on each corner. */
+function roundPath(w, h, r, step) {
+  const a = w / 2 - r, b = h / 2 - r, arc = Math.PI * r / 2;
+  const top = 2 * a + arc, side = 2 * b + arc; // from corner to corner
+  const ns = Math.round(side / step);
+  let nt = Math.round(top / step);
+  while ((nt + ns) % 3) nt++; // the chase lights every third bulb: make it close up
+  // Half the outline, from the middle of the top left corner to the middle of the bottom right one
+  const at = (d) => {
+    const bend = (q, cx, cy) => [cx + Math.sin(q) * r, cy + Math.cos(q) * r];
+    if (d < arc / 2) return bend(d / r - Math.PI / 4, -a, b);
+    if (d < arc / 2 + 2 * a) return [d - arc / 2 - a, h / 2];
+    if (d < top + arc / 2) return bend((d - arc / 2 - 2 * a) / r, a, b);
+    if (d < top + arc / 2 + 2 * b) return [w / 2, b - (d - top - arc / 2)];
+    return bend(Math.PI / 2 + (d - top - arc / 2 - 2 * b) / r, a, -b);
+  };
+  const half = [];
+  for (let i = 0; i < nt; i++) half.push(at(i * top / nt));
+  for (let i = 0; i < ns; i++) half.push(at(top + i * side / ns));
+  return [...half, ...half.map(([x, y]) => [-x, -y])];
+}
+
 /** The screen's frame with its bulbs; the game's own screen goes in the opening. */
 function screenFrame({ w, h }) {
   const g = new THREE.Group();
   const trim = frame(w - 0.12, h - 0.12, 0.07, 0.1, 0.16, paint(TOY.gold));
   trim.position.z = 0.2;
-  const pts = marqueePerimeter(w + 0.42, h + 0.42, 0.5, 3).map(([x, y]) => V(x, y, 0.24));
+  // Down the middle of the violet band, round its corners too (0.24 outside the screen, same curve)
+  const pts = roundPath(w + 0.48, h + 0.48, 0.45, 0.5).map(([x, y]) => V(x, y, 0.24));
   const bulbs = bulbChain(pts, { size: 0.085, colors: ['#ffe2a0'], on: 1.3, off: 0.62, every: 3, speed: 3 });
   g.add(frame(w - 0.1, h - 0.1, 0.42, 0.3, 0.16, paint(TOY.set)), trim, bulbs);
   return { group: g, bulbs };
