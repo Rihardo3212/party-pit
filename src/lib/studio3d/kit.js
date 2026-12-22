@@ -23,7 +23,8 @@ export const LETTER_COLORS = [C.A, C.B, C.C, C.D];
 /** Load the display fonts before any text is drawn onto a canvas texture. */
 export async function fontsReady() {
   try {
-    await Promise.all([document.fonts.load(`80px 'Lilita One'`), document.fonts.load(`800 40px 'Nunito'`)]);
+    // Every weight the canvases use, with accented letters too (they are a separate file)
+    await Promise.all([`80px 'Lilita One'`, `800 40px 'Nunito'`, `900 40px 'Nunito'`].map((f) => document.fonts.load(f, 'aő')));
   } catch { /* draw with fallbacks */ }
 }
 
@@ -208,6 +209,28 @@ export const felt = (color, o = {}) =>
   new THREE.MeshPhysicalMaterial({ color, roughness: 0.9, metalness: 0, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.12), envMapIntensity: 0.15, ...o });
 export const glow = (color, intensity = 2.2) =>
   new THREE.MeshStandardMaterial({ color: '#000000', emissive: color, emissiveIntensity: intensity, roughness: 0.4 });
+
+/* ---------- the toy set: every model on the booth stage is made of these ---------- */
+
+export const TOY = { set: '#4529b8', gold: '#ffc02e', cream: '#fff6e4', ink: '#2a176e', screen: '#170a48', tile: '#3b26ae' };
+/** The one finish of the toy set: soft satin paint. No chrome, glass or metal next to it. */
+export const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0, ...o });
+/** An arm from a fixed shoulder to a moving hand (both in parent's space). Returns its updater. */
+export function limb(parent, shoulder, hand, r, mat) {
+  const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r, 1, 20), mat);
+  const joint = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+  arm.castShadow = joint.castShadow = true;
+  joint.position.copy(shoulder);
+  parent.add(arm, joint);
+  return () => {
+    d.subVectors(hand.position, shoulder);
+    const len = Math.max(0.001, d.length());
+    arm.position.copy(shoulder).addScaledVector(d, 0.5);
+    arm.scale.y = len;
+    arm.quaternion.setFromUnitVectors(up, d.divideScalar(len));
+  };
+}
 
 export const roundedGeo = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2, h / 2, d / 2));
 export function rbox(w, h, d, r, mat) {

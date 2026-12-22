@@ -34,7 +34,8 @@
         ]);
         await fontsReady();
         if (gone) return;
-        engine = new Studio(box, rules, {
+        // Most games share the round studio; a game can bring its own stage (Brain Board: the booths)
+        engine = new (rules.Stage || Studio)(box, rules, {
           force: forced3D(),
           voice: () => lewis,
           onSlow: () => { studio3d.failed = true; },

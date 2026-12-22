@@ -936,6 +936,7 @@
     {#if showLewis && lewis.speaking && studio3d.anchor}
       {#key lewis.text}
         {#if studio3d.anchor.off}<div class="says studio-says corner">{lewis.text}</div>
+        {:else if studio3d.anchor.beside}<div class="says studio-says beside" style:left="{studio3d.anchor.x}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>
         {:else}<div class="says studio-says" style:left="{studio3d.anchor.x - 90}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>{/if}
       {/key}
     {/if}
@@ -1053,6 +1054,10 @@
   /* Lewis is out of the shot (close-up): his bubble sits in the bottom corner */
   .says.studio-says.corner { left: 18px; top: auto; bottom: 18px; transform: none; animation-name: says-in; transform-origin: 0 100%; }
   .says.studio-says.corner::before { display: none; }
+  /* The booth stage: he stands in the middle, so it opens to his right */
+  .says.studio-says.beside { transform: translateY(-50%); animation-name: says-in-beside; transform-origin: 0 50%; max-width: 270px; font-size: 1.1rem; }
+  .says.studio-says.beside::before { left: -14px; bottom: calc(50% - 9px); width: 18px; height: 18px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+  @keyframes says-in-beside { from { transform: translateY(-50%) scale(0.6); opacity: 0; } }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
   @keyframes says-in-up { from { transform: translateY(-100%) scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }

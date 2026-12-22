@@ -20,11 +20,11 @@ function seededChar(id) {
 }
 
 // A list of characters, or ids for players without one (they get a made-up one)
-const charsOf = (list) => (list.length ? list : ['?']).map((c) => (isChar(c) ? c : seededChar(c)));
+export const charsOf = (list) => (list.length ? list : ['?']).map((c) => (isChar(c) ? c : seededChar(c)));
 const keyOf = (chars) => JSON.stringify(chars);
 
 /** "cheer" isn't a face: it's a happy face with the cheer pose. */
-const faceOf = (mood) => (mood === 'cheer' ? ['happy', 'cheer'] : [mood || 'idle', 'idle']);
+export const faceOf = (mood) => (mood === 'cheer' ? ['happy', 'cheer'] : [mood || 'idle', 'idle']);
 
 export function podium({ width = 1.5 } = {}) {
   const g = new THREE.Group();

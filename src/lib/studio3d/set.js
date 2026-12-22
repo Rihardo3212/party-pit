@@ -3,7 +3,7 @@
 // buildSet(scene) adds it all and returns tick(t, mode) to animate it; mode 'party' is the
 // big moment (everything flashes, the crowd jumps up).
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { THREE, pattern, gloss, glow, rbox, canvasTex, rr, decal, beam, bulbChain, FONT, lacquer, satin, metal, chrome, matte, felt } from './kit.js';
+import { THREE, paint, limb, TOY, pattern, gloss, glow, rbox, canvasTex, rr, decal, beam, bulbChain, FONT, lacquer, satin, metal, chrome, matte, felt } from './kit.js';
 
 /* ---------- the whole set ---------- */
 
@@ -315,14 +315,18 @@ function waterTex(kind) {
   return t;
 }
 
-function buildLewis() {
+/**
+ * Lewis himself. toy: the solid painted version that matches the booth stage (same face and
+ * movements, but no see-through slime, drips or bubbles; real arms and a chunky microphone).
+ */
+export function buildLewis({ toy = false } = {}) {
   const g = new THREE.Group();
   const inner = new THREE.Group();
   g.add(inner);
   // Watery slime: clear deep-ocean blue that gets darker where it's thick, with ripples on the surface
   const ripples = waterTex('ripples');
   ripples.repeat.set(3, 2);
-  const blue = new THREE.MeshPhysicalMaterial({
+  const blue = toy ? paint('#2f86ff') : new THREE.MeshPhysicalMaterial({
     color: '#2367c8', roughness: 0.07, transmission: 0.82, thickness: 1.5, ior: 1.33,
     attenuationColor: '#002f80', attenuationDistance: 0.35,
     emissive: '#06347f', emissiveIntensity: 0.32,
@@ -330,10 +334,12 @@ function buildLewis() {
     normalMap: ripples, normalScale: new THREE.Vector2(0.16, 0.16),
   });
   // The hands and drips are small, so they need a cloudier slime or they look like dark glass
-  const hand = blue.clone();
-  hand.transmission = 0.45;
-  hand.normalMap = null;
-  hand.emissiveIntensity = 0.5;
+  const hand = toy ? blue : blue.clone();
+  if (!toy) {
+    hand.transmission = 0.45;
+    hand.normalMap = null;
+    hand.emissiveIntensity = 0.5;
+  }
   // Glowing edge: light scatters through thin slime at the edges (a soft additive rim)
   const rimMat = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color('#14a6c8') }, k: { value: 0.6 } },
@@ -364,10 +370,17 @@ function buildLewis() {
     return Math.sqrt(Math.max(0, r * r - x * x)) + out;
   };
   body.castShadow = true;
-  inner.add(body, rim);
+  inner.add(body);
+  if (!toy) inner.add(rim);
+  else {
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.62, 40, 28), paint('#7db8ff'));
+    belly.scale.set(1, 0.72, 0.4);
+    belly.position.set(0, 0.36, 0.7);
+    inner.add(belly);
+  }
   // Goo running down his sides from under the hat, each ending in a fat drop
   const drips = [];
-  for (const [a0, len] of [[-0.82, 0.52], [-1.3, 0.36], [0.9, 0.6], [1.45, 0.34], [2.6, 0.4], [-2.4, 0.35]]) {
+  for (const [a0, len] of toy ? [] : [[-0.82, 0.52], [-1.3, 0.36], [0.9, 0.6], [1.45, 0.34], [2.6, 0.4], [-2.4, 0.35]]) {
     const y0 = 1.5, y1 = y0 - len;
     const pts = [];
     for (let i = 0; i <= 8; i++) {
@@ -389,7 +402,7 @@ function buildLewis() {
     inner.add(run, drop);
   }
   // Drippy bottom blobs
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < (toy ? 0 : 9); i++) {
     const a = (i / 9) * Math.PI * 2;
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), blue);
     d.position.set(Math.sin(a) * 0.78, 0.08, Math.cos(a) * 0.78);
@@ -404,10 +417,10 @@ function buildLewis() {
   );
   core.scale.set(1.1, 1.2, 0.75);
   core.position.set(0, 0.62, 0.12);
-  inner.add(core);
+  if (!toy) inner.add(core);
   const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', roughness: 0.3, transparent: true, opacity: 0.45, envMapIntensity: 0.5 });
   const bubbles = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < (toy ? 0 : 9); i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.035 + Math.random() * 0.04, 12, 8), bubbleMat);
     b.userData = { a: Math.random() * Math.PI * 2, r: 0.15 + Math.random() * 0.4, sp: 0.12 + Math.random() * 0.15, ph: Math.random() };
     bubbles.push(b);
@@ -419,7 +432,7 @@ function buildLewis() {
   inner.add(face);
   const pupils = [], eyes = [], brows = [];
   for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), satin('#e6e6ee', { roughness: 0.45, clearcoat: 0.2 }));
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), toy ? paint('#ffffff') : satin('#e6e6ee', { roughness: 0.45, clearcoat: 0.2 }));
     eye.scale.set(1, 1.15, 0.55);
     eye.position.set(s * 0.24, 1.22, 0.64);
     face.add(eye);
@@ -429,6 +442,11 @@ function buildLewis() {
     p.position.set(s * 0.25, 1.21, 0.73);
     face.add(p);
     pupils.push(p);
+    if (toy) {
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      glint.position.set(0.035, 0.035, 0.075);
+      p.add(glint);
+    }
     const brow = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 8, 16, Math.PI * 0.7), ink);
     brow.rotation.z = Math.PI * 0.15;
     brow.position.set(s * 0.25, 1.36, surfZ(s * 0.25, 1.48, -0.02));
@@ -437,7 +455,7 @@ function buildLewis() {
   }
   // Monocle on his left (viewer's right) eye: a chunky gold rim with a glass lens, turned to
   // follow the curve of his face, and a chain of little links hanging down the side
-  const gold = chrome('#ffc400', { roughness: 0.18 });
+  const gold = toy ? paint(TOY.gold) : chrome('#ffc400', { roughness: 0.18 });
   const mono = new THREE.Group();
   // Far enough out that the eye and pupil never poke through, even when his body jiggles
   mono.position.set(0.24, 1.22, surfZ(0.24, 1.22, 0.18));
@@ -455,7 +473,7 @@ function buildLewis() {
     .map(([x, y, out = 0.03]) => new THREE.Vector3(x, y, surfZ(x, y, out))));
   const linkGeo = new THREE.TorusGeometry(0.016, 0.0055, 6, 12);
   const nLinks = Math.round(chainCurve.getLength() / 0.026);
-  for (let i = 0; i <= nLinks; i++) {
+  for (let i = 0; i <= nLinks && !toy; i++) {
     const u = i / nLinks, link = new THREE.Mesh(linkGeo, gold);
     link.position.copy(chainCurve.getPointAt(u));
     link.lookAt(link.position.clone().add(chainCurve.getTangentAt(u)));
@@ -515,13 +533,13 @@ function buildLewis() {
   hat.position.set(0.05, 1.66, 0);
   hat.rotation.z = -0.12;
   inner.add(hat);
-  const dark = felt('#2b2547');
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40), felt('#1e1a33'));
+  const dark = toy ? paint('#43308f') : felt('#2b2547');
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40), toy ? dark : felt('#1e1a33'));
   hat.add(brim);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.72, 40), dark);
   crown.position.y = 0.39;
   hat.add(crown);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.14, 40), satin('#7b3fe4', { sheen: 0.8, sheenColor: new THREE.Color('#d9b8ff') }));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.14, 40), toy ? paint('#8b45f0') : satin('#7b3fe4', { sheen: 0.8, sheenColor: new THREE.Color('#d9b8ff') }));
   band.position.y = 0.12;
   hat.add(band);
   const star = new THREE.Shape();
@@ -535,7 +553,7 @@ function buildLewis() {
   hat.add(st);
 
   // Bow tie
-  const red = satin('#ff3b4f', { sheen: 0.8, sheenColor: new THREE.Color('#ffb3bd') });
+  const red = toy ? paint('#ff3b4f') : satin('#ff3b4f', { sheen: 0.8, sheenColor: new THREE.Color('#ffb3bd') });
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), red);
     w.rotation.z = s * Math.PI / 2;
@@ -554,10 +572,18 @@ function buildLewis() {
   inner.add(handL);
   const handR = new THREE.Group();
   handR.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), hand));
-  handR.add(buildMic());
+  if (toy) {
+    const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.36, 6, 20), dark);
+    grip.position.y = 0.12;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 18), gold);
+    ball.position.y = 0.44;
+    handR.add(grip, ball);
+  } else handR.add(buildMic());
   handR.position.set(0.82, 0.78, 0.6);
   handR.rotation.z = 0.3;
   inner.add(handR);
+  const arms = toy ? [[-0.7, handL], [0.7, handR]].map(([x, h]) => limb(inner, new THREE.Vector3(x, 0.86, 0.2), h, 0.13, blue)) : [];
+  if (toy) g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
   // Idle: breathing, a gentle sway, blinking, looking around, the hat bobbing behind.
   // Talking: the mouth follows his voice, he nods along, his brows go up, the mic comes up and
@@ -647,6 +673,7 @@ function buildLewis() {
       else handTo.set(HAND_L.x, HAND_L.y + Math.sin(t * 1.6 + 0.4) * 0.03, HAND_L.z);
       sm.hand.lerp(handTo, ease(6, dt));
       handL.position.copy(sm.hand);
+      for (const a of arms) a();
     }
   };
 }
