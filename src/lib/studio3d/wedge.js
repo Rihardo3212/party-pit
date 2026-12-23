@@ -56,6 +56,9 @@ export const screen = (w, h) => bigScreen(w, h, {
 
 const wedgeCount = (u) => Object.keys(u?.wedges || {}).length;
 
+/** A player's pie, slice by slice, for the disc on their booth. */
+export const pieOf = (u) => WEDGES.map((wd) => ({ color: wd.color, on: !!u?.wedges?.[wd.id] }));
+
 /** Each booth: lit or not, its caption, the crown (most wedges), and its pie. */
 export function podiums(s) {
   const w = s.wedge, ph = s.phase;
@@ -79,7 +82,7 @@ export function podiums(s) {
       else { status = a ? '❌ wrong' : 'no answer'; color = '#ff8a9a'; }
       if (uid === w.winner) { status = `🏆 ${status}`; color = '#ffd23f'; }
     } else if (ph === 'spin' && w?.comeback?.[uid]) { status = '🆘 comeback'; color = '#ffb070'; }
-    out[uid] = { lit: ph === 'wreveal' && uid === w?.winner, status, statusColor: color, crown: leaders.length === 1 && leaders[0] === uid, pie: WEDGES.map((wd) => ({ color: wd.color, on: !!s.units[uid]?.wedges?.[wd.id] })) };
+    out[uid] = { lit: ph === 'wreveal' && uid === w?.winner, status, statusColor: color, crown: leaders.length === 1 && leaders[0] === uid, pie: pieOf(s.units[uid]) };
   }
   return out;
 }

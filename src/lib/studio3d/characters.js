@@ -25,6 +25,16 @@ function seededChar(id) {
 // A list of characters, { mystery: colour }, or ids for players without one (they get a made-up one)
 export const charsOf = (list) => list.map((c) => (isChar(c) || c?.mystery ? c : seededChar(c)));
 
+/** One booth per player, or per team with up to four of its members. */
+export function playersCast(s, av) {
+  const own = (id) => (isChar(av[id]) ? av[id] : id);
+  return s.unitOrder.filter((uid) => s.units[uid]).map((uid) => ({
+    id: uid, unit: s.units[uid], mood: av[uid]?.mood,
+    chars: s.teamMode ? (s.units[uid].members || []).slice(0, 4).map(own) : [own(uid)],
+    who: s.teamMode ? (s.units[uid].members || []).slice(0, 4) : s.units[uid].members || [uid]
+  }));
+}
+
 /** "cheer" isn't a face: it's a happy face with the cheer pose. */
 export const faceOf = (mood) => (mood === 'cheer' ? ['happy', 'cheer'] : [mood || 'idle', 'idle']);
 

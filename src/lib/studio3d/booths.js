@@ -1,16 +1,22 @@
 // The booth stage: one big screen in the middle, every player (or team) in a light-up booth in
 // their own colour beside it, and Lewis centre stage. Everything is made from the same toy kit
 // (kit.js: paint, TOY, limb), so the models match.
-//   new BoothStage(container, game, opts), then update(s, avatars, extra), setNow(now), dispose().
-//   A game brings { screen(w, h) → { group, update, tick } (screen.js), podiums(s): each booth's
-//   { lit, out, status, crown, pie?, stars? }, party(s): big moments, spotlight?(s): dim the rest,
-//   cast?(s, avatars, extra): who stands where, when it isn't simply the players or teams }.
+//   new BoothStage(container, game, opts), then update(s, avatars, extra, since), setNow(now),
+//   play(game): the same stage and booths with another game's big screen, dispose().
+//   A game brings { screen(w, h) → { group, update, tick, emote? } (screen.js), podiums(s, ctx): each
+//   booth's { lit, out, status, crown, pie?, stars?, act?: [face, pose], count?: score counts up from 0 },
+//   party(s, ctx): big moments, spotlight?(s, ctx): dim the rest ('roam': and keep the camera still),
+//   cast?(s, avatars, extra, ctx): who stands where, when it isn't simply the players or teams,
+//   step?(s, ctx): a key; when it changes on its own (a timed reveal) the booths are asked again,
+//   acts?(s, ctx): [{ key, who, e }] emotes the characters do by themselves, once per key }.
+//   ctx: { since: seconds since the phase began (999: joined halfway), age: same, but 999 with
+//     reduced motion (skips slow reveals), still: reduced motion, now: game clock, extra, avatars }
 //   emote(from, e): that player's character acts it out (emoter.js); false if they aren't on stage.
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCrown3D } from '../mii3d.js';
 import { isChar } from '../character.js';
 import { THREE, TOY, FONT, BODY, C, paint, limb, rbox, canvasTex, rr, fitText, bulbChain, disposeTree, confetti, clamp01, easeOutBack, easeOutCubic } from './kit.js';
-import { charsOf, faceOf, toyMii, mysteryMii } from './characters.js';
+import { charsOf, faceOf, playersCast, toyMii, mysteryMii } from './characters.js';
 import { buildLewis } from './lewis.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -220,7 +226,7 @@ function booth(onEmote) {
   const tears = water(w, h);
   g.add(pie.group, stars.group, tears.group);
 
-  const st = { color: '', ink: '', name: '', status: '', score: undefined, shown: 0, from: 0, at: -99, popAt: -99, mood: 'idle', key: '', rigs: [], lit: false, crown: false, out: false, glow: 1, phase: Math.random() * 10, relaxed: false, empty: false, who: [], cheerAt: -99 };
+  const st = { color: '', ink: '', name: '', status: '', score: undefined, shown: 0, from: 0, at: -99, popAt: -99, mood: 'idle', key: '', rigs: [], lit: false, crown: false, out: false, glow: 1, phase: Math.random() * 10, relaxed: false, empty: false, who: [], cheerAt: -99, act: null, crownAt: -99 };
   const base = new THREE.Color();
 
   function drawPlate() {
@@ -272,9 +278,11 @@ function booth(onEmote) {
 
   return {
     group: g,
+    /** Somebody else moves in: no score to count on from. */
+    reset() { Object.assign(st, { score: undefined, name: '', popAt: -99, cheerAt: -99, crownAt: -99 }); },
     /** Player who (one of this booth's people) acts out e. */
     emote(who, e, t) { return st.rigs[st.who.indexOf(who)]?.emotes?.play(e, t) || false; },
-    update(unit, chars, who, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false }, t) {
+    update(unit, chars, who, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false, act = null, count = false }, t) {
       if (unit.color !== st.color) {
         st.color = unit.color || '#ffffff'; st.ink = inkOf(st.color);
         base.set(st.color); frontMat.color.set(st.color); st.name = '';
@@ -288,12 +296,13 @@ function booth(onEmote) {
       stars.set(won, t);
       crown.position.x = side * (w / 2 - 0.08);
       crown.rotation.z = side * -0.42;
-      Object.assign(st, { lit, out, relaxed, empty, mood: mood || 'idle' });
+      Object.assign(st, { lit, out, relaxed, empty, act, mood: mood || 'idle' });
       plus.visible = empty;
-      if (lead !== st.crown) { st.crown = lead; crown.visible = lead; }
+      if (lead !== st.crown) { st.crown = lead; crown.visible = lead; st.crownAt = t; }
       const score = unit.score === null ? null : unit.score || 0;
       let redraw = false;
-      if (score !== st.score && (score === null || typeof st.score !== 'number')) { st.score = st.shown = score; redraw = true; }
+      if (score !== st.score && score && count) { Object.assign(st, { from: 0, shown: 0, score, at: t }); redraw = true; }
+      else if (score !== st.score && (score === null || typeof st.score !== 'number')) { st.score = st.shown = score; redraw = true; }
       else if (score !== st.score) {
         const d = score - st.score;
         Object.assign(st, { from: st.shown, score, at: t, popAt: t });
@@ -323,6 +332,8 @@ function booth(onEmote) {
       if (st.empty) plus.scale.setScalar(still ? 1 : 1 + Math.sin(t * 2.4 + st.phase) * 0.07);
       pie.tick(t, still);
       stars.tick(t, still);
+      const fall = still ? 1 : clamp01((t - st.crownAt) / 0.8); // the crown drops onto the roof and bounces
+      crown.position.y = h / 2 + 0.02 + Math.abs(Math.cos(fall * Math.PI * 2.5)) * (1 - fall) ** 2 * 1.7;
       const p = (t - st.popAt) / 2.6;
       pop.visible = p >= 0 && p < 1;
       if (pop.visible) {
@@ -330,10 +341,10 @@ function booth(onEmote) {
         pop.material.opacity = p < 0.75 ? 1 : (1 - p) * 4;
         pop.scale.setScalar(still ? 1 : easeOutBack(clamp01(p / 0.14)));
       }
-      const [face, cheer] = faceOf(st.mood);
+      const [face, cheer] = st.act || faceOf(st.mood);
       const party = t - st.cheerAt < 2.4;
       st.rigs.forEach((r, i) => {
-        const wave = (st.lit && dark > 0.4) || (st.relaxed && (t + st.phase * 1.3 + i * 2.9) % 9 < 1.8); // in the lobby: a wave now and then
+        const wave = !st.act && ((st.lit && dark > 0.4) || (st.relaxed && (t + st.phase * 1.3 + i * 2.9) % 9 < 1.8)); // in the lobby: a wave now and then
         r.tick(t, party || wave ? 'happy' : face, party ? 'cheer' : cheer !== 'idle' ? cheer : wave ? 'wave' : 'idle', st.phase + i * 1.7, still);
       });
       // Emotes spill over: the booth rattles, or fills with tears
@@ -376,7 +387,9 @@ function screenFrame({ w, h }) {
   // Down the middle of the violet band, round its corners too (0.24 outside the screen, same curve)
   const pts = roundPath(w + 0.48, h + 0.48, 0.45, 0.5).map(([x, y]) => V(x, y, 0.24));
   const bulbs = bulbChain(pts, { size: 0.085, colors: ['#ffe2a0'], on: 1.3, off: 0.62, every: 3, speed: 3 });
-  g.add(frame(w - 0.1, h - 0.1, 0.42, 0.3, 0.16, paint(TOY.set)), trim, bulbs);
+  const dark = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat({ color: TOY.screen })); // while a new page folds open
+  dark.position.z = -0.03;
+  g.add(dark, frame(w - 0.1, h - 0.1, 0.42, 0.3, 0.16, paint(TOY.set)), trim, bulbs);
   return { group: g, bulbs };
 }
 
@@ -421,23 +434,15 @@ function places(n) {
   return [[-X, top], [-X, low], [X, top], [X, low]];
 }
 
-/** One booth per player, or per team with up to four of its members. */
-function playersCast(s, av) {
-  const own = (id) => (isChar(av[id]) ? av[id] : id);
-  return s.unitOrder.filter((uid) => s.units[uid]).map((uid) => ({
-    id: uid, unit: s.units[uid], mood: av[uid]?.mood,
-    chars: s.teamMode ? (s.units[uid].members || []).slice(0, 4).map(own) : [own(uid)],
-    who: s.teamMode ? (s.units[uid].members || []).slice(0, 4) : s.units[uid].members || [uid]
-  }));
-}
-
 export class BoothStage {
   constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), onEmote = () => {}, force = false } = {}) {
-    Object.assign(this, { container, game, opts: { onSlow, onAnchor, onEmote, voice, force } });
+    Object.assign(this, { container, opts: { onSlow, onAnchor, onEmote, voice, force } });
     this.gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.booths = new Map();
-    this.order = '';
+    this.ids = [];
     this.state = null;
+    this.phaseT = -Infinity;  // when the phase began, on the stage's clock
+    this.acted = new Set();   // emotes the characters did by themselves
     this.dark = 0;
     this.shift = 0;    // one player: the picture moves over so screen and booth sit in the middle
     this.lean = 0;     // the camera leans towards whoever is on the spot
@@ -481,20 +486,30 @@ export class BoothStage {
     this.bg = backdrop(scene);
     this.frame3 = screenFrame(SCREEN);
     this.frame3.group.position.set(0, SCREEN.y, -0.6);
-    this.screen = game.screen(SCREEN.w, SCREEN.h);
-    this.frame3.group.add(this.screen.group);
     scene.add(this.frame3.group);
     this.lewis = buildLewis();
     this.lewis.group.position.set(0, 0.41, 2.1);
     this.lewis.group.scale.setScalar(0.94);
     scene.add(this.lewis.group);
     this.confetti = confetti(scene);
+    this.play(game);
 
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     r.setAnimationLoop(() => this.frame());
     if (import.meta.env?.DEV) window.__studio = this; // for test scripts
+  }
+
+  /** Another game takes over the stage: its big screen folds open, everyone stays where they are. */
+  play(game) {
+    if (game === this.game) return;
+    if (this.screen) { this.frame3.group.remove(this.screen.group); disposeTree(this.screen.group); this.openAt = this.time(); }
+    this.game = game;
+    this.partyKey = this.stepKey = undefined;
+    this.moment.again = 0;
+    this.screen = game.screen(SCREEN.w, SCREEN.h);
+    this.frame3.group.add(this.screen.group);
   }
 
   resize() {
@@ -515,15 +530,28 @@ export class BoothStage {
     return this.now + Math.min(1000, performance.now() - this.nowAt);
   }
 
-  /** The game changed: s is the room state (a plain copy), avatars from liveAvatars(), extra: page facts a game asked for. */
-  update(s, avatars, extra) {
-    this.state = s;
-    this.extra = extra;
-    if (!s) return;
-    const av = avatars || {}, t = this.time();
-    const cast = (this.game.cast || playersCast)(s, av, extra);
+  /**
+   * The game changed: s is the room state (a plain copy), avatars from liveAvatars(), extra: page facts
+   * a game asked for, since: performance.now() when this phase began (null: we joined halfway).
+   */
+  update(s, avatars, extra, since = null) {
+    Object.assign(this, { state: s, avatars: avatars || {}, extra });
+    if (since !== this.since) { this.since = since; this.phaseT = since === null ? -Infinity : this.time() - (performance.now() - since) / 1000; }
+    if (s) this.refresh();
+  }
+
+  ctx() {
+    const since = Math.min(999, this.time() - this.phaseT), still = this.gentle;
+    return { t: this.time(), phaseT: this.phaseT, now: this.clock(), extra: this.extra, avatars: this.avatars, since, age: still ? 999 : since, still };
+  }
+
+  /** Booths, lights and big moments, for the state as it is at this moment. */
+  refresh() {
+    const s = this.state, t = this.time(), ctx = this.ctx();
+    this.stepKey = this.game.step?.(s, ctx);
+    const cast = (this.game.cast || playersCast)(s, this.avatars, this.extra, ctx);
     this.layout(cast.map((c) => c.id));
-    const rules = this.game.podiums?.(s) || {};
+    const rules = this.game.podiums?.(s, ctx) || {};
     const lit = [];
     for (const { id, unit, chars, who, mood, ready = [], opts } of cast) {
       const b = this.booths.get(id), rule = opts || rules[id] || {};
@@ -540,8 +568,13 @@ export class BoothStage {
       }
     }
     this.lit = lit[0] || null;
-    this.onSpot = !!this.game.spotlight?.(s) && !!this.lit;
-    const p = this.game.party(s);
+    const spot = this.game.spotlight?.(s, ctx);
+    this.onSpot = !!spot && !!this.lit;
+    this.roam = spot === 'roam';
+    for (const { key, who, e } of this.game.acts?.(s, ctx) || []) {
+      if (!this.acted.has(key)) { this.acted.add(key); this.emote(who, e); }
+    }
+    const p = this.game.party(s, ctx);
     if (p && p.key !== this.partyKey) this.celebrate(lit.length === 1 ? lit[0] : null, t + (p.delay || 0), p.len, p.again);
     this.partyKey = p?.key;
   }
@@ -553,14 +586,20 @@ export class BoothStage {
   }
 
   emote(who, e) {
+    const big = this.screen.emote?.(who, e, this.time()); // their double on the big screen joins in
     for (const b of this.booths.values()) if (b.emote(who, e, this.time())) return true;
-    return false;
+    return !!big;
   }
 
   layout(ids) {
-    const order = ids.join('|');
-    if (order === this.order) return;
-    this.order = order;
+    const was = this.ids;
+    if (ids.join('|') === was.join('|')) return;
+    this.ids = ids;
+    // The booth in the same spot is kept for whoever stands there now (a lobby spot becomes a player's booth)
+    ids.forEach((id, i) => {
+      const b = !this.booths.has(id) && was[i] && !ids.includes(was[i]) && this.booths.get(was[i]);
+      if (b) { this.booths.delete(was[i]); this.booths.set(id, b); b.reset(); }
+    });
     for (const [id, b] of this.booths) {
       if (!ids.includes(id)) { this.scene.remove(b.group); b.dispose(); this.booths.delete(id); }
     }
@@ -577,10 +616,15 @@ export class BoothStage {
   }
 
   frame() {
-    const t = this.time(), dt = Math.min(0.1, t - this.lastT), now = this.clock(), still = this.gentle;
+    const t = this.time(), dt = Math.min(0.1, t - this.lastT), still = this.gentle;
     this.lastT = t;
-    if (this.state) this.screen.update(this.state, { t, now, extra: this.extra }, still);
+    if (this.state) {
+      const ctx = this.ctx();
+      if (this.game.step && this.game.step(this.state, ctx) !== this.stepKey) this.refresh();
+      this.screen.update(this.state, ctx);
+    }
     this.screen.tick(t, still);
+    this.screen.group.scale.y = still || !this.openAt ? 1 : Math.max(0.001, easeOutCubic(clamp01((t - this.openAt) / 0.35)));
     // Lights: down for everyone but the booth on the spot
     const ease = Math.min(1, dt * 6);
     this.dark += ((this.onSpot ? 1 : 0) - this.dark) * ease;
@@ -611,7 +655,7 @@ export class BoothStage {
   moveCamera(t, ease, still) {
     const cam = this.camera;
     if (this.camOverride) { cam.position.copy(this.camOverride.pos); cam.lookAt(this.camOverride.look); return; }
-    this.lean += ((this.onSpot && !still ? Math.sign(this.lit.group.position.x) : 0) - this.lean) * ease;
+    this.lean += ((this.onSpot && !this.roam && !still ? Math.sign(this.lit.group.position.x) : 0) - this.lean) * ease;
     const back = Math.max(1, (16 / 9) / cam.aspect);                  // narrow windows: step back
     const open = still ? 0 : 1 - easeOutCubic(clamp01(t / 1.8));      // the opening move
     const drift = still ? 0 : Math.sin(t * 0.25) * 0.22;

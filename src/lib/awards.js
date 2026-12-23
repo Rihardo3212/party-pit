@@ -28,7 +28,7 @@ export const AWARDS = [
 
 // The end screen, step by step: the places pop up one by one from last place, then a drum roll,
 // then the winner gets the big podium. All times are ms from the moment the end screen shows.
-export const END_FIRST = 900; // first place card, after the curtains
+export const END_FIRST = 2600; // first place card, once the curtains are open (TransitionLayer: they part at 2.2–2.9 s)
 export const END_STEP = 1100; // between places
 export const DRUM = 2400; // drum roll before the winner
 // Units grouped by shared place, best first: [[ids at place 1], [ids at place 2], ...].
@@ -45,7 +45,7 @@ export function placeGroups(s) {
 }
 // When the k-th non-winner group shows (k = 0 is the group revealed first, the lowest place).
 export const placeAt = (k) => END_FIRST + k * END_STEP;
-export const drumAt = (s) => (placeGroups(s).length > 1 ? placeAt(placeGroups(s).length - 1) + 300 : 600);
+export const drumAt = (s) => (placeGroups(s).length > 1 ? placeAt(placeGroups(s).length - 1) + 300 : END_FIRST - 300);
 export const revealAt = (s) => drumAt(s) + DRUM;
 // When the first award card pops in (ms), after the winner's celebration. Cards follow every AWARD_GAP.
 export const AWARDS_AT = (s) => revealAt(s) + 2600;

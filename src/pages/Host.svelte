@@ -10,6 +10,7 @@
   import EmoteLayer from '../components/EmoteLayer.svelte';
   import CrowdChip from '../components/CrowdChip.svelte';
   import LobbyView from '../views/host/LobbyView.svelte';
+  import EndOverlay from '../views/host/EndOverlay.svelte';
   import LobbyOverlay from '../views/host/LobbyOverlay.svelte';
   import TeamDrawView from '../views/host/TeamDrawView.svelte';
   import IntroView from '../views/host/IntroView.svelte';
@@ -94,6 +95,7 @@
   let releaseWake;
   let unsubAvatars;
   let prev = null;
+  let since = $state(null); // performance.now() when this phase began here (null: opened halfway)
   let lastTick = null;
 
   // Track all delayed phase SFX/stamps/music callbacks so they never fire after leaving a phase or unmounting.
@@ -227,6 +229,8 @@
 
   function react(a, b) {
     if (!b) return;
+    if (!a) since = null;
+    else if (a.phase !== b.phase) since = performance.now();
     if (!a) { playMusic(MUSIC_FOR[b.phase] ?? 'lobby'); return; }
 
     if (b.order.length > a.order.length) sfx.join();
@@ -775,8 +779,8 @@
 
   const here = (pid) => isLocal || !!presence[pid];
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
-  // Lobby has its own 3D module so switching games in the lobby doesn't remount the studio.
-  const studioKey = $derived(s?.phase === 'lobby' ? 'lobby' : game);
+  // What the 3D stage plays: the lobby, intro and results have their own big screens.
+  const studioKey = $derived(['lobby', 'intro', 'end'].includes(s?.phase) ? s.phase : game);
   // The 3D lobby draws the QR code itself, and shows who has dropped out
   const studioExtra = $derived(s?.phase === 'lobby' ? { url, local: isLocal, away: s.order.filter((id) => !here(id)) } : null);
   const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);
@@ -819,7 +823,7 @@
 
 <div class="screen" class:stage class:studio={studioOn} class:lobby-studio={studioOn && s?.phase === 'lobby'}>
   {#if studioOn}
-    {#key studioKey}<Studio3D game={studioKey} {s} {avatars} {now} extra={studioExtra} />{/key}
+    <Studio3D game={studioKey} {s} {avatars} {now} extra={studioExtra} {since} />
   {:else}
     <Backdrop {stage} />
   {/if}
@@ -856,8 +860,10 @@
     <div class="center"><h2>{watching ? 'Connecting to the big screen…' : 'Opening room…'}</h2></div>
   {:else if s.phase === 'lobby' && studioOn}
     <LobbyOverlay {s} {url} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
+  {:else if s.phase === 'end' && studioOn}
+    <EndOverlay {s} {now} {since} {db} />
   {:else if studioOn}
-    <StudioLine {game} {s} {now} />
+    <StudioLine game={studioKey} {s} {now} {since} />
   {:else if s.phase === 'lobby'}
     <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
   {:else if s.phase === 'teamdraw'}

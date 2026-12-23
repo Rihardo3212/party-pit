@@ -1,6 +1,7 @@
 // What each game says on the strip along the bottom of the big screen: whose pick, buzz now, who
 // got it. No 3D in here, so the page can read it out too (StudioLine.svelte).
-//   strip(s, now) → { text, color, tone?, left?, total? }: left/total (ms) make it a countdown.
+//   strip(s, now, { since }) → { text, color, tone?, left?, total? }: left/total (ms) make it a
+//   countdown; since: seconds since the phase began.
 import { T as BOARD } from '../../engine/board.js';
 import { T as WEDGE } from '../../engine/wedge.js';
 import { T as SHOW, catById } from '../../engine/showdown.js';
@@ -8,11 +9,13 @@ import { T as CLOSE, formatNum, questionById } from '../../engine/closest.js';
 import { WEDGES } from '../../content/wedges.js';
 import { MODES } from '../modes.js';
 import { MAX_SOLO } from '../room.js';
+import { INTRO_TIME } from '../../engine/core.js';
+import { AWARDS_AT, placeGroups, placeAt, drumAt, revealAt } from '../awards.js';
 
 const RED = '#ff4757', GREEN = '#16a34a', DIM = '#4a35c4';
 const LANDED = 450; // the wheel has stopped this long before the spin's time is up (ms)
 const NONE = { text: '', color: DIM };
-const and = (list) => (list.length < 2 ? list[0] || '' : `${list.slice(0, -1).join(', ')} & ${list.at(-1)}`);
+export const and = (list) => (list.length < 2 ? list[0] || '' : `${list.slice(0, -1).join(', ')} & ${list.at(-1)}`);
 const name = (s, uid) => s.units[uid]?.name || '?';
 /** A countdown to `until`. from: the clock starts at this moment (it stays full before). */
 const timer = (until, total, now, from = 0) => (until ? { left: Math.max(0, until - Math.max(now, from)), total } : {});
@@ -116,5 +119,45 @@ function lobby(s) {
   return { text: `${vip?.name || 'The VIP'} picks the game and starts it!`, color: vip?.color || DIM };
 }
 
-export const STRIPS = { board, wedge, showdown, closest, lobby };
+function intro(s, now) {
+  const vip = s.players[s.vip]?.name;
+  return { text: vip ? `Starting soon! ${vip} can start right away` : 'Starting soon!', color: (MODES[s.settings?.game] || MODES.board).color, ...timer(s.introUntil, INTRO_TIME, now) };
+}
+
+/* ---------- the results: who is revealed when (seconds since the end screen came up) ---------- */
+
+export const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+
+/**
+ * groups: [{ place, ids }] best first. top: the places still a secret at the drum roll (1st and 2nd),
+ * announced as the last ones left at `two`, when the 2D end screen shows 2nd place.
+ */
+export function endPlan(s) {
+  const groups = placeGroups(s), n = groups.length, win = revealAt(s) / 1000;
+  const at = groups.map((_, i) => (i < 2 ? win : placeAt(n - 1 - i) / 1000)), i = (id) => groups.findIndex((g) => g.ids.includes(id));
+  return {
+    groups, win, drum: drumAt(s) / 1000, awards: AWARDS_AT(s) / 1000,
+    two: n > 1 ? placeAt(n - 2) / 1000 : 0,
+    top: s.unitOrder.filter((id) => i(id) === 0 || i(id) === 1), // in booth order: naming them gives nothing away
+    placeOf: (id) => groups[i(id)]?.place,
+    shownAt: (id) => at[i(id)] ?? 0
+  };
+}
+
+function end(s, now, { since = 999 } = {}) {
+  if (!s.results) return NONE;
+  const pl = endPlan(s), w = s.results.winners || [], u = s.units[w[0]];
+  if (since < pl.drum) {
+    const shown = pl.groups.slice(2).filter((g) => since >= pl.shownAt(g.ids[0]))[0];
+    return shown && since < pl.two ? { text: `${ordinal(shown.place)} place: ${and(shown.ids.map((id) => name(s, id)))}`, color: s.units[shown.ids[0]]?.color || DIM } : { text: pl.top.length > 1 && since >= pl.two ? 'Who takes it?' : 'Let’s see how you did…', color: DIM };
+  }
+  if (since < pl.win) return { text: '🥁 Drumroll please…', color: RED, tone: 'go' };
+  if (since < pl.awards + 3) return { text: w.length > 1 ? `${and(w.map((id) => name(s, id)))} share the win!` : `🎉 Congratulations, ${name(s, w[0])}! 🎉`, color: w.length > 1 ? '#7c4dff' : u?.color || GREEN };
+  // Then what's next, and from the second game on, who has won how often tonight
+  const night = (s.night?.games >= 2 ? s.order.filter((p) => s.night.wins?.[p] && s.players[p]) : []).sort((a, b) => s.night.wins[b] - s.night.wins[a]).slice(0, 4);
+  if (night.length && Math.floor((since - pl.awards - 3) / 6) % 2 === 0) return { text: `🌙 Wins tonight: ${night.map((p) => `${s.players[p].name} ×${s.night.wins[p]}`).join(' · ')}`, color: DIM };
+  return { text: `${s.players[s.vip]?.name || 'The VIP'} can start a new round from their phone`, color: DIM };
+}
+
+export const STRIPS = { board, wedge, showdown, closest, lobby, intro, end };
 export { LANDED };

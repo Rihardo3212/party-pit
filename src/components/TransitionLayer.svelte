@@ -117,7 +117,7 @@
         <div class="cur left"></div>
         <div class="cur right"></div>
         <div class="valance"></div>
-        <div class="ctitle"><span class="drum">🥁</span>And the winner is…</div>
+        <div class="ctitle"><span class="drum">🥁</span>The results!</div>
       </div>
     {/if}
   {/key}

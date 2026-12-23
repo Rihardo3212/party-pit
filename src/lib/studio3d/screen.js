@@ -3,7 +3,7 @@
 // objects that can stand in front of it (the wheel, a picked card). A game says what to show:
 //   view(s, ctx) → { draw, key, prop?, …content }  draw: a page below or one of the game's own;
 //     a new key flips the screen over; prop: which object stands in front of this page
-//   ctx: { now: game clock (ms), age: seconds since the phase began }
+//   ctx: { now: game clock (ms), age: seconds since the phase began, … } (all of it: booths.js)
 import { THREE, FONT, BODY, C, LETTER_COLORS, TOY, canvasTex, rr, fitText, wrapText, clamp01, easeOutBack } from './kit.js';
 
 export const PX = 2048;      // canvas width; the pages measure in u = 1% of the screen height
@@ -220,7 +220,7 @@ const PAGES = { question: drawQuestion, spin: drawSpin, cards: drawCards, versus
 
 /**
  * Fills a w × h screen face. o: { view, strip, pages?: the game's own pages,
- *   props?: { name: { group, tick({ t, still, now, s, on, shown }) } }, shown: 0–1 as it pops in and out,
+ *   props?: { name: { group, tick({ ...ctx, t, still, s, on }) } }, on: its page is up,
  *   turn?(from, to, s, t): called when the page is about to change; returns seconds to hold it }
  */
 export function bigScreen(w, h, { view, strip, pages = {}, props = {}, turn = () => 0 }) {
@@ -250,14 +250,12 @@ export function bigScreen(w, h, { view, strip, pages = {}, props = {}, turn = ()
   const objects = Object.entries(props).map(([name, p]) => { p.group.visible = false; group.add(p.group); return { name, p, shown: 0 }; });
 
   let cur = null, sig = '', next = null, flipAt = -99, holding = false, stripSig = '', tone = '';
-  let phase = null, phaseAt = -99, state = null, clock = 0, lastT = 0;
+  let state = null, ctx = {}, lastT = 0;
   const draw = (v) => page.redraw((x, W, HH) => DRAW[v.draw](x, W, HH, v));
 
-  function update(s, { t, now, extra }, still = false) {
-    state = s; clock = now;
-    // The first picture (the page was reloaded mid-game) skips any slow reveal
-    if (s.phase !== phase) { phaseAt = phase === null ? -99 : t; phase = s.phase; }
-    const v = view(s, { now, extra, age: still ? 99 : t - phaseAt }), vs = JSON.stringify(v);
+  function update(s, c) {
+    state = s; ctx = c;
+    const t = c.t, v = view(s, c), vs = JSON.stringify(v);
     if (!cur) { cur = v; sig = vs; draw(v); } // first picture: no flip
     else if (vs !== sig) {
       sig = vs;
@@ -270,7 +268,7 @@ export function bigScreen(w, h, { view, strip, pages = {}, props = {}, turn = ()
       }
     }
     if (holding && next) return; // the strip keeps its words until the new page is really up
-    const st = strip(s, now);
+    const st = strip(s, c.now, c);
     const secs = st.left === undefined ? '' : String(Math.ceil(st.left / 1000));
     const ss = `${st.text}|${st.color}|${secs}`;
     tone = st.tone || '';
@@ -306,7 +304,7 @@ export function bigScreen(w, h, { view, strip, pages = {}, props = {}, turn = ()
       o.shown = still ? (here ? 1 : 0) : clamp01(o.shown + (here ? dt / 0.45 : -dt / 0.2));
       o.p.group.visible = o.shown > 0;
       if (o.shown > 0) o.p.group.scale.setScalar(Math.max(0.001, here ? easeOutBack(o.shown) : o.shown));
-      if (state) o.p.tick({ t, still, now: clock, s: state, on: here });
+      if (state) o.p.tick({ ...ctx, t, still, s: state, on: here });
     }
     label.scale.setScalar(tone === 'go' && !still ? 1 + Math.abs(Math.sin(t * 5)) * 0.06 : 1);
   }
