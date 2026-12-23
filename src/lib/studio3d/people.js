@@ -1,8 +1,8 @@
 // Games where every player counts for themselves, also inside a team: who they are, their face on
 // the big screen (a photo of their own character), and how far each booth is.
-import { THREE, FONT, disposeTree } from './kit.js';
-import { on, put } from './screen.js';
-import { charsOf, toyMii } from './characters.js';
+import { THREE, FONT, C, LETTER_COLORS, TOY, disposeTree } from './kit.js';
+import { on, put, block, putLines } from './screen.js';
+import { charsOf, toyMii, leaderOf } from './characters.js';
 import { isChar } from '../character.js';
 
 /** Everyone who plays, up to 16 in teams. */
@@ -63,7 +63,74 @@ export function drawName(x, p, cx, cy, maxW, h) {
   put(x, p.name, cx, cy, w - h * 0.6, h * 0.72, on(p.color));
 }
 
+/** Faces packed into a box round its middle, as big as they fit (max: their biggest radius). Too many to recognise: how many of each team. */
+export function drawFaces(x, list, X, Y, W, H, max) {
+  const n = list.length;
+  let r = 0, cols = 1;
+  for (let k = 1; k <= n; k++) { const q = Math.min(W / k, H / Math.ceil(n / k)) / 2.12; if (Math.min(q, max) > r * 1.02) { r = Math.min(q, max); cols = k; } }
+  if (n > 6 && r < max * 0.62) {
+    const by = new Map();
+    for (const p of list) by.set(p.color, (by.get(p.color) || 0) + 1);
+    if (by.size < n) return drawFaces(x, [...by].map(([color, k]) => ({ name: String(k), color, face: null })), X, Y, W, H, max);
+  }
+  const rows = Math.ceil(n / cols), d = r * 2.12;
+  list.forEach((p, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
+    drawFace(x, p, X + W / 2 + (i % cols - (inRow - 1) / 2) * d, Y + H / 2 + (row - (rows - 1) / 2) * d, r, p.gold ? '#ffd23f' : '#ffffff');
+  });
+}
+
+/** Answers in one column: options [{ text, state: ''|'correct'|'wrong'|'faded', faces }] in the box [X, Y, W, H]. */
+export function drawColumn(x, u, [X, Y, W, H], options) {
+  const n = options.length, g = 1.8 * u, h = Math.min(16 * u, (H - g * (n - 1)) / n), y0 = Y + (H - n * h - (n - 1) * g) / 2;
+  options.forEach((o, i) => {
+    const y = y0 + i * (h + g), right = o.state === 'correct', out = o.state === 'faded' || o.state === 'wrong', fw = o.faces?.length ? Math.min(W * 0.42, h * 0.84 * o.faces.length) : 0;
+    x.globalAlpha = o.state === 'faded' ? 0.38 : o.state === 'wrong' ? 0.62 : 1;
+    block(x, [X, y, W, h], right ? '#16a34a' : TOY.tile, 3 * u);
+    block(x, [X, y, h, h], right ? '#ffffff' : out ? '#6a5aa8' : LETTER_COLORS[i % 4], 3 * u);
+    put(x, right ? '✓' : o.state === 'wrong' ? '✗' : 'ABCDEF'[i], X + h / 2, y + h / 2, h * 0.8, h * 0.66, right ? '#16a34a' : '#fff');
+    putLines(x, o.text, X + h + 2 * u, y + h / 2, W - h - 4 * u - fw, h, Math.min(8 * u, h * 0.6), u);
+    x.globalAlpha = 1;
+    if (fw) drawFaces(x, o.faces, X + W - fw - u, y, fw, h, h * 0.4);
+  });
+}
+
+/** Tiles for n people between y0 and y1 (all in u, 1% of the screen height; W: the width in u) → [x, y, w, h]. */
+export function tiles(n, y0, y1, W) {
+  const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols), g = n > 8 ? 1.6 : 2.4, pad = 3.6;
+  const w = (W - pad * 2 - g * (cols - 1)) / cols, h = (y1 - y0 - g * (rows - 1)) / rows;
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), off = (cols - inRow) * (w + g) / 2; // a short last row stands in the middle
+    return [pad + off + (i % cols) * (w + g), y0 + row * (h + g), w, h];
+  });
+}
+
+/** Results: a tile each with their face, name, what they did and their points. list: [person + { text, pts, gold, dim }] */
+export function drawResults(x, W, u, y0, y1, list) {
+  tiles(list.length, y0, y1, W / u).forEach((r, i) => {
+    let [X, Y, w, h] = r.map((n) => n * u);
+    const p = list[i], ink = p.gold ? TOY.ink : '#ffffff';
+    if (h > 24 * u) { Y += (h - 24 * u) / 2; h = 24 * u; }
+    x.globalAlpha = p.dim ? 0.5 : 1;
+    block(x, [X, Y, w, h], p.gold ? C.sun : TOY.tile, Math.min(4 * u, h * 0.24));
+    const fr = h * 0.38, L = X + fr * 2 + h * 0.2, pw = p.pts ? Math.min(w * 0.3, h * 1.3) : 0, mw = X + w - L - pw - 2 * u;
+    drawFace(x, p, X + fr + h * 0.1, Y + h / 2, fr);
+    put(x, p.name, L, Y + h * 0.31, mw, h * 0.28, p.gold ? TOY.ink : '#d9d0ff', { align: 'left' });
+    put(x, p.text, L, Y + h * 0.68, mw, h * 0.36, ink, { align: 'left' });
+    if (p.pts) put(x, p.pts, X + w - 2 * u, Y + h / 2, pw, h * 0.34, p.gold ? '#16803c' : '#5ef08f', { align: 'right' });
+    x.globalAlpha = 1;
+  });
+}
+
 /* ---------- booths ---------- */
+
+export const WIN = ['happy', 'cheer'], LOSE = ['sad', 'sulk'];
+/** podiums() for every booth: fn(uid, its members) → { lit, status, act }. The leader wears the crown. hold: the new scores stay a secret for now. */
+export function booths(s, fn, hold = false) {
+  const lead = leaderOf(s);
+  return Object.fromEntries(s.unitOrder.map((uid) => [uid, { crown: lead === uid, hold, ...fn(uid, membersOf(s, uid)) }]));
+}
+
 
 /** What a booth says while its people are busy on their phones. done(pid) → theirs is in. */
 export function progress(s, uid, done, busy, ready) {

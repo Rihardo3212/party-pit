@@ -11,8 +11,9 @@
   import { sfx } from '../lib/sound.js';
   import { wipe } from '../lib/wipe.svelte.js';
 
+  // drawings: { key, value }: what players draw, straight from the room
   // since: performance.now() when this phase began (null: the page opened halfway through it)
-  let { game, s, avatars, now, extra = null, since = null } = $props();
+  let { game, s, avatars, now, extra = null, drawings = null, since = null } = $props();
 
   const GAMES = {
     lobby: () => import('../lib/studio3d/lobby.js'),
@@ -27,7 +28,25 @@
     oddone: () => import('../lib/studio3d/oddone.js'),
     hottake: () => import('../lib/studio3d/hottake.js'),
     whowrote: () => import('../lib/studio3d/whowrote.js'),
-    know: () => import('../lib/studio3d/know.js')
+    know: () => import('../lib/studio3d/know.js'),
+    timeline: () => import('../lib/studio3d/timeline.js'),
+    top5: () => import('../lib/studio3d/top5.js'),
+    hilo: () => import('../lib/studio3d/hilo.js'),
+    ladder: () => import('../lib/studio3d/ladder.js'),
+    buckets: () => import('../lib/studio3d/buckets.js'),
+    peek: () => import('../lib/studio3d/peek.js'),
+    hum: () => import('../lib/studio3d/hum.js'),
+    jokes: () => import('../lib/studio3d/jokes.js'),
+    reflex: () => import('../lib/studio3d/reflex.js'),
+    auction: () => import('../lib/studio3d/auction.js'),
+    blackjack: () => import('../lib/studio3d/blackjack.js'),
+    pindrop: () => import('../lib/studio3d/pindrop.js'),
+    mix: () => import('../lib/studio3d/mix.js'),
+    caption: () => import('../lib/studio3d/caption.js'),
+    emoji: () => import('../lib/studio3d/emoji.js'),
+    doodle: () => import('../lib/studio3d/doodle.js'),
+    scribble: () => import('../lib/studio3d/scribble.js'),
+    sketch: () => import('../lib/studio3d/sketch.js')
   };
 
   let box = $state(null);
@@ -73,6 +92,7 @@
   // The page is zoomed for the TV: draw at the real screen resolution
   $effect(() => { engine?.setPixelRatio((devicePixelRatio || 1) * tv.z); });
   $effect(() => { engine?.setNow(now); });
+  $effect(() => { engine?.setDrawings(drawings); });
   $effect(() => {
     const g = game;
     GAMES[g]().then((mod) => { if (g === game) rules = { game: g, mod }; })

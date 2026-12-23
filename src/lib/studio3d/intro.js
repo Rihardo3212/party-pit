@@ -6,11 +6,12 @@ import { playersCast, namesOf } from './characters.js';
 import { STRIPS } from './strips.js';
 import { MODES, lengthOf } from '../modes.js';
 
-const modeOf = (s) => MODES[s.settings?.game] || MODES.board;
+/** Party Mix shows its next mini game the same way. */
+const modeOf = (s) => MODES[(s.phase === 'mpick' && s.mix?.mode) || s.settings?.game] || MODES.board;
 
 /* ---------------------------------------------------------------- the big screen */
 
-function drawIntro(x, W, H, v) {
+export function drawIntro(x, W, H, v) {
   const u = H / 100, pad = 3.6 * u, h = 29 * u, ink = on(v.color), tx = pad + 30 * u, tw = W - tx - pad - 4 * u;
   block(x, [pad, pad, W - pad * 2, h], v.color, 5 * u);
   block(x, [pad + 3 * u, pad + 3 * u, h - 6 * u, h - 6 * u], TOY.cream, 4.4 * u);
@@ -26,7 +27,7 @@ function view(s) {
 }
 
 /** The steps, as cards standing in front of the screen. Each waits its turn, then takes turns to step forward. */
-function stepsProp(w) {
+export function stepsProp(w) {
   const group = new THREE.Group(), GAP = 0.2, CH = 2.44, PX = 260;
   const FIRST = 0.7, EACH = 0.6; // seconds: the first card, and between cards
   group.position.set(0, -0.46, 0);

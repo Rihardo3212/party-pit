@@ -10,7 +10,7 @@
 //   step?(s, ctx): a key; when it changes on its own (a timed reveal) the booths are asked again,
 //   acts?(s, ctx): [{ key, who, e }] emotes the characters do by themselves, once per key }.
 //   ctx: { since: seconds since the phase began (999: joined halfway), age: same, but 999 with
-//     reduced motion (skips slow reveals), still: reduced motion, now: game clock, extra, avatars }
+//     reduced motion (skips slow reveals), still: reduced motion, now: game clock, extra, avatars, drawings: see setDrawings() }
 //   Props on the big screen also get snap(), boothAt(id) and onPhoto() (the camera's click).
 //   emote(from, e): that player's character acts it out (emoter.js); false if they aren't on stage.
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -283,7 +283,7 @@ function booth(onEmote) {
     reset() { Object.assign(st, { score: undefined, name: '', popAt: -99, cheerAt: -99, crownAt: -99 }); },
     /** Player who (one of this booth's people) acts out e. */
     emote(who, e, t) { return st.rigs[st.who.indexOf(who)]?.emotes?.play(e, t) || false; },
-    update(unit, chars, who, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false, act = null, count = false }, t) {
+    update(unit, chars, who, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false, act = null, count = false, hold = false }, t) {
       if (unit.color !== st.color) {
         st.color = unit.color || '#ffffff'; st.ink = inkOf(st.color);
         base.set(st.color); frontMat.color.set(st.color); st.name = '';
@@ -299,8 +299,8 @@ function booth(onEmote) {
       crown.rotation.z = side * -0.42;
       Object.assign(st, { lit, out, relaxed, empty, act, mood: mood || 'idle' });
       plus.visible = empty;
-      if (lead !== st.crown) { st.crown = lead; crown.visible = lead; st.crownAt = t; }
-      const score = unit.score === null ? null : unit.score || 0;
+      if (lead !== st.crown && !hold) { st.crown = lead; crown.visible = lead; st.crownAt = t; }
+      const score = hold && typeof st.score === 'number' ? st.score : unit.score === null ? null : unit.score || 0; // hold: the reveal is still going
       let redraw = false;
       if (score !== st.score && score && count) { Object.assign(st, { from: 0, shown: 0, score, at: t }); redraw = true; }
       else if (score !== st.score && (score === null || typeof st.score !== 'number')) { st.score = st.shown = score; redraw = true; }
@@ -525,6 +525,8 @@ export class BoothStage {
   }
   setPixelRatio(pr) { this.pixelRatio = Math.min(2, pr); this.resize(); }
   /** The game clock (ms), from the page's ticking clock. */
+  /** What players draw on their phones, live from the room: { key: its path there, value } */
+  setDrawings(d) { this.drawings = d; }
   setNow(now) { this.now = now; this.nowAt = performance.now(); }
   time() { return (performance.now() - this.t0) / 1000; }
   /** The game clock, moved on smoothly between the page's ticks (frozen while paused). */
@@ -545,7 +547,7 @@ export class BoothStage {
 
   ctx() {
     const since = Math.min(999, this.time() - this.phaseT), still = this.gentle;
-    return { snap: this.snapper, boothAt: this.boothAt, onPhoto: this.opts.onPhoto, t: this.time(), phaseT: this.phaseT, now: this.clock(), extra: this.extra, avatars: this.avatars, since, age: still ? 999 : since, still };
+    return { snap: this.snapper, boothAt: this.boothAt, onPhoto: this.opts.onPhoto, t: this.time(), phaseT: this.phaseT, now: this.clock(), extra: this.extra, drawings: this.drawings, avatars: this.avatars, since, age: still ? 999 : since, still };
   }
 
   /** Booths, lights and big moments, for the state as it is at this moment. */

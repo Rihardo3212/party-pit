@@ -18,6 +18,7 @@
   import StudioLine from '../components/StudioLine.svelte';
   import HostMenu from '../components/HostMenu.svelte';
   import Studio3D from '../components/Studio3D.svelte';
+  import TunePlayer from '../components/TunePlayer.svelte';
   import { studio3d, inStudio, STUDIO_FRAME } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
   import FakeStage from '../views/host/FakeStage.svelte';
@@ -61,6 +62,7 @@
   import { AWARDS_AT, AWARD_GAP, placeGroups, placeAt, drumAt, revealAt } from '../lib/awards.js';
   import { sfx, isMuted, setMuted, unlockAudio, audioReady } from '../lib/sound.js';
   import { play as playMusic, stopMusic, musicEnabled, setMusicEnabled } from '../lib/music.js';
+  import { momentOf, HILO_AT, BUCKETS_AT } from '../lib/studio3d/strips.js';
   import { fx } from '../lib/fx.js';
   import { DEVELOPER } from '../lib/brand.js';
   import Lewis from '../components/Lewis.svelte';
@@ -230,7 +232,7 @@
   function react(a, b) {
     if (!b) return;
     if (!a) since = null;
-    else if (a.phase !== b.phase || (b.phase === 'wshow' && a.who?.idx !== b.who?.idx)) since = performance.now();
+    else if (momentOf(a) !== momentOf(b)) since = performance.now();
     if (!a) { playMusic(MUSIC_FOR[b.phase] ?? 'lobby'); return; }
 
     if (b.order.length > a.order.length) sfx.join();
@@ -266,14 +268,16 @@
     after(() => {
       if (right) { sfx.correct(); fx.confetti(60, ['#14b8a6', '#ffffff']); }
       else { sfx.stamp(); }
-      if (!studioOn) fx.stamp(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
+      say(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
     }, 700);
   }
 
+  /** Big words over the picture; the 3D stage says them itself. */
+  const say = (...a) => { if (!studioOn) fx.stamp(...a); };
   function phaseEffects(a, b) {
     const cb = b.current;
     switch (b.phase) {
-      case 'teamdraw': sfx.whoosh(); if (!studioOn) fx.stamp('TEAM TIME!', '#2f8cff'); break; // the 3D stage says it itself
+      case 'teamdraw': sfx.whoosh(); say('TEAM TIME!', '#2f8cff'); break; // the 3D stage says it itself
       case 'intro': sfx.whoosh(); after(() => sfx.reveal(), 400); break;
       case 'question': if (a.phase === 'board') sfx.whoosh(); break;
       case 'answer': {
@@ -308,8 +312,10 @@
       case 'lreveal': case 'hlreveal': case 'sdreveal': {
         const pts = b.ladder?.unitPts || b.hilo?.unitPts || {};
         const won = b.phase === 'sdreveal' ? Object.values(b.sd?.results || {}).some((r) => r.right) : Object.values(pts).some((r) => r.pts > 0);
-        if (won) { sfx.correct(); fx.confetti(b.phase === 'hlreveal' ? 35 : 70, ['#22c55e', '#ffc400', '#ffffff']); }
-        else sfx.wrong();
+        after(() => {
+          if (won) { sfx.correct(); fx.confetti(b.phase === 'hlreveal' ? 35 : 70, ['#22c55e', '#ffc400', '#ffffff']); }
+          else sfx.wrong();
+        }, studioOn && b.phase === 'hlreveal' ? HILO_AT * 1000 : 0); // in 3D the numbers count up first
         break;
       }
       case 't5reveal': {
@@ -343,14 +349,14 @@
       case 'scvote': sfx.ding(); break;
       case 'oclue': sfx.whoosh(); break;
       case 'ovote': sfx.ding(); break;
-      case 'oguess': sfx.stamp(); if (!studioOn) fx.stamp('CAUGHT!', '#ff3b4f', b.odd.caught.map((p) => b.players[p]?.name).join(' & ')); break;
+      case 'oguess': sfx.stamp(); say('CAUGHT!', '#ff3b4f', b.odd.caught.map((p) => b.players[p]?.name).join(' & ')); break;
       case 'oresult': {
         const o = b.odd;
         const away = o.spies.filter((p) => !o.caught.includes(p));
         sfx.drumroll(0.6);
         after(() => {
-          if (away.length) { sfx.sadTrombone(); if (!studioOn) fx.stamp('SPY ESCAPED!', '#8b5cf6', away.map((p) => b.players[p]?.name).join(' & ')); }
-          else { sfx.correct(); fx.confetti(60, ['#8b5cf6', '#ffffff']); if (!studioOn) fx.stamp(o.word.toUpperCase(), '#8b5cf6', 'was the word'); }
+          if (away.length) { sfx.sadTrombone(); say('SPY ESCAPED!', '#8b5cf6', away.map((p) => b.players[p]?.name).join(' & ')); }
+          else { sfx.correct(); fx.confetti(60, ['#8b5cf6', '#ffffff']); say(o.word.toUpperCase(), '#8b5cf6', 'was the word'); }
         }, 700);
         break;
       }
@@ -381,14 +387,14 @@
         const r = b.phase === 'xreveal' ? b.peek : b.phase === 'jreveal' ? b.jokes : b.hum;
         if (r?.result === 'right') {
           sfx.correct(); fx.confetti(60, [b.units[r.winner]?.color || '#22c55e', '#ffffff']);
-          if (r.bonus) after(() => fx.stamp(`🔥 ${b.streak?.[r.winner] || ''} IN A ROW!`, '#f97316', `+${r.bonus} streak bonus`), 700);
+          if (r.bonus) after(() => say(`🔥 ${b.streak?.[r.winner] || ''} IN A ROW!`, '#f97316', `+${r.bonus} streak bonus`), 700);
         }
         else { if (['xanswer', 'uanswer', 'janswer'].includes(a.phase)) sfx.wrong(); else sfx.sadTrombone(); }
         break;
       }
       case 'hreveal': {
         sfx.drumroll(0.8);
-        after(() => { sfx.reveal(); if (!studioOn) fx.stamp(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
+        after(() => { sfx.reveal(); say(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
         if (b.hot?.hot) after(() => fx.confetti(50, ['#e0213a', '#ff7a1a']), 1500);
         break;
       }
@@ -403,7 +409,7 @@
       case 'rresult': {
         const r = b.reflex;
         const win = Object.entries(r.points).filter(([, p]) => p === 1000).map(([pid]) => b.players[pid]?.name);
-        if (win.length) { sfx.correct(); fx.stamp('WINNER!', '#f97316', win.join(' & ')); fx.confetti(70, ['#f97316', '#ffc400', '#ffffff']); }
+        if (win.length) { sfx.correct(); say('WINNER!', '#f97316', win.join(' & ')); fx.confetti(70, ['#f97316', '#ffc400', '#ffffff']); }
         else sfx.sadTrombone();
         break;
       }
@@ -418,7 +424,7 @@
             sfx.correct();
             after(() => sfx.applause(1.2), 250);
             fx.confetti(90, ['#ec4899', '#ffffff', '#ffc400']);
-            fx.stamp('MASTERPIECE!', '#ec4899', top.map(([pid]) => b.players[pid]?.name).join(' & '));
+            say('MASTERPIECE!', '#ec4899', top.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (count(m.results)) sfx.reveal();
           else sfx.sadTrombone();
         }, 900);
@@ -434,7 +440,7 @@
             sfx.correct();
             after(() => sfx.applause(1.3), 250);
             fx.confetti(100, ['#eab308', '#ffffff', '#ffc400']);
-            fx.stamp('PERFECT!', '#eab308', perfect.map(([pid]) => b.players[pid]?.name).join(' & '));
+            say('PERFECT!', '#eab308', perfect.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (count(l.orders)) sfx.reveal();
           else sfx.sadTrombone();
         }, 500 + l.answer.length * 550);
@@ -470,7 +476,7 @@
             sfx.correct();
             after(() => sfx.applause(1.4), 250);
             fx.confetti(110, ['#ff8a1f', '#ffc400', '#ffffff']);
-            fx.stamp('BULLSEYE!', '#ff8a1f', hits.map(([pid]) => b.players[pid]?.name).join(' & '));
+            say('BULLSEYE!', '#ff8a1f', hits.map(([pid]) => b.players[pid]?.name).join(' & '));
           } else if (n) sfx.reveal();
           else sfx.sadTrombone();
         }, t);
@@ -494,7 +500,7 @@
         const d = b.doodle;
         if (count(d.guessed)) { sfx.reveal(); fx.confetti(70, [b.players[d.drawer]?.color || '#22c55e', '#ffffff']); }
         else sfx.sadTrombone();
-        fx.stamp(String(d.reveal || '').toUpperCase(), '#22c55e', count(d.guessed) ? `${count(d.guessed)} got it!` : 'Nobody got it!');
+        say(String(d.reveal || '').toUpperCase(), '#22c55e', count(d.guessed) ? `${count(d.guessed)} got it!` : 'Nobody got it!');
         break;
       }
       // Emoji Charades
@@ -504,7 +510,7 @@
         const e = b.emoji;
         if (count(e?.guessed)) { sfx.reveal(); fx.confetti(70, [b.players[e.drawer]?.color || '#f59e0b', '#ffffff']); }
         else sfx.sadTrombone();
-        fx.stamp(String(e?.reveal || '').toUpperCase(), '#f59e0b', count(e?.guessed) ? `${count(e.guessed)} got it!` : 'Nobody got it!');
+        say(String(e?.reveal || '').toUpperCase(), '#f59e0b', count(e?.guessed) ? `${count(e.guessed)} got it!` : 'Nobody got it!');
         break;
       }
       // Caption Clash
@@ -520,22 +526,24 @@
       case 'bkq': sfx.open(); break;
       case 'bkreveal': {
         const won = Object.values(b.buckets?.unitPts || {}).some((r) => r.pts > 0);
-        if (won) { sfx.correct(); fx.confetti(35, ['#14b8a6', '#ffc400', '#ffffff']); }
-        else sfx.wrong();
+        after(() => {
+          if (won) { sfx.correct(); fx.confetti(35, ['#14b8a6', '#ffc400', '#ffffff']); }
+          else sfx.wrong();
+        }, studioOn ? BUCKETS_AT * 1000 : 0); // in 3D the parcel flies first
         break;
       }
       // Bid & Name
       case 'aubid': sfx.whoosh(); break;
-      case 'auplay': sfx.ding(); fx.stamp(`BID: ${b.auc?.bid || 0}!`, '#f97316', b.units[b.auc?.bidder]?.name || ''); break;
+      case 'auplay': sfx.ding(); say(`BID: ${b.auc?.bid || 0}!`, '#f97316', b.units[b.auc?.bidder]?.name || ''); break;
       case 'aureveal': {
         if (b.auc?.won) {
           sfx.correct();
           after(() => sfx.applause(1.2), 250);
           fx.confetti(90, ['#22c55e', '#ffc400', '#ffffff']);
-          fx.stamp('DELIVERED!', '#22c55e', b.units[b.auc.bidder]?.name || '');
+          say('DELIVERED!', '#22c55e', b.units[b.auc.bidder]?.name || '');
         } else {
           sfx.sadTrombone();
-          fx.stamp('BUSTED!', '#ef4444', 'Bluff bonus for rivals!');
+          say('BUSTED!', '#ef4444', 'Bluff bonus for rivals!');
         }
         break;
       }
@@ -572,11 +580,11 @@
       if (b.phase === 'mchoose' && a.phase !== 'mchoose') sfx.whoosh();
       if (b.phase === 'mpick' && a.phase !== 'mpick' && x.mode) {
         sfx.drumroll(0.8);
-        after(() => { sfx.fanfare(); fx.stamp(MODES[x.mode].name.toUpperCase(), MODES[x.mode].color, 'Next game!'); }, 800);
+        after(() => { sfx.fanfare(); say(MODES[x.mode].name.toUpperCase(), MODES[x.mode].color, 'Next game!'); }, 800);
       }
       if (b.phase === 'mscore' && a.phase !== 'mscore') {
         const top = Object.keys(x.place).filter((u) => x.place[u] === 500).map((u) => b.units[u]?.name);
-        if (top.length) { sfx.correct(); fx.stamp('GAME WON!', '#22c55e', top.join(' & ')); }
+        if (top.length) { sfx.correct(); say('GAME WON!', '#22c55e', top.join(' & ')); }
         else sfx.stamp();
       }
     }
@@ -783,6 +791,14 @@
   const studioKey = $derived(STUDIO_FRAME.includes(s?.phase) ? s.phase : game);
   // The 3D lobby draws the QR code itself, and shows who has dropped out
   const studioExtra = $derived(s?.phase === 'lobby' ? { url, local: isLocal, away: s.order.filter((id) => !here(id)) } : null);
+  // What players draw goes straight from their phones to the 3D stage (the 2D screens read it themselves)
+  const drawPath = $derived(['ddraw', 'dreveal'].includes(s?.phase) ? s.doodle?.canvas : ['scshow', 'scvote'].includes(s?.phase) ? s.chain?.path : s?.phase === 'mreveal' ? s.sketch?.path : null);
+  let drawings = $state.raw(null);
+  $effect(() => {
+    const key = studioOn ? drawPath : null;
+    if (!key) { drawings = null; return; }
+    return db.onValue(`rooms/${s.code}/${key}`, (value) => { drawings = { key, value }; });
+  });
   const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);
   const stage = $derived(!!s && (STAGE.has(s.phase) || studioOn));
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
@@ -823,10 +839,11 @@
 
 <div class="screen" class:stage class:studio={studioOn} class:lobby-studio={studioOn && s?.phase === 'lobby'}>
   {#if studioOn}
-    <Studio3D game={studioKey} {s} {avatars} {now} extra={studioExtra} {since} />
+    <Studio3D game={studioKey} {s} {avatars} {now} extra={studioExtra} {drawings} {since} />
   {:else}
     <Backdrop {stage} />
   {/if}
+  {#if game === 'hum' && s.hum}<TunePlayer {s} {now} />{/if}
   <FxLayer />
   <EmoteLayer {s} {avatars} />
   <TransitionLayer {s} />

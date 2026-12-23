@@ -4,7 +4,7 @@
 import { THREE, FONT, BODY, C, TOY, paint } from './kit.js';
 import { bigScreen, put, block, drawChips } from './screen.js';
 import { mailProp } from './props.js';
-import { person, prepare, playersOf, membersOf, progress, colorOf, nameOf, drawFace } from './people.js';
+import { person, prepare, playersOf, membersOf, progress, colorOf, nameOf, drawFace, tiles } from './people.js';
 import { leaderOf } from './characters.js';
 import { STRIPS, ODD_AT } from './strips.js';
 
@@ -13,15 +13,6 @@ const shown = (s, age) => s.phase === 'oresult' && age >= ODD_AT;
 
 /* ---------------------------------------------------------------- the big screen */
 
-/** Tiles for n people between y0 and y1 (all in u, 1% of the screen height; W: the width in u). */
-function tiles(n, y0, y1, W) {
-  const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.ceil(n / cols), g = n > 8 ? 1.6 : 2.4, pad = 3.6;
-  const w = (W - pad * 2 - g * (cols - 1)) / cols, h = (y1 - y0 - g * (rows - 1)) / rows;
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), off = (cols - inRow) * (w + g) / 2; // a short last row stands in the middle
-    return [pad + off + (i % cols) * (w + g), y0 + row * (h + g), w, h];
-  });
-}
 const Y1 = 85.5, topOf = (v) => (v.word ? 34 : 15);
 
 function drawSecret(x, W, H, v) {

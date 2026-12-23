@@ -1,9 +1,7 @@
 <script>
-  // Hum Hunt on the big screen: plays the tune, shows the options and who buzzed.
-  import { onDestroy } from 'svelte';
+  // Hum Hunt on the big screen (the tune: TunePlayer.svelte): shows the options and who buzzed.
   import BuzzPickPanel from '../../components/BuzzPickPanel.svelte';
   import { T, tuneById } from '../../engine/hum.js';
-  import { playTune, tuneMs } from '../../lib/tuneplayer.js';
   import { TUNE_CATS } from '../../content/tunes.js';
 
   let { s, avatars, now } = $props();
@@ -12,30 +10,6 @@
   const tune = $derived(r ? tuneById(r.id) : null);
   const started = $derived(!!r && now >= r.startAt);
   const playing = $derived(s.phase === PH.play && started && !s.pausedAt);
-
-  let stop = null;
-  let playingKey = null;
-  const halt = () => { stop?.(); stop = null; playingKey = null; };
-
-  // Play while the clue runs; stop when someone buzzes; play it once more, normally, on the reveal.
-  $effect(() => {
-    if (!r || !tune || s.pausedAt) { halt(); return; }
-    const key = `${s.phase}|${r.round}|${r.wrongs.length}|${playing}`;
-    if (key === playingKey) return;
-    if (playing) {
-      halt();
-      playingKey = key;
-      stop = playTune(tune, { wave: r.wave, speed: r.speed, repeat: Math.max(1, Math.ceil(T.play / (tuneMs(tune, r.speed) + 500))) });
-    } else if (s.phase === PH.reveal) {
-      halt();
-      playingKey = key;
-      stop = playTune(tune, { wave: 'triangle', speed: 1 });
-    } else {
-      halt();
-      playingKey = key;
-    }
-  });
-  onDestroy(halt);
 </script>
 
 {#if r}

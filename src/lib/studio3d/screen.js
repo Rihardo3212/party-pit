@@ -29,11 +29,11 @@ export function para(x, text, cx, cy, maxW, maxH, size, color, o = {}) {
   lines.forEach((l, i) => x.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh + s * 0.04));
 }
 /** An answer from the left, its middle at cy: on one line, or two when that would get too small to read. */
-export function putLines(x, text, X, cy, maxW, maxH, size, u) {
+export function putLines(x, text, X, cy, maxW, maxH, size, u, color = '#fff') {
   const o = { font: BODY, weight: '900' }, one = fitText(x, text, maxW, size, BODY, '900');
-  if (one >= 5.6 * u) { put(x, text, X, cy, maxW, one, '#fff', { ...o, align: 'left' }); return; }
+  if (one >= 5.6 * u) { put(x, text, X, cy, maxW, one, color, { ...o, align: 'left' }); return; }
   const w = wrapText(x, text, maxW, maxH * 0.96, 7 * u, { ...o, maxLines: 2, min: 3.4 * u, lh: 1.02 });
-  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = color;
   w.lines.forEach((l, i) => x.fillText(l, X, cy + (i - (w.lines.length - 1) / 2) * w.lh + w.size * 0.04));
 }
 /** Pills in a row from the top left: [text, colour]. */
@@ -65,7 +65,7 @@ function drawTags(x, u, right, Y, ah, maxW, tags, slim) {
   return cols * w + (cols - 1) * g;
 }
 
-function drawOptions(x, W, u, y0, options) {
+export function drawOptions(x, W, u, y0, options) {
   const pad = 3.6 * u, gap = 2.4 * u, aw = (W - pad * 2 - gap) / 2, ah = 15 * u;
   options.forEach((o, i) => {
     const X = pad + (i % 2) * (aw + gap), Y = y0 + Math.floor(i / 2) * (ah + gap);
