@@ -23,7 +23,11 @@
     wedge: () => import('../lib/studio3d/wedge.js'),
     showdown: () => import('../lib/studio3d/showdown.js'),
     closest: () => import('../lib/studio3d/closest.js'),
-    fakeout: () => import('../lib/studio3d/fakeout.js')
+    fakeout: () => import('../lib/studio3d/fakeout.js'),
+    oddone: () => import('../lib/studio3d/oddone.js'),
+    hottake: () => import('../lib/studio3d/hottake.js'),
+    whowrote: () => import('../lib/studio3d/whowrote.js'),
+    know: () => import('../lib/studio3d/know.js')
   };
 
   let box = $state(null);

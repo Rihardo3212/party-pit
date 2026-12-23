@@ -44,7 +44,7 @@
       <h3>Screen</h3>
       {#if canFull}{@render sw('⛶ Fullscreen', full, onFull)}{/if}
       {@render sw('🎬 3D studio', studio3d.on && !studio3d.failed, () => setStudio3D(!(studio3d.on && !studio3d.failed)),
-        studio3d.failed && studio3d.on ? 'Too slow on this screen, so it switched off. Turn it on to try again.' : 'The lobby, team photos, intros, results, Brain Board, Wedge Rush, Showdown, Closest Call and Fake Out in a 3D TV studio',
+        studio3d.failed && studio3d.on ? 'Too slow on this screen, so it switched off. Turn it on to try again.' : 'The lobby, team photos, intros, results, Brain Board, Wedge Rush, Showdown, Closest Call, Fake Out, Odd One Out, Hot Take, Who Wrote That? and Who Knows Who in a 3D TV studio',
         'Experimental')}
 
       {#if !watching}

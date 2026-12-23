@@ -610,7 +610,7 @@ export class BoothStage {
     r.shadowMap.autoUpdate = true;
     for (const [l, v] of lights) l.intensity = v;
     this.scene.environmentIntensity = env;
-    home?.add(obj);
+    if (home) home.add(obj); else this.scene.remove(obj);
     obj.position.copy(at);
   }
 

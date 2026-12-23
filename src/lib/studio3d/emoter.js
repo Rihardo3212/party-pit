@@ -371,6 +371,81 @@ const ACTS = {
       refs.handL.position.set(-0.36 - 0.24 * hide, 0.2 + 0.42 * hide, 0.36 - 0.1 * hide); refs.handR.position.set(0.36 + 0.24 * hide, 0.2 + 0.42 * hide, 0.36 - 0.1 * hide);
       return { shake: exp(-max(0, a - 1.15) * 7) * (a > 1.15 ? 0.6 : 0), face: a > LAND ? 'happy' : a < 0.2 ? 'happy' : null };
     };
+  },
+
+  /** The spy: a whirl, and there they are in the world's worst disguise, tiptoeing off without getting anywhere. */
+  '🕵️'({ rig, refs, head, torso, bare, belly }) {
+    const kit = new THREE.Group(), ink = paint('#1d1638'), { sx, sy, sz } = refs.dims, felt = paint('#8a6a4a'), hair = paint('#4a2c1a');
+    // Hat
+    const hat = new THREE.Group(), brim = mesh(new THREE.CylinderGeometry(sx * 1.5, sx * 1.55, 0.05, 40), felt), crown = mesh(new THREE.CylinderGeometry(sx * 0.82, sx * 0.98, 0.34, 40), felt), band = mesh(new THREE.CylinderGeometry(sx * 0.99, sx * 1.01, 0.1, 40), ink);
+    crown.position.y = 0.18; band.position.y = 0.07; hat.add(brim, crown, band); hat.position.y = sy * 0.72; hat.rotation.x = -0.1;
+    // Glasses, brows, a big pink nose and a moustache
+    const [l, r] = refs.eyes, ey = (l.y + r.y) / 2, ex = max(0.13, abs(l.x)), ez = max(l.z, sz * 0.9) + 0.06, mask = new THREE.Group();
+    const brows = [-1, 1].map((k) => {
+      const ring = mesh(new THREE.TorusGeometry(ex * 0.86, 0.03, 12, 36), ink); ring.position.set(k * ex, 0, 0); mask.add(ring);
+      const b = mesh(new THREE.CapsuleGeometry(0.045, ex * 1.1, 8, 16), hair); b.rotation.z = PI / 2; mask.add(b);
+      return { b, k };
+    });
+    const nose = ball(0.115, paint('#ffa58c')), tash = new THREE.Group();
+    nose.scale.set(0.9, 1.25, 1.15); nose.position.set(0, -0.12, 0.09); mask.add(nose);
+    for (const k of [-1, 1]) { const m = ball(0.115, hair); m.scale.set(1.35, 0.55, 0.6); m.position.set(k * 0.115, 0, 0); m.rotation.z = -k * 0.3; tash.add(m); }
+    tash.position.set(0, -0.27, 0.05); mask.add(tash);
+    mask.position.set(0, ey, ez);
+    kit.add(hat, mask); head.add(kit);
+    // Collar up
+    const coat = mesh(new THREE.CylinderGeometry(0.4, 0.25, 0.3, 32, 1, true, 0.5, PI * 2 - 1), paint('#c9a26b', { side: THREE.DoubleSide }));
+    coat.position.y = 0.72; torso.add(coat);
+    return (a, secs) => {
+      const IN = 0.62, OUT = secs - 0.45, on = a > IN && a < OUT, whirl = a < IN + 0.25 ? smooth(0, IN + 0.25, a) : a > OUT - 0.25 ? smooth(OUT - 0.25, secs, a) : 0;
+      kit.visible = coat.visible = on; bare(on);
+      const pop = on ? easeOutBack(clamp01((a - IN) / 0.22)) : 0; kit.scale.setScalar(max(0.001, 0.6 + 0.4 * pop));
+      rig.root.rotation.y = whirl * PI * 6; rig.root.position.y = on ? 0 : sin(PI * whirl) * 0.1;
+      const p = a - IN - 0.3, go = smooth(0, 0.3, p) * (1 - smooth(OUT - 0.5, OUT - 0.25, a)), beat = p / 0.64, step = abs(sin(beat * PI));
+      rig.root.position.x = sin(beat * PI / 2) * 0.2 * go; rig.root.position.y += step * 0.13 * go;
+      torso.rotation.set(0.12 * go, 0, sin(beat * PI) * 0.13 * go);
+      belly(1 - 0.05 * go * step, 1 + 0.06 * go * step);
+      const look = sin(beat * PI / 2 + 0.5); head.rotation.set(0.08 * go, look * 0.65 * go, -sin(beat * PI) * 0.1 * go); // left, right, left
+      for (const { b, k } of brows) b.position.set(k * ex, ex * 1.12 + max(0, sin(a * 15 + (k > 0 ? 1.5 : 0))) * 0.09, 0.02);
+      tash.rotation.z = sin(a * 13) * 0.13; hat.position.y = sy * 0.72 + step * 0.05 * go;
+      refs.handL.position.set(-0.24, 0.66 + sin(beat * PI) * 0.08 * go, 0.5); refs.handR.position.set(0.24, 0.66 - sin(beat * PI) * 0.08 * go, 0.5); // paws up
+      return { shake: a > IN && a < IN + 0.3 ? 0.4 : 0, face: on ? 'happy' : 'shock' };
+    };
+  },
+
+  /** A whole chilli in one bite. It goes red from the neck up, and then the fire comes out. */
+  '🌶️'({ refs, head, torso, side, skin, hatUp, belly }) {
+    const red = paint('#ff2a2a'), chili = new THREE.Group(), my = refs.mouth.y, mz = refs.mouth.z;
+    const curve = new THREE.CatmullRomCurve3([V(0, 0.3, 0), V(0.02, 0.1, 0), V(0.07, -0.1, 0), V(0.2, -0.28, 0)]);
+    const tube = new THREE.TubeGeometry(curve, 28, 0.1, 18), pos = tube.attributes.position, c = V(0, 0, 0);
+    for (let i = 0; i <= 28; i++) { curve.getPointAt(i / 28, c); const k = 1 - (i / 28) ** 2.2; for (let j = 0; j <= 18; j++) { const n = i * 19 + j; pos.setXYZ(n, c.x + (pos.getX(n) - c.x) * k, c.y + (pos.getY(n) - c.y) * k, c.z + (pos.getZ(n) - c.z) * k); } }
+    tube.computeVertexNormals();
+    const cap = ball(0.105, paint('#22a35a')), stem = mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.16, 10), cap.material);
+    cap.scale.y = 0.55; cap.position.y = 0.3; stem.position.y = 0.4; chili.add(mesh(tube, red), cap, stem); head.add(chili);
+    const jet = new THREE.Group(), N = 60, hot = swarm(jet, new THREE.SphereGeometry(1, 16, 12), flat({ color: '#ff4a12' }), N), mid = swarm(jet, new THREE.SphereGeometry(1, 16, 12), flat({ color: '#ff9a1a' }), N), core = swarm(jet, new THREE.SphereGeometry(1, 14, 10), flat({ color: '#ffe45c' }), N);
+    jet.position.set(0, my, mz * 0.95); head.add(jet);
+    const puffs = swarm(head, new THREE.SphereGeometry(1, 16, 12), paint('#ffffff', { emissive: '#8f8fb0', emissiveIntensity: 0.5 }), 16);
+    return (a, secs) => {
+      const FIRE = 1.4, END = secs - 0.75, eat = clamp01((a - 0.1) / 0.42), chew = a > 0.5 && a < 0.95, heat = smooth(0.75, FIRE, a) * (1 - smooth(END, secs - 0.1, a)), on = smooth(FIRE, FIRE + 0.14, a) * (1 - smooth(END - 0.15, END, a));
+      chili.visible = a < 0.52;
+      chili.position.set(side * 0.55 * (1 - eat), my + (1 - eat) * 0.5, mz + 0.16 + (1 - eat) * 0.35); chili.rotation.z = side * (1 - eat) * 1.6; chili.scale.setScalar(max(0.001, 1.25 - eat * eat * 0.95));
+      skin(0.95 * heat);
+      const swell = smooth(0.85, FIRE, a) * (1 - on), z = sin(a * 63) * 0.03 * max(on, swell * 0.7);
+      head.scale.set(1 + 0.24 * swell + (chew ? sin(a * 26) * 0.05 : 0), 1 + 0.12 * swell - (chew ? sin(a * 26) * 0.05 : 0), 1 + 0.2 * swell);
+      head.rotation.set(-0.26 * swell + 0.04 * on + z, side * 0.85 * smooth(FIRE - 0.18, FIRE, a) * (1 - smooth(END, secs - 0.15, a)), z);
+      torso.rotation.x = -0.16 * swell + 0.1 * on; belly(1 + 0.16 * swell, 1);
+      refs.handL.position.set(-0.6, 0.45 + 0.45 * max(swell, on) + sin(a * 40) * 0.06 * on, 0.2); refs.handR.position.set(0.6, 0.45 + 0.45 * max(swell, on) - sin(a * 40) * 0.06 * on, 0.2);
+      hatUp(on * (0.3 + abs(sin(a * 24)) * 0.08) + swell * 0.08, sin(a * 30) * 0.1 * on);
+      for (let i = 0; i < N; i++) {
+        const q = (a / 0.42 + i / N) % 1, d = q * 1.55, w = 0.05 + q * 0.3, X = (rnd(i) - 0.5) * w * 1.5, Y = (rnd(i, 2) - 0.5) * w * 1.5 + q * q * 0.22, S = (0.07 + q * 0.17) * (1 - smooth(0.72, 1, q)) * on;
+        hot.put(i, X, Y, d, S); // the brighter layers a little closer to us, or the red would hide them
+        const o = 0.05 + q * 0.26, ox = -side * 0.8 * o, oz = 0.55 * o;
+        mid.put(i, X * 0.6 + ox, Y * 0.7, d * 0.84 + oz, S * 0.78); core.put(i, X * 0.35 + ox * 1.8, Y * 0.45, d * 0.6 + oz * 1.8, S * 0.6);
+      }
+      hot.done(); mid.done(); core.done();
+      for (let i = 0; i < 16; i++) { const q = (a - END - i * 0.02) / 0.6, s = i % 2 ? 1 : -1; puffs.put(i, s * (refs.dims.sx + 0.1 + q * 0.5) * 0.9, q * 0.7 + rnd(i) * 0.2, 0.1 + rnd(i, 2) * 0.3, q > 0 && q < 1 ? 0.13 * sin(q * PI) : 0); }
+      puffs.done();
+      return { shake: 0.3 * swell + 0.6 * on, face: a < 0.5 ? 'happy' : a < FIRE ? 'squish' : a > END ? 'dead' : 'shock' };
+    };
   }
 };
 
@@ -393,6 +468,8 @@ export function emoter(rig, model, o = {}) {
     rig, refs, head, torso, top, headMesh, side: o.side || 1, rise: o.rise || 1.5,
     belly(wide, tall) { bodyMesh?.scale.set(body0.x * wide, body0.y * tall, body0.z * (1 + (wide - 1) * 1.5)); },
     hatUp(y, turn) { for (const l of lids) { l.g.position.y = l.y + y * (l.g === spin ? 1 : 0.7); l.g.rotation.z = l.r + (l.g === spin ? turn : 0); } },
+    /** Their own hat and glasses off (and back on). */
+    bare(off) { for (const l of lids) l.g.visible = !off; },
     /** 0 … 1: red in the face; below 0: grey as a ghost. */
     skin(k) { for (const m of skins) { m.emissive.copy(k < 0 ? red.set('#8fa4c8') : red.set('#ff1a00')); m.emissiveIntensity = abs(k) * (k < 0 ? 0.55 : 0.8); } }
   };
@@ -413,7 +490,8 @@ export function emoter(rig, model, o = {}) {
   }
   function rest() {
     head.scale.set(1, 1, 1); head.position.x = head.position.z = 0; torso.position.y = torsoY; rig.root.rotation.z = 0;
-    x.belly(1, 1); x.hatUp(0, 0); x.skin(0);
+    x.belly(1, 1); x.hatUp(0, 0); x.skin(0); x.bare(false);
+    rig.root.rotation.y = 0; rig.root.position.x = 0;
   }
   const torsoY = torso.position.y;
 

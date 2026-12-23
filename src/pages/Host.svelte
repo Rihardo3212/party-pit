@@ -230,7 +230,7 @@
   function react(a, b) {
     if (!b) return;
     if (!a) since = null;
-    else if (a.phase !== b.phase) since = performance.now();
+    else if (a.phase !== b.phase || (b.phase === 'wshow' && a.who?.idx !== b.who?.idx)) since = performance.now();
     if (!a) { playMusic(MUSIC_FOR[b.phase] ?? 'lobby'); return; }
 
     if (b.order.length > a.order.length) sfx.join();
@@ -266,7 +266,7 @@
     after(() => {
       if (right) { sfx.correct(); fx.confetti(60, ['#14b8a6', '#ffffff']); }
       else { sfx.stamp(); }
-      fx.stamp(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
+      if (!studioOn) fx.stamp(`${b.players[w.author]?.name || '???'}!`, '#14b8a6', right ? `${right} got it` : 'Fooled everyone!');
     }, 700);
   }
 
@@ -343,14 +343,14 @@
       case 'scvote': sfx.ding(); break;
       case 'oclue': sfx.whoosh(); break;
       case 'ovote': sfx.ding(); break;
-      case 'oguess': sfx.stamp(); fx.stamp('CAUGHT!', '#ff3b4f', b.odd.caught.map((p) => b.players[p]?.name).join(' & ')); break;
+      case 'oguess': sfx.stamp(); if (!studioOn) fx.stamp('CAUGHT!', '#ff3b4f', b.odd.caught.map((p) => b.players[p]?.name).join(' & ')); break;
       case 'oresult': {
         const o = b.odd;
         const away = o.spies.filter((p) => !o.caught.includes(p));
         sfx.drumroll(0.6);
         after(() => {
-          if (away.length) { sfx.sadTrombone(); fx.stamp('SPY ESCAPED!', '#8b5cf6', away.map((p) => b.players[p]?.name).join(' & ')); }
-          else { sfx.correct(); fx.confetti(60, ['#8b5cf6', '#ffffff']); fx.stamp(o.word.toUpperCase(), '#8b5cf6', 'was the word'); }
+          if (away.length) { sfx.sadTrombone(); if (!studioOn) fx.stamp('SPY ESCAPED!', '#8b5cf6', away.map((p) => b.players[p]?.name).join(' & ')); }
+          else { sfx.correct(); fx.confetti(60, ['#8b5cf6', '#ffffff']); if (!studioOn) fx.stamp(o.word.toUpperCase(), '#8b5cf6', 'was the word'); }
         }, 700);
         break;
       }
@@ -388,7 +388,7 @@
       }
       case 'hreveal': {
         sfx.drumroll(0.8);
-        after(() => { sfx.reveal(); fx.stamp(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
+        after(() => { sfx.reveal(); if (!studioOn) fx.stamp(`Average: ${b.hot?.avg ?? '?'}`, '#e0213a', b.hot?.hot ? `🌶️ ${b.players[b.hot.hot]?.name}` : ''); }, 900);
         if (b.hot?.hot) after(() => fx.confetti(50, ['#e0213a', '#ff7a1a']), 1500);
         break;
       }

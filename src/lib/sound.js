@@ -91,6 +91,16 @@ const EMOTE_SOUND = {
     [0.25, 0.7, 1.15].forEach((d, i) => { tone(150 + i * 60, d, 0.3, 'sawtooth', 0.05, 330 + i * 130); tone(300 + i * 120, d, 0.3, 'triangle', 0.09, 640 + i * 200); });
     [1.95, 2.1, 2.32].forEach((d) => tone(2500, d, 0.09, 'sine', 0.07, 3500));
     tone(900, 3.02, 0.3, 'triangle', 0.12, 170);
+  },
+  '🕵️': () => { // whirl, pop, and tiptoe
+    tone(240, 0, 0.6, 'sawtooth', 0.05, 1300); tone(1200, 0.6, 0.12, 'triangle', 0.14, 500);
+    [196, 233, 262, 277, 262, 233, 196].forEach((f, i) => tone(f, 0.95 + i * 0.32, 0.16, 'triangle', 0.13, f * 0.96));
+    tone(900, 3.5, 0.4, 'sawtooth', 0.04, 200);
+  },
+  '🌶️': () => { // gulp… whistle… fire!
+    tone(420, 0.5, 0.18, 'sine', 0.16, 130); tone(500, 0.8, 0.6, 'sine', 0.07, 2100);
+    hiss(1.4, 1.5, 0.3, 'lowpass', 2600, 500, 0.6); tone(70, 1.4, 1.4, 'sawtooth', 0.1, 48);
+    hiss(3.1, 0.4, 0.08, 'highpass', 4000, 2500);
   }
 };
 

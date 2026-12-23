@@ -28,6 +28,14 @@ export function para(x, text, cx, cy, maxW, maxH, size, color, o = {}) {
   const { lines, lh, size: s } = wrapText(x, text, maxW, maxH, size, o);
   lines.forEach((l, i) => x.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh + s * 0.04));
 }
+/** An answer from the left, its middle at cy: on one line, or two when that would get too small to read. */
+export function putLines(x, text, X, cy, maxW, maxH, size, u) {
+  const o = { font: BODY, weight: '900' }, one = fitText(x, text, maxW, size, BODY, '900');
+  if (one >= 5.6 * u) { put(x, text, X, cy, maxW, one, '#fff', { ...o, align: 'left' }); return; }
+  const w = wrapText(x, text, maxW, maxH * 0.96, 7 * u, { ...o, maxLines: 2, min: 3.4 * u, lh: 1.02 });
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  w.lines.forEach((l, i) => x.fillText(l, X, cy + (i - (w.lines.length - 1) / 2) * w.lh + w.size * 0.04));
+}
 /** Pills in a row from the top left: [text, colour]. */
 export function drawChips(x, u, y, chips, X = 3.6 * u, maxW = 90 * u) {
   for (const [text, color] of chips) {
@@ -40,14 +48,15 @@ export function drawChips(x, u, y, chips, X = 3.6 * u, maxW = 90 * u) {
 }
 
 /** Who picked this answer: name tags at its right end (many players: how many of each team). */
-function drawTags(x, u, right, Y, ah, maxW, tags) {
-  if (tags.length > 4) {
+function drawTags(x, u, right, Y, ah, maxW, tags, slim) {
+  const many = tags.length > 4;
+  if (many) {
     const by = new Map();
     for (const t of tags) by.set(t.color, (by.get(t.color) || 0) + 1);
     tags = [...by].map(([color, n]) => ({ name: `×${n}`, color }));
   }
-  const cols = tags.length > 1 ? 2 : 1, rows = Math.ceil(tags.length / cols), g = 1.2 * u;
-  const w = Math.min(cols === 1 ? 26 * u : 17 * u, (maxW - g * (cols - 1)) / cols), h = rows > 1 ? 5.6 * u : 7.6 * u;
+  const cols = tags.length > (slim ? 2 : 1) ? 2 : 1, rows = Math.ceil(tags.length / cols), g = 1.2 * u;
+  const w = Math.min(cols === 1 && !slim ? 26 * u : many ? 10 * u : 17 * u, (maxW - g * (cols - 1)) / cols), h = rows > 1 ? 5.6 * u : 7.6 * u;
   tags.forEach((t, i) => {
     const X = right - w - (i % cols) * (w + g), y = Y + ah / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * (h + g * 0.8) - h / 2;
     block(x, [X, y, w, h], t.color, h / 2);
@@ -67,9 +76,9 @@ function drawOptions(x, W, u, y0, options) {
     block(x, [X, Y, ah, ah], right ? '#ffffff' : out ? '#6a5aa8' : LETTER_COLORS[i], 3.4 * u);
     put(x, right ? '✓' : o.state === 'wrong' ? '✗' : 'ABCD'[i], X + ah / 2, Y + ah / 2, ah * 0.8, 10 * u, right ? '#16a34a' : '#fff');
     x.globalAlpha = 1;
-    const tw = o.tags?.length ? drawTags(x, u, X + aw - 2 * u, Y, ah, aw * 0.46, o.tags) + 2 * u : 0;
+    const tw = o.tags?.length ? drawTags(x, u, X + aw - 2 * u, Y, ah, aw * 0.46, o.tags, o.text.length > 14) + 2 * u : 0;
     x.globalAlpha = dim;
-    put(x, o.text, X + ah + 3 * u, Y + ah / 2, aw - ah - 6 * u - tw, 8.6 * u, '#fff', { font: BODY, weight: '900', align: 'left' });
+    putLines(x, o.text, X + ah + 3 * u, Y + ah / 2, aw - ah - 6 * u - tw, ah, 8.6 * u, u);
     x.globalAlpha = 1;
   });
 }
@@ -151,11 +160,13 @@ function drawLine(x, W, u, y0, v) {
 /* ---------- pages every game can use ---------- */
 
 /** Question with four answers (options) or a number line (line). */
-function drawQuestion(x, W, H, v) {
+export function drawQuestion(x, W, H, v) {
   const u = H / 100, pad = 3.6 * u, qy = pad + 11.4 * u, qh = 35 * u;
   drawChips(x, u, pad, v.chips);
   block(x, [pad, qy, W - pad * 2, qh], '#ffffff', 4.4 * u);
-  para(x, v.q, W / 2, qy + qh / 2, W - pad * 2 - 8 * u, qh - 4 * u, 14.5 * u, TOY.ink, { maxLines: 3, min: 44 });
+  const side = v.beside ? qh : 0; // beside(x, cx, cy, r) draws who it's about, left of the question
+  if (side) v.beside(x, pad + 3 * u + qh * 0.42, qy + qh / 2, qh * 0.42);
+  para(x, v.q, (W + side) / 2, qy + qh / 2, W - pad * 2 - 8 * u - side, qh - 4 * u, 14.5 * u, TOY.ink, { maxLines: 3, min: 44 });
   const y0 = qy + qh + 2.4 * u;
   if (v.line) drawLine(x, W, u, y0, v.line);
   else drawOptions(x, W, u, y0, v.options || []);

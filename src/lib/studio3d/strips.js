@@ -7,12 +7,18 @@ import { T as WEDGE } from '../../engine/wedge.js';
 import { T as SHOW, catById } from '../../engine/showdown.js';
 import { T as CLOSE, formatNum, questionById } from '../../engine/closest.js';
 import { T as FAKE } from '../../engine/fakeout.js';
+import { T as ODD, POINTS as ODD_PTS } from '../../engine/oddone.js';
+import { T as HOT, POINTS as HOT_PTS } from '../../engine/hottake.js';
+import { T as WHO, POINTS as WHO_PTS } from '../../engine/whowrote.js';
+import { T as KNOW } from '../../engine/know.js';
 import { WEDGES } from '../../content/wedges.js';
 import { MODES } from '../modes.js';
 import { MAX_SOLO } from '../room.js';
 import { INTRO_TIME, TEAM_DRAW_TIME } from '../../engine/core.js';
 import { AWARDS_AT, placeGroups, placeAt, drumAt, revealAt } from '../awards.js';
 
+// Seconds into the reveal (with the sounds in Host.svelte)
+export const ODD_AT = 0.7, WHO_AT = 0.7, HOT_AT = 0.9, HOT_CHILI_AT = 1.5;
 const RED = '#ff4757', GREEN = '#16a34a', DIM = '#4a35c4';
 const LANDED = 450; // the wheel has stopped this long before the spin's time is up (ms)
 const NONE = { text: '', color: DIM };
@@ -128,6 +134,59 @@ function fakeout(s, now) {
   return { text: o.kind === 'lie' && liars ? `${liars} fooled ${who || 'nobody'}!` : `${who || 'Nobody'} fell for our lie!`, color: o.kind === 'lie' ? RED : '#8b5cf6' };
 }
 
+/* Games where every player counts for themselves */
+const here = (s) => s.order.filter((p) => s.players[p]?.unit && s.units[s.players[p].unit]);
+const inOf = (list, s, not) => { const all = here(s).filter((p) => p !== not); return `${all.filter((p) => list[p] !== undefined && list[p] !== false).length} of ${all.length} in`; };
+/** Names of players while they fit; else how many. */
+const folks = (s, list) => { const all = and(list.map((p) => s.players[p]?.name || '?')); return list.length > 1 && all.length > 26 ? `${list.length} players` : all; };
+
+function oddone(s, now, { since = 999 } = {}) {
+  const o = s.odd;
+  if (!o) return NONE;
+  if (s.phase === 'oclue') return { text: `Type a ONE-word clue: not too obvious! ${inOf(o.clues, s)}`, color: '#8b5cf6', ...timer(o.until, ODD.clue, now) };
+  if (s.phase === 'ovote') return { text: `Who is the spy? Vote! ${inOf(o.votes, s)}`, color: RED, ...timer(o.until, ODD.vote, now) };
+  const caught = folks(s, o.caught);
+  if (s.phase === 'oguess') return { text: `🚨 Caught: ${caught}! What’s the word? +${ODD_PTS.steal}`, color: RED, ...timer(o.until, ODD.guess, now) };
+  if (since < ODD_AT) return { text: o.caught.length ? '🥁 Did the spy know the word?' : '🥁 And the spy is…', color: DIM, tone: 'go' };
+  const away = o.spies.filter((p) => !o.caught.includes(p)), stole = o.caught.filter((p) => o.stole[p]);
+  if (away.length) return { text: `😎 ${folks(s, away)} got away! +${ODD_PTS.escaped}`, color: '#8b5cf6' };
+  return { text: stole.length ? `Spy caught! But ${folks(s, stole)} knew the word: +${ODD_PTS.steal}` : `🎉 Spy caught! Everyone else +${ODD_PTS.caught}`, color: GREEN };
+}
+
+function hottake(s, now, { since = 999 } = {}) {
+  const h = s.hot;
+  if (!h) return NONE;
+  if (s.phase === 'hrate') return { text: `Rate it, then guess the group’s average! ${inOf(h.votes, s)}`, color: '#e0213a', ...timer(h.until, HOT.rate, now) };
+  if (h.avg === null) return { text: 'Nobody rated it!', color: DIM };
+  if (since < HOT_AT) return { text: '🥁 What does everybody think?', color: DIM, tone: 'go' };
+  if (h.hot && since > 5 && since < 900) return { text: `🌶️ Hottest take: ${s.players[h.hot]?.name || '?'}! +${HOT_PTS.hot}`, color: '#e0213a' };
+  const best = Math.max(0, ...Object.values(h.results).map((r) => r.pts)), who = Object.keys(h.results).filter((p) => best && h.results[p].pts === best);
+  return { text: `The average is ${h.avg}! ${who.length ? `${folks(s, who)} guessed closest` : 'Nobody was close'}`, color: who.length ? GREEN : DIM };
+}
+
+function whowrote(s, now, { since = 999 } = {}) {
+  const w = s.who;
+  if (!w) return NONE;
+  if (s.phase === 'wwrite') return { text: `Write your answer on your phone! ${inOf(w.answers, s)}`, color: '#0f8f82', ...timer(w.until, WHO.write, now) };
+  const n = Object.keys(w.guesses).length;
+  if (s.phase === 'wguess') return { text: `Who wrote that? Guess on your phone!${n ? ` ${n} in` : ''}`, color: RED, ...timer(w.until, WHO.guess, now) };
+  if (since < WHO_AT || !w.author) return { text: '🥁 Who was it?', color: DIM, tone: 'go' };
+  const right = Object.keys(w.guesses).filter((p) => w.guesses[p] === w.author), me = s.players[w.author]?.name || '?', fooled = n - right.length;
+  if (!n) return { text: `${me} wrote it, and nobody guessed!`, color: DIM };
+  if (!right.length) return { text: `${me} fooled everyone! +${fooled * WHO_PTS.fooled}`, color: '#8b5cf6' };
+  return { text: `${right.length === n && n > 1 ? 'Everyone' : folks(s, right)} knew it was ${me}!${fooled ? ` ${fooled} fooled: +${fooled * WHO_PTS.fooled}` : ''}`, color: GREEN };
+}
+
+function know(s, now) {
+  const k = s.know;
+  if (!k) return NONE;
+  if (s.phase === 'kwrite') return { text: `Answer on your phone, secretly! ${inOf(k.answers, s)}`, color: '#8b5cf6', ...timer(k.until, KNOW.write + KNOW.intro, now) };
+  const me = s.players[k.subject]?.name || '?';
+  if (s.phase === 'kguess') return { text: `Do you know ${me}? ${inOf(k.picks, s, k.subject)}`, color: RED, ...timer(k.until, KNOW.guess, now) };
+  const knew = Object.values(k.picks).filter((i) => i === k.correct).length;
+  return knew ? { text: `${knew} ${knew > 1 ? 'friends' : 'friend'} knew! ${me} +${k.gained[k.subject] || 0}`, color: GREEN } : { text: `Nobody knew ${me}! 🙈`, color: DIM };
+}
+
 function lobby(s) {
   const mode = MODES[s.settings?.game] || MODES.board, n = s.order.length, vip = s.players[s.vip];
   if (!n) return { text: 'First to join is the VIP 👑', color: RED };
@@ -193,5 +252,5 @@ function end(s, now, { since = 999 } = {}) {
   return { text: `${s.players[s.vip]?.name || 'The VIP'} can start a new round from their phone`, color: DIM };
 }
 
-export const STRIPS = { board, wedge, showdown, closest, fakeout, lobby, teamdraw, intro, end };
+export const STRIPS = { board, wedge, showdown, closest, fakeout, oddone, hottake, whowrote, know, lobby, teamdraw, intro, end };
 export { LANDED };
