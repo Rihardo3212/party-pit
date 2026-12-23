@@ -182,6 +182,8 @@ export const sfx = {
   // Cartoon noises for the emotes (lib/emotes.js), in step with what the character does
   emote: (e) => EMOTE_SOUND[e]?.(),
   // falling whistle + thunk, for a map pin landing
+  /** A camera: click-clack, and the flash fizzing out. */
+  shutter: () => { hiss(0, 0.05, 0.4, 'highpass', 3200); tone(1900, 0, 0.03, 'square', 0.08); hiss(0.09, 0.07, 0.32, 'bandpass', 1800, 900, 1.2); tone(3200, 0.12, 0.5, 'sine', 0.035, 6400); },
   pinDrop: () => { tone(1500, 0, 0.32, 'sine', 0.1, 450); tone(170, 0.3, 0.16, 'sine', 0.32, 60); hiss(0.3, 0.08, 0.12, 'lowpass', 1200); },
   // Studio-grade broadcast wipe: silky air sweep + warm harmonic sparkle chord
   stageWipe: () => {

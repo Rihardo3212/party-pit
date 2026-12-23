@@ -1,5 +1,5 @@
 <script>
-  // The 3D game-show studio behind the host screen (the lobby, intros, results and four games).
+  // The 3D game-show studio behind the host screen (the lobby, team photos, intros, results and four games).
   // The engine is loaded only when needed; without WebGL, or on a screen too slow for it, 2D takes over.
   // One stage for them all: when `game` changes, only the big screen does.
   // extra: page facts for the stage (the lobby: { url, local, away: absent players' ids }).
@@ -16,6 +16,7 @@
 
   const GAMES = {
     lobby: () => import('../lib/studio3d/lobby.js'),
+    teamdraw: () => import('../lib/studio3d/teamdraw.js'),
     intro: () => import('../lib/studio3d/intro.js'),
     end: () => import('../lib/studio3d/end.js'),
     board: () => import('../lib/studio3d/board.js'),
@@ -46,7 +47,8 @@
           voice: () => lewis,
           onSlow: () => { studio3d.failed = true; },
           onAnchor: (a) => { studio3d.anchor = a; },
-          onEmote: (e) => sfx.emote(e)
+          onEmote: (e) => sfx.emote(e),
+          onPhoto: () => sfx.shutter()
         });
         studio3d.emote = (who, e) => !!engine?.emote(who, e);
         requestAnimationFrame(() => { ready = true; });

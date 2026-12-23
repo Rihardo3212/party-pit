@@ -35,6 +35,14 @@ export function playersCast(s, av) {
   }));
 }
 
+/** The team's names for the plate on its booth; a long list ends in "+2", so it stays readable. */
+export function namesOf(s, uid, room = 26) {
+  const all = (s.units[uid]?.members || []).map((p) => s.players[p]?.name).filter(Boolean);
+  let n = all.length;
+  while (n > 1 && all.slice(0, n).join(', ').length > room) n--;
+  return all.slice(0, n).join(', ') + (n < all.length ? ` +${all.length - n}` : '');
+}
+
 /** "cheer" isn't a face: it's a happy face with the cheer pose. */
 export const faceOf = (mood) => (mood === 'cheer' ? ['happy', 'cheer'] : [mood || 'idle', 'idle']);
 

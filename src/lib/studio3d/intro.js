@@ -2,7 +2,7 @@
 // cards that flip up one by one, while the players are introduced: their booths light up in turn.
 import { THREE, FONT, BODY, C, TOY, paint, rbox, canvasTex, clamp01, easeOutBack } from './kit.js';
 import { bigScreen, put, block, para, on } from './screen.js';
-import { playersCast } from './characters.js';
+import { playersCast, namesOf } from './characters.js';
 import { STRIPS } from './strips.js';
 import { MODES, lengthOf } from '../modes.js';
 
@@ -95,8 +95,8 @@ export const cast = (s, av) => playersCast(s, av).map((c) => ({ ...c, unit: { ..
 export function podiums(s, ctx) {
   const now = turnOf(ctx), wins = s.night?.wins || {};
   return Object.fromEntries(s.unitOrder.map((uid, i) => {
-    const names = (s.units[uid]?.members || []).map((p) => s.players[p]?.name).filter(Boolean), won = wins[uid] || 0;
-    const status = s.teamMode ? names.join(', ') : won ? `🏆 ${won} win${won > 1 ? 's' : ''} tonight` : '';
+    const won = wins[uid] || 0;
+    const status = s.teamMode ? namesOf(s, uid) : won ? `🏆 ${won} win${won > 1 ? 's' : ''} tonight` : '';
     return [uid, { lit: now === i, act: now === i ? ['happy', 'cheer'] : null, status, relaxed: true }];
   }));
 }

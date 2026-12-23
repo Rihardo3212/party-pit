@@ -11,6 +11,7 @@
 //   acts?(s, ctx): [{ key, who, e }] emotes the characters do by themselves, once per key }.
 //   ctx: { since: seconds since the phase began (999: joined halfway), age: same, but 999 with
 //     reduced motion (skips slow reveals), still: reduced motion, now: game clock, extra, avatars }
+//   Props on the big screen also get snap(), boothAt(id) and onPhoto() (the camera's click).
 //   emote(from, e): that player's character acts it out (emoter.js); false if they aren't on stage.
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCrown3D } from '../mii3d.js';
@@ -435,10 +436,12 @@ function places(n) {
 }
 
 export class BoothStage {
-  constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), onEmote = () => {}, force = false } = {}) {
-    Object.assign(this, { container, opts: { onSlow, onAnchor, onEmote, voice, force } });
+  constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), onEmote = () => {}, onPhoto = () => {}, force = false } = {}) {
+    Object.assign(this, { container, opts: { onSlow, onAnchor, onEmote, onPhoto, voice, force } });
     this.gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.booths = new Map();
+    this.snapper = (...a) => this.snap(...a);
+    this.boothAt = (id) => this.booths.get(id)?.group.position;
     this.ids = [];
     this.state = null;
     this.phaseT = -Infinity;  // when the phase began, on the stage's clock
@@ -542,7 +545,7 @@ export class BoothStage {
 
   ctx() {
     const since = Math.min(999, this.time() - this.phaseT), still = this.gentle;
-    return { t: this.time(), phaseT: this.phaseT, now: this.clock(), extra: this.extra, avatars: this.avatars, since, age: still ? 999 : since, still };
+    return { snap: this.snapper, boothAt: this.boothAt, onPhoto: this.opts.onPhoto, t: this.time(), phaseT: this.phaseT, now: this.clock(), extra: this.extra, avatars: this.avatars, since, age: still ? 999 : since, still };
   }
 
   /** Booths, lights and big moments, for the state as it is at this moment. */
@@ -583,6 +586,32 @@ export class BoothStage {
   celebrate(b, from, len, again = 0) {
     this.moment = { from, until: from + len, again, next: from + again, at: b ? b.group.position.clone().add(V(0, 0, 1.4)) : V(0, 5, 1) };
     if (!this.gentle) this.confetti.fire(this.moment.at, from);
+  }
+
+  /**
+   * A photo of a w × h object (its middle at 0,0, facing us), in full studio light whatever the lights are
+   * doing now. use(canvas, width, height): the picture is in the canvas's bottom left corner, only until use returns.
+   */
+  snap(obj, w, h, px, use) {
+    const r = this.renderer, home = obj.parent, at = obj.position.clone(), D = 20, FAR = 200; // far above the set: nothing else in view
+    const cam = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / D)), w / h, 1, 40);
+    cam.position.set(0, FAR, D);
+    const lights = [this.hemi, this.key, this.rim, this.spot].map((l) => [l, l.intensity]), env = this.scene.environmentIntensity;
+    [this.hemi.intensity, this.key.intensity, this.rim.intensity, this.spot.intensity] = [1.25, 2.1, 1.5, 0];
+    this.scene.environmentIntensity = 0.3;
+    r.shadowMap.autoUpdate = false;
+    this.scene.add(obj);
+    obj.position.set(0, FAR, 0);
+    const pr = r.getPixelRatio(), sw = Math.min(px, r.domElement.width, Math.floor(r.domElement.height * w / h)), sh = Math.round(sw * h / w);
+    r.setViewport(0, 0, sw / pr, sh / pr);
+    r.render(this.scene, cam);
+    use(r.domElement, sw, sh);
+    r.setViewport(0, 0, r.domElement.width / pr, r.domElement.height / pr);
+    r.shadowMap.autoUpdate = true;
+    for (const [l, v] of lights) l.intensity = v;
+    this.scene.environmentIntensity = env;
+    home?.add(obj);
+    obj.position.copy(at);
   }
 
   emote(who, e) {

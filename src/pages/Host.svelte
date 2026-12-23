@@ -18,7 +18,7 @@
   import StudioLine from '../components/StudioLine.svelte';
   import HostMenu from '../components/HostMenu.svelte';
   import Studio3D from '../components/Studio3D.svelte';
-  import { studio3d, inStudio } from '../lib/studio3d.svelte.js';
+  import { studio3d, inStudio, STUDIO_FRAME } from '../lib/studio3d.svelte.js';
   import WedgeStage from '../views/host/WedgeStage.svelte';
   import FakeStage from '../views/host/FakeStage.svelte';
   import DoodleStage from '../views/host/DoodleStage.svelte';
@@ -273,7 +273,7 @@
   function phaseEffects(a, b) {
     const cb = b.current;
     switch (b.phase) {
-      case 'teamdraw': sfx.whoosh(); fx.stamp('TEAM TIME!', '#2f8cff'); break;
+      case 'teamdraw': sfx.whoosh(); if (!studioOn) fx.stamp('TEAM TIME!', '#2f8cff'); break; // the 3D stage says it itself
       case 'intro': sfx.whoosh(); after(() => sfx.reveal(), 400); break;
       case 'question': if (a.phase === 'board') sfx.whoosh(); break;
       case 'answer': {
@@ -779,8 +779,8 @@
 
   const here = (pid) => isLocal || !!presence[pid];
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
-  // What the 3D stage plays: the lobby, intro and results have their own big screens.
-  const studioKey = $derived(['lobby', 'intro', 'end'].includes(s?.phase) ? s.phase : game);
+  // What the 3D stage plays: the lobby, team photos, intro and results have their own big screens.
+  const studioKey = $derived(STUDIO_FRAME.includes(s?.phase) ? s.phase : game);
   // The 3D lobby draws the QR code itself, and shows who has dropped out
   const studioExtra = $derived(s?.phase === 'lobby' ? { url, local: isLocal, away: s.order.filter((id) => !here(id)) } : null);
   const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);

@@ -9,7 +9,7 @@ import { T as CLOSE, formatNum, questionById } from '../../engine/closest.js';
 import { WEDGES } from '../../content/wedges.js';
 import { MODES } from '../modes.js';
 import { MAX_SOLO } from '../room.js';
-import { INTRO_TIME } from '../../engine/core.js';
+import { INTRO_TIME, TEAM_DRAW_TIME } from '../../engine/core.js';
 import { AWARDS_AT, placeGroups, placeAt, drumAt, revealAt } from '../awards.js';
 
 const RED = '#ff4757', GREEN = '#16a34a', DIM = '#4a35c4';
@@ -124,6 +124,20 @@ function intro(s, now) {
   return { text: vip ? `Starting soon! ${vip} can start right away` : 'Starting soon!', color: (MODES[s.settings?.game] || MODES.board).color, ...timer(s.introUntil, INTRO_TIME, now) };
 }
 
+/** The team photos, in seconds since the phase began: each team is up for `each` (flash: when in its turn), then all the photos hang on the wall. */
+export function drawPlan(s) {
+  const n = s.unitOrder.length, from = 1, all = TEAM_DRAW_TIME / 1000, each = Math.min(2.8, (all - from - 2.6) / Math.max(1, n));
+  return { n, from, each, flash: each - 0.95, wall: from + each * n };
+}
+
+function teamdraw(s, now, { since = 999, still = false } = {}) {
+  const pl = drawPlan(s), i = still ? pl.n : Math.floor((since - pl.from) / pl.each), u = s.units[s.unitOrder[i]];
+  if (i < 0) return { text: '📸 Smile for the team photo!', color: '#2f8cff' };
+  if (i < pl.n && u) return { text: `📸 ${and((u.members || []).map((p) => s.players[p]?.name).filter(Boolean))}`, color: u.color };
+  const done = s.unitOrder.filter((id) => s.teamReady?.[id]).length;
+  return { text: `Tap “We're ready!” on your phone${done ? ` · ${done} of ${pl.n} ready` : ''}`, color: '#2f8cff', ...timer(s.drawUntil, still ? TEAM_DRAW_TIME : TEAM_DRAW_TIME - pl.wall * 1000, now) };
+}
+
 /* ---------- the results: who is revealed when (seconds since the end screen came up) ---------- */
 
 export const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
@@ -159,5 +173,5 @@ function end(s, now, { since = 999 } = {}) {
   return { text: `${s.players[s.vip]?.name || 'The VIP'} can start a new round from their phone`, color: DIM };
 }
 
-export const STRIPS = { board, wedge, showdown, closest, lobby, intro, end };
+export const STRIPS = { board, wedge, showdown, closest, lobby, teamdraw, intro, end };
 export { LANDED };
