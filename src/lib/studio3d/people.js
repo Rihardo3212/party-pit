@@ -113,11 +113,11 @@ export function drawResults(x, W, u, y0, y1, list) {
     if (h > 24 * u) { Y += (h - 24 * u) / 2; h = 24 * u; }
     x.globalAlpha = p.dim ? 0.5 : 1;
     block(x, [X, Y, w, h], p.gold ? C.sun : TOY.tile, Math.min(4 * u, h * 0.24));
-    const fr = h * 0.38, L = X + fr * 2 + h * 0.2, pw = p.pts ? Math.min(w * 0.3, h * 1.3) : 0, mw = X + w - L - pw - 2 * u;
+    const many = list.length > 8, fr = h * (many ? 0.3 : 0.38), L = X + fr * 2 + h * 0.2, pw = p.pts ? Math.min(w * 0.3, h * 1.3) : 0, mw = X + w - L - pw - 2 * u;
     drawFace(x, p, X + fr + h * 0.1, Y + h / 2, fr);
-    put(x, p.name, L, Y + h * 0.31, mw, h * 0.28, p.gold ? TOY.ink : '#d9d0ff', { align: 'left' });
-    put(x, p.text, L, Y + h * 0.68, mw, h * 0.36, ink, { align: 'left' });
-    if (p.pts) put(x, p.pts, X + w - 2 * u, Y + h / 2, pw, h * 0.34, p.gold ? '#16803c' : '#5ef08f', { align: 'right' });
+    put(x, p.name, L, Y + h * (many ? 0.28 : 0.31), mw, h * 0.28, p.gold ? TOY.ink : '#d9d0ff', { align: 'left' });
+    put(x, p.text, L, Y + h * 0.7, many ? mw + pw : mw, h * 0.36, ink, { align: 'left' }); // a crowd: the points go next to the name, so what they did stays readable
+    if (p.pts) put(x, p.pts, X + w - 2 * u, Y + h * (many ? 0.28 : 0.5), pw, h * (many ? 0.28 : 0.34), p.gold ? '#16803c' : '#5ef08f', { align: 'right' });
     x.globalAlpha = 1;
   });
 }

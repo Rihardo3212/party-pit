@@ -38,13 +38,15 @@ export function putLines(x, text, X, cy, maxW, maxH, size, u, color = '#fff') {
 }
 /** Pills in a row from the top left: [text, colour]. */
 export function drawChips(x, u, y, chips, X = 3.6 * u, maxW = 90 * u) {
-  for (const [text, color] of chips) {
-    x.font = `${6.2 * u}px ${FONT}`;
-    const w = Math.min(maxW, x.measureText(text).width + 6 * u);
+  x.font = `${6.2 * u}px ${FONT}`;
+  const ws = chips.map(([text]) => Math.min(maxW, x.measureText(text).width + 6 * u)), over = X + ws.reduce((a, w) => a + w + 2 * u, -2 * u) - 173.3 * u;
+  if (over > 0) { const i = ws.indexOf(Math.max(...ws)); ws[i] = Math.max(16 * u, ws[i] - over); } // a very long name: that chip gets smaller letters
+  chips.forEach(([text, color], i) => {
+    const w = ws[i];
     block(x, [X, y, w, 9.4 * u], color, 4.7 * u);
     put(x, text, X + w / 2, y + 4.7 * u, w - 4 * u, 6.2 * u, on(color));
     X += w + 2 * u;
-  }
+  });
 }
 
 /** Who picked this answer: name tags at its right end (many players: how many of each team). */

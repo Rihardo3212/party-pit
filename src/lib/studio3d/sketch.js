@@ -13,13 +13,13 @@ const figureOf = (m) => { const k = JSON.stringify(m.target); if (!figures.has(k
 const looking = (m, now) => now >= m.lookUntil - m.look;
 const ranked = (s) => playersOf(s).filter((p) => s.sketch.results[p]).sort((a, b) => s.sketch.results[b].pts - s.sketch.results[a].pts);
 
-/** The drawings of n people in the space right of the original, as big as they fit → [{ x, y: middle, size }] (u) */
+/** The drawings of n people in the space right of the original, as big as they fit → [{ x, y: middle, size, tag: width of the name under it }] (u) */
 function grid(n) {
   const X = 60, W = 113.3, Y = 15.4, H = 70, g = 2;
   let size = 0, cols = 1;
   for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), q = Math.min((W - g * (c - 1)) / c, (H - (g + NAME) * r) / r); if (q > size * 1.05) { size = q; cols = c; } }
-  const rows = Math.ceil(n / cols), sy = size + NAME + g;
-  return Array.from({ length: n }, (_, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols); return { x: X + W / 2 + (i % cols - (inRow - 1) / 2) * (size + g), y: Y + H / 2 + (row - (rows - 1) / 2) * sy - (NAME + g) / 2, size }; });
+  const rows = Math.ceil(n / cols), sy = size + NAME + g, sx = size + Math.max(g, Math.min(size * 0.45, (W - cols * size) / cols)); // room to spare goes between them
+  return Array.from({ length: n }, (_, i) => { const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols); return { x: X + W / 2 + (i % cols - (inRow - 1) / 2) * sx, y: Y + H / 2 + (row - (rows - 1) / 2) * sy - (NAME + g) / 2, size, tag: Math.min(sx - 1, size * 1.4) }; });
 }
 
 function drawSketch(x, W, H, v) {
@@ -31,7 +31,7 @@ function drawSketch(x, W, H, v) {
     if (!v.rows.length) put(x, 'Nobody drew anything! 😬', 116 * u, 50 * u, 104 * u, 10 * u, '#fff');
     const at = grid(v.rows.length);
     v.rows.forEach((r, i) => {
-      const q = at[i], w = (q.size + 1) * u, tiny = q.size < 24, y = (q.y + q.size / 2 + NAME / 2 + 0.7) * u, cx = q.x * u, h = NAME * 0.92 * u;
+      const q = at[i], w = q.tag * u, tiny = q.tag < 24, y = (q.y + q.size / 2 + NAME / 2 + 0.7) * u, cx = q.x * u, h = NAME * 0.92 * u;
       block(x, [cx - w / 2, y - h / 2, w, h], r.gold ? C.sun : '#3b26ae', h / 2);
       drawFace(x, r, cx - w / 2 + h / 2, y, h * 0.47, r.color);
       if (!tiny) put(x, r.name, cx - w / 2 + h * 1.2, y, w - h * 3.4, h * 0.6, r.gold ? '#2a176e' : '#fff', { align: 'left' });

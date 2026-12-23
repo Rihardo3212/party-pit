@@ -376,7 +376,7 @@ function sketch(s, now, { since = 99 } = {}) {
   if (s.phase === 'mdraw') return { text: `Draw it on your phone! ${inOf(m.done, s)}`, color: RED, ...timer(m.until, SKETCH.draw, now) };
   if (since < 1) return { text: 'And the best artist is…', color: DIM, tone: 'go' };
   const all = Object.entries(m.results), top = Math.max(0, ...all.map(([, r]) => r.pts)), won = all.filter(([, r]) => r.pts === top).map(([p]) => p);
-  return top ? { text: `${top >= 800 ? '🖼️ MASTERPIECE!' : '🖍️'} ${folks(s, won)} +${top}`, color: GREEN } : { text: 'Nobody drew anything! 😬', color: DIM };
+  return top ? { text: `${top >= 800 ? '🖼️ MASTERPIECE!' : '🖍️'} ${folks(s, won)} +${top}`, color: GREEN } : { text: all.length ? 'Zero points! What was that? 😂' : 'Nobody drew anything! 😬', color: DIM };
 }
 
 /** A moment on the big screen: when this changes, its clock (age) starts again. */

@@ -43,10 +43,10 @@ function drawTable(x, W, H, v) {
     if (h > 22 * u) { Y += (h - 22 * u) / 2; h = 22 * u; }
     x.globalAlpha = bad ? 0.62 : 1;
     block(x, [X, Y, w, h], good ? C.sun : TOY.tile, h * 0.22);
-    const fr = h * 0.36, L = X + fr * 2 + h * 0.18, tw = Math.min(w * 0.3, h * 1.5), mw = X + w - L - tw - 2 * u;
+    const many = v.seats.length > 8, fr = h * 0.36, L = X + fr * 2 + h * 0.18, tw = Math.min(w * 0.3, h * 1.5), mw = X + w - L - tw - 2 * u;
     drawFace(x, p, X + fr + h * 0.09, Y + h / 2, fr, p.color);
-    put(x, p.bet ? `${p.name} · 🪙${p.bet}` : p.name, L, Y + h * 0.2, mw, h * 0.22, good ? TOY.ink : '#d9d0ff', { align: 'left' });
-    if (p.cards.length) drawHand(x, p.cards, L, Y + h * 0.36, mw, h * 0.54);
+    put(x, p.bet && !many ? `${p.name} · 🪙${p.bet}` : p.name, L, Y + h * (many ? 0.23 : 0.2), mw, h * (many ? 0.34 : 0.22), good ? TOY.ink : '#d9d0ff', { align: 'left' });
+    if (p.cards.length) drawHand(x, p.cards, L, Y + h * (many ? 0.45 : 0.36), mw, h * (many ? 0.48 : 0.54));
     else put(x, p.note, L, Y + h * 0.62, mw, h * 0.28, '#fff', { font: BODY, weight: '900', align: 'left' });
     const mid = X + w - tw / 2 - 1.4 * u;
     if (p.sum) put(x, p.sum, mid, Y + h * (p.pts ? 0.34 : 0.5), tw, h * (p.pts ? 0.3 : 0.42), ink);

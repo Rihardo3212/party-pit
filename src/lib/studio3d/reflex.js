@@ -54,7 +54,7 @@ function phoneProp(w, h) {
       const secs = Math.floor(age * 30) / 30, n = Math.floor(age * 5.4);
       const look = !go ? [left > 3 ? 'Ready?' : String(Math.max(1, left)), left > 3 ? '#3b26ae' : ORANGE, '']
         : k === 'green' ? ['WAIT…', '#d42d3f', 'not yet…'] : k === 'mash' ? [still ? 'TAP!' : String(n), ORANGE, 'TAP! TAP! TAP!']
-        : k === 'stop5' ? [age * 1000 < STOP_HIDE && !still ? secs.toFixed(2) : '?.??', '#3b26ae', 'count in your head'] : ['SHAKE!', '#a855f7', '📳'];
+        : k === 'stop5' ? [age * 1000 < STOP_HIDE && !still ? secs.toFixed(2) : '?.??', '#3b26ae', 'count in your head'] : ['SHAKE!', '#a855f7', 'shake your phone'];
       if (look.join() !== sig) {
         sig = look.join();
         tex.redraw((x, W, H) => {

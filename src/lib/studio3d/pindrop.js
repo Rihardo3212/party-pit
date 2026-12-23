@@ -7,7 +7,7 @@ import { person, prepare, playersOf, progress, drawFace, booths, WIN, LOSE } fro
 import { STRIPS, PIN_AT, STAR_AT } from './strips.js';
 import { placeById, photoUrl, preloadPhotos, formatKm, BULLSEYE_KM } from '../../engine/pindrop.js';
 
-const LIME = '#84cc16', MAP = { x: 3.6, y: 15.4, w: 106, h: 69.8 }, SIDE = { x: 113.2, w: 60.1 }; // u
+const LIME = '#84cc16', SEA = '#4aa8ff', MAP = { x: 3.6, y: 15.4, w: 106, h: 69.8 }, SIDE = { x: 113.2, w: 60.1 }; // u
 
 /* ---------------------------------------------------------------- the big screen */
 
@@ -43,11 +43,22 @@ function view(s, ctx) {
 
 /* ---------- the map ---------- */
 
-let world = null; // { SCALE, ARCS, RINGS }: fetched when this game starts
-const lines = () => { // each arc as [lng, lat, lng, lat, …]
-  if (!world) { world = {}; import('../../content/worldmap.js').then((m) => { world.arcs = m.ARCS.map((a) => { let X = 0, Y = 0; return a.map((d, i) => (i % 2 ? (Y += d) : (X += d)) / m.SCALE); }); world.rings = m.RINGS; }).catch(() => { world = null; }); }
-  return world?.arcs ? world : null;
-};
+let world = null; // the land as closed shapes: [[lng, lat, lng, lat, …], …], fetched when this game starts
+function land() {
+  if (!world) {
+    world = {};
+    import('../../content/worldmap.js').then(({ SCALE, ARCS, RINGS }) => {
+      const arcs = ARCS.map((a) => { let x = 0, y = 0; const out = []; for (let i = 0; i < a.length; i += 2) out.push([(x += a[i]) / SCALE, (y += a[i + 1]) / SCALE]); return out; });
+      world.rings = RINGS.map((ring) => {
+        const out = [];
+        let last = null;
+        for (const i of ring) for (const [lng, lat] of i < 0 ? [...arcs[~i]].reverse() : arcs[i]) { last = last === null ? lng : near(lng, last); out.push(last, lat); } // Russia goes on past 180°
+        return out;
+      });
+    }).catch((e) => console.warn('No world map', e)); // then the pins stand on a plain blue sea
+  }
+  return world.rings || null;
+}
 const merc = (lat) => { const a = Math.max(-84, Math.min(84, lat)) * Math.PI / 180; return Math.log(Math.tan(Math.PI / 4 + a / 2)) * 180 / Math.PI; };
 /** Longitude, taken the short way round from c. */
 const near = (lng, c) => lng + Math.round((c - lng) / 360) * 360;
@@ -60,19 +71,15 @@ function frameFor(answer, pins) {
   return { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: Math.max(-TOP + hh, Math.min(TOP - hh, y)), w };
 }
 
-function paintMap(x, W, H, m, f) {
+function paintMap(x, W, H, rings, f) {
   const k = W / f.w, X = (lng) => (lng - f.x) * k + W / 2, Y = (lat) => H / 2 - (merc(lat) - f.y) * k;
-  x.fillStyle = '#4aa8ff'; x.fillRect(0, 0, W, H);
-  x.lineJoin = 'round';
+  x.fillStyle = SEA; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#8edb78'; x.strokeStyle = 'rgba(255,255,255,0.75)'; x.lineWidth = 2.4; x.lineJoin = 'round';
   for (const off of [-360, 0, 360]) {
-    if (X(-180 + off) > W || X(180 + off) < 0) continue;
-    const arc = (i, start) => { const a = m.arcs[i < 0 ? ~i : i], n = a.length / 2; for (let q = 0; q < n; q++) { const j = i < 0 ? n - 1 - q : q; if (q || start) x[q || !start ? 'lineTo' : 'moveTo'](X(a[j * 2] + off), Y(a[j * 2 + 1])); } };
+    if (X(-200 + off) > W || X(200 + off) < 0) continue;
     x.beginPath();
-    for (const r of m.rings) { r.forEach((i, n) => arc(i, n === 0)); x.closePath(); }
-    x.fillStyle = '#8edb78'; x.fill('evenodd');
-    x.beginPath();
-    for (const a of m.arcs) for (let q = 0; q < a.length; q += 2) x[q && !(Math.abs(a[q]) > 179.8 && Math.abs(a[q - 2]) > 179.8) ? 'lineTo' : 'moveTo'](X(a[q] + off), Y(a[q + 1])); // not along the edge of the world
-    x.strokeStyle = 'rgba(255,255,255,0.75)'; x.lineWidth = 2.4; x.stroke();
+    for (const r of rings) { for (let i = 0; i < r.length; i += 2) x[i ? 'lineTo' : 'moveTo'](X(r[i] + off), Y(r[i + 1])); x.closePath(); }
+    x.fill('evenodd'); x.stroke();
   }
 }
 
@@ -106,11 +113,12 @@ function mapProp(w, h) {
       const { s, t, age, still, on: here } = ctx, f = s.pin, end = s.phase === 'preveal' && !!f?.answer;
       group.visible = end;
       if (!here || !f) return;
-      const m = lines();
-      if (!end) return;
+      const m = land();
+      if (!end) { key = ''; return; } // every reveal starts with a fresh map
       const now = `${f.round}|${f.id}`;
       if (key !== now) {
         key = now; drawn = false;
+        tex.redraw((x, a, b) => { x.fillStyle = SEA; x.fillRect(0, 0, a, b); });
         for (const p of pins) { group.remove(p.g); disposeTree(p.g); }
         if (path) { group.remove(path); disposeTree(path); }
         const all = playersOf(s).filter((p) => f.results[p] && f.pins[p]).sort((a, b) => f.results[b].km - f.results[a].km); // the closest drops last
@@ -136,7 +144,6 @@ function mapProp(w, h) {
       const pop = still ? 1 : easeOutCubic(clamp01(age / 0.35)), n = pins.length - 1, star = STAR_AT(n);
       group.position.set(X, Y0 + (1 - pop) * -0.6, 0.1 - (1 - pop) * 0.2);
       group.scale.setScalar(Math.max(0.001, 0.6 + 0.4 * pop));
-      sheet.material.color.setScalar(drawn ? 1 : 0.5);
       pins.forEach((p, i) => {
         const hit = p.star ? star : PIN_AT(i), k = still ? 1 : clamp01(1 + (age - hit) / 0.34), hop = still || k < 1 ? 0 : Math.max(0, 1 - (age - hit) * 3);
         p.g.visible = k > 0;
