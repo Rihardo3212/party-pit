@@ -1,14 +1,15 @@
 <script>
-  // The 3D game-show studio behind the host screen (Brain Board, Wedge Rush, Showdown). The engine is
+  // The 3D game-show studio behind the host screen (the lobby and four games). The engine is
   // loaded only when needed; without WebGL, or on a screen too slow for it, 2D takes over.
-  // Mount it once per game ({#key game}): each game brings its own props to the stage.
+  // Mount it once per game ({#key game}): each game brings its own big screen.
+  // extra: page facts for the stage (the lobby: { url, local, away: absent players' ids }).
   import { onMount } from 'svelte';
   import { tv } from '../lib/tv.svelte.js';
   import { lewis } from '../lib/presenter.svelte.js';
   import { studio3d, forced3D } from '../lib/studio3d.svelte.js';
   import { canWebGL } from '../lib/mii3d.js';
 
-  let { game, s, avatars, now } = $props();
+  let { game, s, avatars, now, extra = null } = $props();
 
   const GAMES = {
     lobby: () => import('../lib/studio3d/lobby.js'),
@@ -27,15 +28,14 @@
     let gone = false;
     (async () => {
       try {
-        const [{ Studio }, { fontsReady }, rules] = await Promise.all([
-          import('../lib/studio3d/studio.js'),
+        const [{ BoothStage }, { fontsReady }, rules] = await Promise.all([
+          import('../lib/studio3d/booths.js'),
           import('../lib/studio3d/kit.js'),
           GAMES[game]()
         ]);
         await fontsReady();
         if (gone) return;
-        // Most games share the round studio; a game can bring its own stage (Brain Board: the booths)
-        engine = new (rules.Stage || Studio)(box, rules, {
+        engine = new BoothStage(box, rules, {
           force: forced3D(),
           voice: () => lewis,
           onSlow: () => { studio3d.failed = true; },
@@ -58,7 +58,7 @@
   // The page is zoomed for the TV: draw at the real screen resolution
   $effect(() => { engine?.setPixelRatio((devicePixelRatio || 1) * tv.z); });
   $effect(() => { engine?.setNow(now); });
-  $effect(() => { engine?.update($state.snapshot(s), $state.snapshot(avatars)); });
+  $effect(() => { engine?.update($state.snapshot(s), $state.snapshot(avatars), $state.snapshot(extra)); });
 </script>
 
 <div class="studio3d" class:ready bind:this={box} aria-hidden="true"></div>

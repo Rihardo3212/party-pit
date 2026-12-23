@@ -1,7 +1,6 @@
-// Brain Board in the 3D studio: it plays on the booth stage (booths.js), with everything on the
-// one big screen (boardscreen.js). Here: who is lit, the booth captions, and the big moments.
-export { BoothStage as Stage } from './booths.js';
-export { boardScreen as screen } from './boardscreen.js';
+// Brain Board on the booth stage: who is lit, the booth captions, and the big moments. What the
+// big screen shows is in boardscreen.js.
+export { screen } from './boardscreen.js';
 
 /* ---------------------------------------------------------------- booths & big moments */
 

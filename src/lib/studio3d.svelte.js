@@ -18,7 +18,7 @@ export const studio3d = $state({
   on: read(),
   /** WebGL missing or too slow on this screen: 2D for the rest of the visit. */
   failed: false,
-  /** Lewis's mouth on screen (px), for his speech bubble. */
+  /** Just beside Lewis on screen (px), for his speech bubble. */
   anchor: null
 });
 

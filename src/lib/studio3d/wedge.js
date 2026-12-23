@@ -1,115 +1,62 @@
-// Wedge Rush in the 3D studio: a real prize wheel with pegs, a flapper and rim bulbs (it
-// lands on the slice the game picked, in step with the game clock), the shared quiz
-// console, pie trackers on the podiums, and the rules for the podiums.
-import { THREE, C, disposeTree, clamp01, easeOutBack } from './kit.js';
-import { buildWheel, spinAngle } from './wheel.js';
-import { buildQuiz, confetti } from './quiz.js';
+// Wedge Rush on the booth stage: the prize wheel in front of the big screen (it lands on the slice
+// the game picked, in step with the game clock), the question, and a pie on every booth.
+import { C } from './kit.js';
+import { bigScreen, lineAnswerAt } from './screen.js';
+import { wheelProp } from './wheel.js';
+import { puckProp } from './closest.js';
+import { STRIPS, LANDED } from './strips.js';
 import { WEDGES } from '../../content/wedges.js';
 import { T } from '../../engine/wedge.js';
 
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String(n ?? ''));
-const catOf = (w) => (w?.spin ? WEDGES[w.spin.to] : null);
 
-/* ---------------------------------------------------------------- the screen */
+/* ---------------------------------------------------------------- the big screen */
 
-const QUIZ_Y = 2.95;
-
-export function buildScreen(scene) {
-  const root = new THREE.Group();
-  scene.add(root);
-  const wheel = buildWheel(WEDGES, { hub: '⚡' });
-  wheel.group.position.set(0, 4.15, -0.7);
-  root.add(wheel.group);
-  const quiz = buildQuiz();
-  quiz.group.position.set(0, QUIZ_Y, -0.8);
-  root.add(quiz.group);
-  const party = confetti(scene);
-  const view = { name: null, wheelIn: -99, wheelOut: null };
-  const st = { qSig: '', burst: null, s: null };
-
-  function show(name, t) {
-    if (view.name === name) return;
-    const from = view.name;
-    view.name = name;
-    if (name === 'wheel') {
-      quiz.hide(t);
-      view.wheelIn = from === 'quiz' ? t + 0.3 : t;
-      view.wheelOut = null;
-    } else {
-      if (from === 'wheel') view.wheelOut = t;
-      quiz.show(t + (from === 'wheel' ? 0.3 : 0));
-    }
+function view(s, { now, age }) {
+  const w = s.wedge;
+  if (!w) return { draw: 'blank', key: 'none' };
+  const cat = w.spin ? WEDGES[w.spin.to] : null;
+  if (s.phase === 'spin' || !w.q || !cat) {
+    const landed = cat && now >= w.spin.until - LANDED;
+    return {
+      draw: 'spin', key: `spin${w.round}`, prop: 'wheel',
+      cat: landed ? { icon: cat.icon, name: cat.name, color: cat.color } : null,
+      title: `Round ${w.round}`, sub: `First to ${w.need} wedge${w.need > 1 ? 's' : ''} wins`
+    };
   }
-
-  function update(s, { t, now }) {
-    const w = s.wedge;
-    st.s = s;
-    if (!w) return;
-    const cat = catOf(w);
-    if (s.phase === 'spin' || !w.q || !cat) { show('wheel', t); return; }
-    show('quiz', t);
-    const q = w.q;
-    const qsig = `${w.round}|${q.text}`;
-    if (qsig !== st.qSig) {
-      st.qSig = qsig;
-      quiz.setOptions(q.type === 'mc' ? q.options : []);
-      st.burst = null;
-      quiz.replay(t);
-    }
-    const reveal = s.phase === 'wreveal';
-    quiz.setQuestion(q.text);
-    quiz.setChips([[`${cat.icon} ${cat.name}`, cat.color], [q.type === 'num' ? '🎯 Closest wins' : 'Everyone answers!', C.sun]]);
-    quiz.setMarquee(cat.color, !reveal);
-    quiz.setRing(!reveal && w.until ? w.until - now : null, q.type === 'num' ? T.num : T.mc);
-
-    if (q.type === 'mc') {
-      quiz.setPlaque(null);
-      for (const k of quiz.keys) {
-        const pickers = reveal ? s.unitOrder.filter((u) => w.answers?.[u]?.i === k.i).map((u) => ({ text: s.units[u].name, color: s.units[u].color })) : [];
-        quiz.drawKey(k, pickers);
-        quiz.setKeyState(k, reveal && q.correctIndex != null ? (k.i === q.correctIndex ? 'correct' : 'faded') : 'plain', t);
-      }
-    } else if (reveal) {
-      quiz.setPlaque(`✅ ${fmt(q.answer)} ${q.unit || ''}`.trim(), 'correct', t);
-    } else {
-      quiz.setPlaque(`Type a number on your phone${q.unit ? ` (${q.unit})` : ''}!`, 'plain', t);
-    }
-
-    // Someone grabbed the wedge: confetti from the right answer
-    if (reveal && w.winner && st.burst !== qsig) {
-      st.burst = qsig;
-      const k = q.type === 'mc' ? quiz.keys[q.correctIndex]?.g : quiz.group;
-      if (k) { const p = new THREE.Vector3(); k.getWorldPosition(p); party.fire(p, t + 0.35); }
-    }
-  }
-
-  function tick(t, still = false, now = 0) {
-    const s = st.s, w = s?.wedge;
-    // The wheel pops in, spins with the game clock, and drops away for the question
-    const inK = clamp01((t - view.wheelIn) / 0.5);
-    const outK = view.wheelOut === null ? 0 : clamp01((t - view.wheelOut) / 0.3);
-    const vis = view.name === 'wheel' ? t >= view.wheelIn : view.wheelOut !== null && outK < 1;
-    wheel.group.visible = vis;
-    if (vis) {
-      wheel.group.scale.setScalar(Math.max(0.001, (still ? 1 : easeOutBack(inK)) * (1 - outK)));
-      let angle = 0, landed = -1;
-      if (w?.spin) ({ angle, landed } = spinAngle({ n: WEDGES.length, to: w.spin.to, turns: w.spin.turns, start: w.spin.until - T.spin, duration: T.spin - 400, now, still }));
-      wheel.set(angle, landed, t, still);
-    }
-    quiz.tick(t, still);
-    if (!still) party.tick(t);
-  }
-
-  return {
-    update, tick,
-    dispose() { disposeTree(wheel.group); quiz.dispose(); }
+  const q = w.q, reveal = s.phase === 'wreveal';
+  const page = {
+    draw: 'question', key: `q${w.round}`, q: q.text,
+    chips: [[`${cat.icon} ${cat.name}`, cat.color], [q.type === 'num' ? 'Closest wins' : 'Everyone answers', C.sun]]
   };
+  const picked = (test) => s.unitOrder.filter((u) => s.units[u] && w.answers?.[u] && test(w.answers[u]));
+  if (q.type !== 'num') {
+    return {
+      ...page,
+      options: q.options.map((text, i) => ({
+        text, state: !reveal || q.correctIndex == null ? 'plain' : i === q.correctIndex ? 'correct' : 'faded',
+        tags: reveal ? picked((a) => a.i === i).map((u) => ({ name: s.units[u].name, color: s.units[u].color })) : []
+      }))
+    };
+  }
+  if (!reveal) return { ...page, prop: 'puck', line: { prompt: `Type a number on your phone${q.unit ? ` (${q.unit})` : ''}` } };
+  const rows = picked((a) => typeof a.n === 'number').map((u) => ({ name: s.units[u].name, color: s.units[u].color, n: w.answers[u].n, text: fmt(w.answers[u].n), best: u === w.winner })).sort((a, b) => a.n - b.n);
+  return { ...page, line: { rows, dots: [], answer: q.answer, answerText: `✓ ${fmt(q.answer)} ${q.unit || ''}`.trim(), year: !q.unit, shown: Math.min(rows.length, Math.floor((age - 0.15) / 0.35)), done: age >= lineAnswerAt(rows.length) } };
 }
 
-/* ---------------------------------------------------------------- podiums & big moments */
+export const screen = (w, h) => bigScreen(w, h, {
+  view, strip: STRIPS.wedge,
+  props: {
+    wheel: wheelProp(WEDGES, '⚡', ({ wedge: w }) => w?.spin && { to: w.spin.to, turns: w.spin.turns, start: w.spin.until - T.spin, duration: T.spin - 400 }),
+    puck: puckProp(w, h)
+  }
+});
+
+/* ---------------------------------------------------------------- booths & big moments */
 
 const wedgeCount = (u) => Object.keys(u?.wedges || {}).length;
 
+/** Each booth: lit or not, its caption, the crown (most wedges), and its pie. */
 export function podiums(s) {
   const w = s.wedge, ph = s.phase;
   const out = {};
@@ -132,26 +79,16 @@ export function podiums(s) {
       else { status = a ? '❌ wrong' : 'no answer'; color = '#ff8a9a'; }
       if (uid === w.winner) { status = `🏆 ${status}`; color = '#ffd23f'; }
     } else if (ph === 'spin' && w?.comeback?.[uid]) { status = '🆘 comeback'; color = '#ffb070'; }
-    out[uid] = { lit: ph === 'wreveal' && uid === w?.winner, status, statusColor: color, crown: leaders.length === 1 && leaders[0] === uid };
-  }
-  return out;
-}
-
-export function pies(s) {
-  const out = {};
-  for (const uid of s.unitOrder) {
-    const u = s.units[uid];
-    out[uid] = { slices: WEDGES.map((wd) => ({ id: wd.id, color: wd.color, on: !!u?.wedges?.[wd.id] })) };
+    out[uid] = { lit: ph === 'wreveal' && uid === w?.winner, status, statusColor: color, crown: leaders.length === 1 && leaders[0] === uid, pie: WEDGES.map((wd) => ({ color: wd.color, on: !!s.units[uid]?.wedges?.[wd.id] })) };
   }
   return out;
 }
 
 export function party(s) {
   const w = s.wedge;
-  if (s.phase === 'wreveal' && w?.winner) return { key: `round-${w.round}`, delay: 0.35, len: 3.4 };
+  if (s.phase === 'wreveal' && w?.winner) {
+    const n = w.q?.type === 'num' ? Object.keys(w.answers || {}).length : 0;
+    return { key: `round-${w.round}`, delay: n ? lineAnswerAt(n) : 0.35, len: 3.4 };
+  }
   return null;
 }
-
-/** The camera: close on the question sign while everyone answers (back out wide for the answer). */
-const CLOSE = new Set(['wq']);
-export const shot = (s) => (CLOSE.has(s.phase) ? 'close' : 'wide');

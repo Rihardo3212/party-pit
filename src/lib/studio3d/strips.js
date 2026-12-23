@@ -1,0 +1,120 @@
+// What each game says on the strip along the bottom of the big screen: whose pick, buzz now, who
+// got it. No 3D in here, so the page can read it out too (StudioLine.svelte).
+//   strip(s, now) → { text, color, tone?, left?, total? }: left/total (ms) make it a countdown.
+import { T as BOARD } from '../../engine/board.js';
+import { T as WEDGE } from '../../engine/wedge.js';
+import { T as SHOW, catById } from '../../engine/showdown.js';
+import { T as CLOSE, formatNum, questionById } from '../../engine/closest.js';
+import { WEDGES } from '../../content/wedges.js';
+import { MODES } from '../modes.js';
+import { MAX_SOLO } from '../room.js';
+
+const RED = '#ff4757', GREEN = '#16a34a', DIM = '#4a35c4';
+const LANDED = 450; // the wheel has stopped this long before the spin's time is up (ms)
+const NONE = { text: '', color: DIM };
+const and = (list) => (list.length < 2 ? list[0] || '' : `${list.slice(0, -1).join(', ')} & ${list.at(-1)}`);
+const name = (s, uid) => s.units[uid]?.name || '?';
+/** A countdown to `until`. from: the clock starts at this moment (it stays full before). */
+const timer = (until, total, now, from = 0) => (until ? { left: Math.max(0, until - Math.max(now, from)), total } : {});
+
+function board(s, now) {
+  const cur = s.current, fin = s.final, ph = s.phase;
+  const unit = (id) => (id ? s.units[id] : null);
+  if (ph === 'board' && unit(s.turn)) {
+    const u = unit(s.turn);
+    return { text: `${s.board?.comeback ? '🆘 Comeback! ' : ''}${u.name} ${s.teamMode ? 'pick' : 'picks'} the next question`, color: u.color };
+  }
+  if (ph === 'question' && cur) {
+    return cur.open ? { text: 'BUZZ NOW!', color: RED, tone: 'go', ...timer(cur.closeAt, BOARD.buzz, now) } : { text: 'Read it… buzzers open soon', color: DIM };
+  }
+  if (ph === 'answer' && cur) {
+    const u = unit(cur.buzzUnit), p = s.players[cur.buzzer];
+    return { text: `${p?.name || u?.name || ''}${s.teamMode && u ? ` (${u.name})` : ''} is answering…`, color: u?.color || RED, ...timer(cur.answerUntil, BOARD.answer, now) };
+  }
+  if (ph === 'reveal' && cur) {
+    const w = unit(cur.winner) || (cur.result === 'correct' ? unit(cur.buzzUnit) : null);
+    return cur.result === 'correct' && w ? { text: `${w.name} got it! +${cur.value}`, color: GREEN } : { text: `The answer: ${cur.answer}`, color: DIM };
+  }
+  if (ph === 'finalBet' && fin) return { text: 'Bet on your phones!', color: RED, ...timer(fin.betUntil, BOARD.bet, now) };
+  if (ph === 'finalQ' && fin) return { text: 'Answer on your phone!', color: RED, tone: 'go', ...timer(fin.until, BOARD.final, now) };
+  if (ph === 'finalReveal' && fin) return fin.revealIdx >= 0 ? { text: `The answer: ${fin.answer}`, color: GREEN } : { text: '🥁 Drumroll please…', color: DIM, tone: 'go' };
+  return NONE;
+}
+
+function wedge(s, now) {
+  const w = s.wedge, cat = w?.spin ? WEDGES[w.spin.to] : null;
+  if (!w) return NONE;
+  if (s.phase === 'spin') return cat && now >= w.spin.until - LANDED ? { text: `${cat.icon} ${cat.name}!`, color: cat.color } : { text: 'Round and round it goes…', color: DIM };
+  if (s.phase === 'wq' && w.q) {
+    const back = Object.keys(w.comeback || {}).filter((u) => s.units[u]).map((u) => name(s, u));
+    const text = w.q.type === 'num' ? 'Type a number: closest wins!' : 'Everyone answers on their phone!';
+    return { text: back.length ? `${text} 🆘 ${and(back)}` : text, color: RED, ...timer(w.until, w.q.type === 'num' ? WEDGE.num : WEDGE.mc, now, w.startAt) };
+  }
+  if (s.phase === 'wreveal') {
+    return w.winner && cat && s.units[w.winner]
+      ? { text: `🏆 ${name(s, w.winner)} ${s.teamMode ? 'grab' : 'grabs'} the ${cat.name} wedge! +${w.results?.[w.winner]?.pts || 0}`, color: GREEN }
+      : { text: 'Nobody won the wedge this time 😬', color: DIM };
+  }
+  return NONE;
+}
+
+function showdown(s, now) {
+  const sd = s.sd, f = sd?.final, ph = s.phase;
+  if (!sd) return NONE;
+  if (ph === 'sdspin') {
+    const cat = catById(sd.cat);
+    return cat && now >= sd.until - LANDED ? { text: `${cat.icon} ${cat.name}!`, color: cat.color } : { text: 'Round and round it goes…', color: DIM };
+  }
+  if (ph === 'sdchoose') return { text: `${name(s, sd.chooser)} ${s.teamMode ? 'pick on their phones' : 'picks on their phone'}!`, color: s.units[sd.chooser]?.color || RED, ...timer(sd.until, SHOW.choose, now) };
+  if (ph === 'sdbet') {
+    const n = s.unitOrder.filter((u) => sd.bets?.[u]).length;
+    return { text: `Bet on your phone! ${n} of ${s.unitOrder.length} in`, color: RED, ...timer(sd.until, SHOW.bet, now) };
+  }
+  if (ph === 'sdq') return { text: 'Everyone answers on their phone!', color: RED, ...timer(sd.until, SHOW.q, now, sd.startAt) };
+  if (ph === 'sdreveal') {
+    const won = s.unitOrder.filter((u) => sd.results?.[u]?.right).map((u) => name(s, u));
+    return won.length ? { text: `${and(won)} ${won.length === 1 && !s.teamMode ? 'gets' : 'get'} it!`, color: GREEN } : { text: 'Nobody got that one 😬', color: DIM };
+  }
+  if (ph === 'sdback' && f) return { text: 'Get ready…', color: RED, tone: 'go', ...timer(sd.until, backers(s) ? SHOW.back : SHOW.meet, now) };
+  if (ph === 'sdfq') return { text: 'Finalists: fastest right answer wins a star!', color: RED, ...timer(sd.until, SHOW.fq, now, sd.startAt) };
+  if (ph === 'sdfreveal' && f) return f.point ? { text: `⭐ Star for ${name(s, f.point)}!`, color: GREEN } : { text: 'No star this time 😬', color: DIM };
+  if (ph === 'sdfwin' && f?.winner) {
+    const crowd = Object.values(f.crowdBacks || {}).filter((u) => u === f.winner).length;
+    return { text: crowd ? `👀 ${crowd} in the crowd called it!` : 'What a final!', color: GREEN };
+  }
+  return NONE;
+}
+/** The final: is there anyone who isn't a finalist, to back one? */
+export const backers = (s) => Object.values(s.players || {}).some((p) => p.unit && p.unit !== s.sd.final?.a && p.unit !== s.sd.final?.b);
+
+function closest(s, now) {
+  const c = s.close, q = c && questionById(c.id);
+  if (!q) return NONE;
+  if (s.phase === 'cguess') {
+    const ids = s.order.filter((p) => s.players[p]?.unit), n = ids.filter((p) => c.guesses?.[p] !== undefined).length;
+    return { text: `Guess on your phone! ${n} of ${ids.length} in`, color: RED, ...timer(c.until, CLOSE.guess + CLOSE.intro, now) };
+  }
+  if (s.phase === 'creveal') {
+    const best = Math.max(0, ...Object.values(c.gained || {}));
+    const spot = s.order.filter((p) => c.results?.[p]?.spot && s.players[p]).map((p) => s.players[p].name);
+    const won = best > 0 ? s.unitOrder.filter((u) => c.gained?.[u] === best).map((u) => name(s, u)) : [];
+    if (spot.length && best > 0) return { text: `🎯 SPOT ON! ${and(spot)} +${best}`, color: GREEN };
+    if (won.length) return { text: `Closest: ${and(won)} +${best}`, color: GREEN };
+    return { text: `${Object.keys(c.guesses || {}).length ? 'Nobody scored' : 'Nobody guessed'}! It was ${formatNum(c.answer, q)} ${c.unit || ''}`.trim(), color: DIM };
+  }
+  return NONE;
+}
+
+function lobby(s) {
+  const mode = MODES[s.settings?.game] || MODES.board, n = s.order.length, vip = s.players[s.vip];
+  if (!n) return { text: 'First to join is the VIP 👑', color: RED };
+  if (n < mode.min) return { text: `${mode.name} needs at least ${mode.min} players`, color: DIM };
+  if (n > MAX_SOLO) {
+    const lost = s.order.filter((p) => !s.players[p]?.team).map((p) => s.players[p]?.name).filter(Boolean);
+    return lost.length ? { text: `Pick a team: ${lost.length > 4 ? `${lost.slice(0, 3).join(', ')} +${lost.length - 3}` : and(lost)}`, color: RED } : { text: `Team mode! ${vip?.name || 'The VIP'} starts the game`, color: DIM };
+  }
+  return { text: `${vip?.name || 'The VIP'} picks the game and starts it!`, color: vip?.color || DIM };
+}
+
+export const STRIPS = { board, wedge, showdown, closest, lobby };
+export { LANDED };

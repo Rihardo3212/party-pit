@@ -13,10 +13,7 @@
   import TeamDrawView from '../views/host/TeamDrawView.svelte';
   import IntroView from '../views/host/IntroView.svelte';
   import BoardStage from '../views/host/BoardStage.svelte';
-  import BoardOverlay from '../views/host/BoardOverlay.svelte';
-  import WedgeOverlay from '../views/host/WedgeOverlay.svelte';
-  import ShowdownOverlay from '../views/host/ShowdownOverlay.svelte';
-  import ClosestOverlay from '../views/host/ClosestOverlay.svelte';
+  import StudioLine from '../components/StudioLine.svelte';
   import HostMenu from '../components/HostMenu.svelte';
   import Studio3D from '../components/Studio3D.svelte';
   import { studio3d, inStudio } from '../lib/studio3d.svelte.js';
@@ -779,6 +776,8 @@
   const game = $derived(s?.settings.sub || s?.settings.game); // Party Mix: the running mini game
   // Lobby has its own 3D module so switching games in the lobby doesn't remount the studio.
   const studioKey = $derived(s?.phase === 'lobby' ? 'lobby' : game);
+  // The 3D lobby draws the QR code itself, and shows who has dropped out
+  const studioExtra = $derived(s?.phase === 'lobby' ? { url, local: isLocal, away: s.order.filter((id) => !here(id)) } : null);
   const studioOn = $derived(!!s && studio3d.on && !studio3d.failed && inStudio(game, s.phase) && !lost);
   const stage = $derived(!!s && (STAGE.has(s.phase) || studioOn));
   // Phases with their own player cards (scores included), so the score bar would show everyone twice.
@@ -819,7 +818,7 @@
 
 <div class="screen" class:stage class:studio={studioOn} class:lobby-studio={studioOn && s?.phase === 'lobby'}>
   {#if studioOn}
-    {#key studioKey}<Studio3D game={studioKey} {s} {avatars} {now} />{/key}
+    {#key studioKey}<Studio3D game={studioKey} {s} {avatars} {now} extra={studioExtra} />{/key}
   {:else}
     <Backdrop {stage} />
   {/if}
@@ -854,7 +853,9 @@
   {:else if !s}
     <div class="center"><h2>{watching ? 'Connecting to the big screen…' : 'Opening room…'}</h2></div>
   {:else if s.phase === 'lobby' && studioOn}
-    <LobbyOverlay {s} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
+    <LobbyOverlay {s} {url} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
+  {:else if studioOn}
+    <StudioLine {game} {s} {now} />
   {:else if s.phase === 'lobby'}
     <LobbyView {s} {avatars} {qr} {url} {wins} {here} {watching} onKick={!watching ? (pid) => host?.kick(pid) : null} onPassVip={!watching ? (pid) => host?.passVip(pid) : null} />
   {:else if s.phase === 'teamdraw'}
@@ -863,12 +864,8 @@
     <IntroView {s} {now} />
   {:else if s.phase === 'end' && s.results}
     <EndView {s} {avatars} {db} />
-  {:else if game === 'board' && studioOn}
-    <BoardOverlay {s} />
   {:else if game === 'board'}
     <BoardStage {s} {avatars} {now} />
-  {:else if game === 'wedge' && studioOn}
-    <WedgeOverlay {s} {now} />
   {:else if game === 'wedge'}
     <WedgeStage {s} {avatars} {now} />
   {:else if game === 'fakeout'}
@@ -889,8 +886,6 @@
     <ScribbleStage {s} {avatars} {now} {db} />
   {:else if game === 'mix'}
     <MixStage {s} {avatars} {now} />
-  {:else if game === 'closest' && studioOn}
-    <ClosestOverlay {s} />
   {:else if game === 'closest'}
     <ClosestStage {s} {avatars} {now} />
   {:else if game === 'timeline'}
@@ -913,8 +908,6 @@
     <Top5Stage {s} {avatars} {now} />
   {:else if game === 'hilo'}
     <HiloStage {s} {avatars} {now} />
-  {:else if game === 'showdown' && studioOn}
-    <ShowdownOverlay {s} {now} />
   {:else if game === 'showdown'}
     <ShowdownStage {s} {avatars} {now} />
   {:else if game === 'emoji'}
@@ -932,12 +925,10 @@
   <!-- Bottom dock: Lewis has his own corner, the scores (or footer) sit in the middle,
        so neither ever covers the game above. -->
   {#if studioOn}
-    <!-- In the studio Lewis stands at his desk in 3D; his bubble hangs beside his head. -->
+    <!-- In the studio Lewis stands on stage in 3D; his bubble opens beside him. -->
     {#if showLewis && lewis.speaking && studio3d.anchor}
       {#key lewis.text}
-        {#if studio3d.anchor.off}<div class="says studio-says corner">{lewis.text}</div>
-        {:else if studio3d.anchor.beside}<div class="says studio-says beside" style:left="{studio3d.anchor.x}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>
-        {:else}<div class="says studio-says" style:left="{studio3d.anchor.x - 90}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>{/if}
+        <div class="says studio-says" style:left="{studio3d.anchor.x}px" style:top="{studio3d.anchor.y}px">{lewis.text}</div>
       {/key}
     {/if}
   {:else}
@@ -1003,12 +994,6 @@
   .stage header .right:hover .icon-btn, .stage header .icon-btn:focus-visible, .stage header :global(.menu.open .icon-btn) { opacity: 1; }
   .stage header .code { font-size: 1rem; background: none; color: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; padding: 0; }
   .stage header .code b { color: rgba(255, 255, 255, 0.8); }
-  .lobby-studio header .code {
-    background: rgba(22, 10, 62, 0.82); color: rgba(255, 255, 255, 0.9);
-    padding: 0.22rem 0.78rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24);
-    backdrop-filter: blur(6px);
-  }
-  .lobby-studio header .code b { color: #ffd23f; }
   .stage header .home { opacity: 0.6; }
   .stage .footer { color: rgba(255, 255, 255, 0.6); }
 
@@ -1045,21 +1030,14 @@
   }
   /* With the score cards showing, the bubble floats above them (they are ~95px tall). */
   .round .says { bottom: 108px; font-size: 1.2rem; max-width: min(520px, calc(42 * var(--vw))); }
-  /* Studio: hangs just above the 3D Lewis's hat, its tail pointing down at him */
+  /* Studio: Lewis stands in the middle in 3D, so it opens to his right */
   .says.studio-says {
-    bottom: auto; transform: translateY(-100%); animation-name: says-in-up; transform-origin: 90px 100%;
-    max-width: 290px; font-size: 1.15rem; border-radius: 22px;
+    bottom: auto; transform: translateY(-50%); animation-name: says-in-beside; transform-origin: 0 50%;
+    max-width: 270px; font-size: 1.1rem; border-radius: 22px;
   }
-  .says.studio-says::before { left: 78px; bottom: -14px; width: 24px; height: 16px; clip-path: polygon(0 0, 100% 0, 30% 100%); }
-  /* Lewis is out of the shot (close-up): his bubble sits in the bottom corner */
-  .says.studio-says.corner { left: 18px; top: auto; bottom: 18px; transform: none; animation-name: says-in; transform-origin: 0 100%; }
-  .says.studio-says.corner::before { display: none; }
-  /* The booth stage: he stands in the middle, so it opens to his right */
-  .says.studio-says.beside { transform: translateY(-50%); animation-name: says-in-beside; transform-origin: 0 50%; max-width: 270px; font-size: 1.1rem; }
-  .says.studio-says.beside::before { left: -14px; bottom: calc(50% - 9px); width: 18px; height: 18px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+  .says.studio-says::before { left: -14px; bottom: calc(50% - 9px); width: 18px; height: 18px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
   @keyframes says-in-beside { from { transform: translateY(-50%) scale(0.6); opacity: 0; } }
   @keyframes says-in { from { transform: scale(0.6); opacity: 0; } }
-  @keyframes says-in-up { from { transform: translateY(-100%) scale(0.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .says { animation: none; } }
 
   .pause-overlay {
