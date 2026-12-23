@@ -8,7 +8,10 @@ export const fx = {
   // Two party cannons fire confetti up from the bottom corners.
   cannon: (amount = 140, colors = null) => emit({ type: 'cannon', amount, colors }),
   stamp: (text, color = '#e60012', sub = '') => emit({ type: 'stamp', text, color, sub }),
-  react: (e, color) => emit({ type: 'react', e, color }),
+  // A player's emote: r = { from, e, color }. EmoteLayer finds their character to act it out,
+  // or lets the emoji float up when this screen can't do 3D.
+  react: (r) => emit({ type: 'react', r }),
+  float: (e, color) => emit({ type: 'float', e, color }),
   // A new question is on screen: let old confetti fade out fast so it never covers the text.
   calm: () => emit({ type: 'calm' })
 };

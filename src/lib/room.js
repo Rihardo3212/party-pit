@@ -1,5 +1,7 @@
 // Room codes, player identity and constants shared by the big screen and phones.
 
+import { EMOTES } from './emotes.js';
+
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I / O, easy to read out loud
 
 export function newRoomCode() {
@@ -41,7 +43,7 @@ export const TEAMS = {
 };
 export const TEAM_KEYS = Object.keys(TEAMS);
 
-export const REACTIONS = ['😂', '🔥', '😱', '👏', '🤯', '😭', '💀', '🎉'];
+export const REACTIONS = Object.keys(EMOTES);
 
 export function joinUrl(code) {
   const base = location.href.split('#')[0];

@@ -1,5 +1,5 @@
 <script>
-  // Full-screen effects for the big screen: confetti, stamps and floating reactions.
+  // Full-screen effects for the big screen: confetti, stamps and (without 3D) floating emoji.
   import { onMount, onDestroy } from 'svelte';
   import { onFx } from '../lib/fx.js';
 
@@ -115,7 +115,7 @@
         stamps = [{ id, ...e, rot: 0 }]; // newest stamp replaces the old one
         setTimeout(() => (stamps = stamps.filter((s) => s.id !== id)), 1500);
       }
-      if (e.type === 'react') {
+      if (e.type === 'float') {
         const id = ++uid;
         floats = [...floats, { id, e: e.e, color: e.color, x: 8 + Math.random() * 84, d: (Math.random() * 1.2 + 2.6).toFixed(2), sway: (Math.random() * 60 - 30).toFixed(0) }];
         setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 4200);
@@ -178,7 +178,7 @@
     80% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; }
     100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.1); opacity: 0; }
   }
-  /* Reactions: the emoji bubbles up from the bottom with a soft glow in the player's color,
+  /* The emoji bubbles up from the bottom with a soft glow in the player's color,
      swaying gently like a balloon, then fades out. */
   .float {
     position: absolute; bottom: 40px;

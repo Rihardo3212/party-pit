@@ -78,6 +78,17 @@ function hiss(start, dur, vol, type = 'bandpass', f1 = 2000, f2 = null, q = 1) {
   n.stop(t + dur + 0.05);
 }
 
+const EMOTE_SOUND = {
+  '😂': () => { for (let i = 0; i < 9; i++) tone(430 - (i % 4) * 45 + Math.random() * 30, 0.1 + i * 0.29, 0.15, 'triangle', 0.11, 250); },
+  '😱': () => { tone(700, 0, 0.2, 'sine', 0.06, 300); tone(180, 0.24, 0.3, 'sawtooth', 0.09, 1400); for (let i = 0; i < 7; i++) tone(620 - i * 40, 0.5 + i * 0.13, 0.12, 'triangle', 0.09 - i * 0.009, 900 - i * 60); tone(1100, 2.5, 0.22, 'sine', 0.1, 190); },
+  '😍': () => { for (let i = 0; i < 5; i++) { tone(95, i * 0.62 + 0.05, 0.16, 'sine', 0.3, 55); tone(80, i * 0.62 + 0.25, 0.16, 'sine', 0.22, 48); } tone(660, 0, 0.5, 'triangle', 0.06, 1320); },
+  '😭': () => { for (let i = 0; i < 4; i++) tone(560 - i * 30, 0.1 + i * 0.62, 0.5, 'triangle', 0.09, 330); hiss(0.2, 2.6, 0.06, 'bandpass', 900, 1600, 0.8); tone(200, 2.9, 0.5, 'sine', 0.12, 620); },
+  '😡': () => { tone(300, 0, 0.7, 'sawtooth', 0.05, 900); hiss(0.5, 2, 0.12, 'highpass', 3800, 5200, 0.7); tone(1900, 0.6, 1.8, 'sine', 0.05, 2250); },
+  '🤯': () => { tone(160, 0, 0.85, 'sawtooth', 0.07, 720); hiss(0.85, 0.7, 0.3, 'lowpass', 1800, 200); tone(90, 0.85, 0.45, 'sine', 0.34, 36); tone(400, 1, 0.6, 'sine', 0.07, 1900); tone(1500, 1.8, 1.3, 'sine', 0.05, 420); tone(150, 3.15, 0.16, 'sine', 0.25, 70); },
+  '👏': () => { for (let i = 0; i < 5; i++) { hiss(0.52 + i * 0.44, 0.09, 0.3, 'bandpass', 1500, 700, 0.8); tone(330, 0.52 + i * 0.44, 0.1, 'triangle', 0.1, 140); } },
+  '💀': () => { tone(420, 0, 0.34, 'sine', 0.1, 140); tone(85, 0.35, 0.2, 'sine', 0.3, 45); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.85 + i * 0.13, 0.7, 'sine', 0.05)); tone(1300, 2.75, 0.4, 'sine', 0.08, 220); }
+};
+
 const BUZZ_PITCH = [196, 233, 262, 294, 330, 175, 220, 247];
 
 export const sfx = {
@@ -168,6 +179,8 @@ export const sfx = {
     [523, 659, 784].forEach((f) => tone(f, 0.92, 0.9, 'sawtooth', 0.04));
   },
   react: () => tone(900 + Math.random() * 500, 0, 0.08, 'sine', 0.07, 1500),
+  // Cartoon noises for the emotes (lib/emotes.js), in step with what the character does
+  emote: (e) => EMOTE_SOUND[e]?.(),
   // falling whistle + thunk, for a map pin landing
   pinDrop: () => { tone(1500, 0, 0.32, 'sine', 0.1, 450); tone(170, 0.3, 0.16, 'sine', 0.32, 60); hiss(0.3, 0.08, 0.12, 'lowpass', 1200); },
   // Studio-grade broadcast wipe: silky air sweep + warm harmonic sparkle chord

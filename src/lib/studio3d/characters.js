@@ -1,8 +1,10 @@
 // The people in the booths, in the toy finish: a player's own character, a made-up one for bots, or
-// a mystery figure while someone is still making theirs. Each: { holder, tick(t, mood, pose, phase, still), dispose() }.
+// a mystery figure while someone is still making theirs. Each: { holder, tick(t, mood, pose, phase, still), dispose() },
+// and a player's own also has emotes: { play, busy, flood, shake } (emoter.js).
 import { buildMii, animateMii, buildMysteryMii3D } from '../mii3d.js';
 import { COLORS, SKINS, PARTS, PALETTE, isChar, cleanChar } from '../character.js';
 import { THREE, paint, limb, disposeTree } from './kit.js';
+import { emoter } from './emoter.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -43,8 +45,8 @@ function toyFinish(root, all = false) {
   });
 }
 
-/** A player's character in the toy finish: same avatar, sturdier body, and real arms. */
-export function toyMii(char) {
+/** A player's character in the toy finish: same avatar, sturdier body, and real arms. o: see emoter(). */
+export function toyMii(char, o) {
   const rig = buildMii(THREE, char, { finish: 'studio' });
   toyFinish(rig.root);
   const { torso, handL, handR } = rig.refs;
@@ -53,14 +55,17 @@ export function toyMii(char) {
   const arms = [[-0.29, handL], [0.29, handR]].map(([x, h]) => { h.scale.setScalar(1.14); return limb(torso, V(x, 0.44, 0), h, 0.092, sleeve); });
   const holder = new THREE.Group(); // animateMii resets the rig's own position and scale
   holder.add(rig.root);
+  const emotes = emoter(rig, holder, o);
   return {
-    holder,
+    holder, emotes,
     tick(t, mood, pose, phase, still) {
-      animateMii(rig, t, { mood, pose, phase, still });
+      if (emotes.busy) pose = 'idle';
+      animateMii(rig, t, { mood: emotes.face || mood, pose, phase, still });
       if (pose === 'idle') { handL.position.set(-0.36, 0.2, 0.36); handR.position.set(0.36, 0.2, 0.36); } // hands on the counter
+      emotes.tick(t, still);
       for (const a of arms) a();
     },
-    dispose() { rig.dispose(); }
+    dispose() { rig.dispose(); disposeTree(holder); }
   };
 }
 

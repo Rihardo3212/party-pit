@@ -7,6 +7,7 @@
   import QRCode from 'qrcode';
   import Logo from '../components/Logo.svelte';
   import FxLayer from '../components/FxLayer.svelte';
+  import EmoteLayer from '../components/EmoteLayer.svelte';
   import CrowdChip from '../components/CrowdChip.svelte';
   import LobbyView from '../views/host/LobbyView.svelte';
   import LobbyOverlay from '../views/host/LobbyOverlay.svelte';
@@ -134,7 +135,7 @@
         s = next;
         presence = { ...(pr || {}) };
       },
-      onReact: (r) => { fx.react(r.e, r.color); sfx.react(); }
+      onReact: (r) => fx.react(r)
     });
     unsubAvatars = db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {}));
     await host.start(!!resume);
@@ -160,7 +161,7 @@
       db.onValue(`rooms/${code}/presence`, (pr) => (presence = { ...(pr || {}) })),
       db.onValue(`rooms/${code}/avatars`, (a) => (rawAvatars = a || {})),
       db.onChildAdded(`rooms/${code}/reacts`, (_k, r) => {
-        if (r && r.t > opened - 2000 && r.t > Date.now() - 4000) { fx.react(r.e, r.color); sfx.react(); }
+        if (r && r.t > opened - 2000 && r.t > Date.now() - 4000) fx.react(r);
       })
     ];
   }
@@ -823,6 +824,7 @@
     <Backdrop {stage} />
   {/if}
   <FxLayer />
+  <EmoteLayer {s} {avatars} />
   <TransitionLayer {s} />
 
   <header>

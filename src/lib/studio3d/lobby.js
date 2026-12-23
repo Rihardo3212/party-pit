@@ -71,7 +71,7 @@ export function cast(s, av, extra) {
     return TEAM_KEYS.map((k) => {
       const mine = ids.filter((id) => s.players[id].team === k), n = mine.length, making = n - ready(mine).length;
       return {
-        id: k, unit: { name: TEAMS[k].name, color: TEAMS[k].color, score: null }, chars: mine.slice(0, 4).map(look), ready: ready(mine),
+        id: k, unit: { name: TEAMS[k].name, color: TEAMS[k].color, score: null }, chars: mine.slice(0, 4).map(look), who: mine.slice(0, 4), ready: ready(mine),
         opts: { empty: !n, status: !n ? 'open' : `${n} player${n > 1 ? 's' : ''}${making ? ` · ${making} making…` : ''}`, crown: mine.includes(s.vip), relaxed: true }
       };
     });
@@ -81,7 +81,7 @@ export function cast(s, av, extra) {
     if (!p) return { id: `slot${i}`, unit: { name: 'Open spot', color: '#7a63d8', score: null }, chars: [], ready: [], opts: { empty: true, status: 'scan to join' } };
     const w = wins[p.name?.trim()];
     return {
-      id: `slot${i}`, unit: { name: p.name || 'Player', color: p.color, score: null }, chars: [look(id)], ready: ready([id]),
+      id: `slot${i}`, unit: { name: p.name || 'Player', color: p.color, score: null }, chars: [look(id)], who: [id], ready: ready([id]),
       opts: { status: away.has(id) ? 'away…' : p.ready ? `ready!${w ? ` 🏆 ${w}` : ''}` : 'making a character…', out: away.has(id), crown: id === s.vip, relaxed: true }
     };
   });

@@ -8,6 +8,7 @@
   import { lewis } from '../lib/presenter.svelte.js';
   import { studio3d, forced3D } from '../lib/studio3d.svelte.js';
   import { canWebGL } from '../lib/mii3d.js';
+  import { sfx } from '../lib/sound.js';
 
   let { game, s, avatars, now, extra = null } = $props();
 
@@ -39,8 +40,10 @@
           force: forced3D(),
           voice: () => lewis,
           onSlow: () => { studio3d.failed = true; },
-          onAnchor: (a) => { studio3d.anchor = a; }
+          onAnchor: (a) => { studio3d.anchor = a; },
+          onEmote: (e) => sfx.emote(e)
         });
+        studio3d.emote = (who, e) => !!engine?.emote(who, e);
         requestAnimationFrame(() => { ready = true; });
       } catch (e) {
         console.warn('3D studio unavailable', e);
@@ -51,7 +54,7 @@
       gone = true;
       engine?.dispose();
       engine = null;
-      studio3d.anchor = null;
+      studio3d.anchor = studio3d.emote = null;
     };
   });
 

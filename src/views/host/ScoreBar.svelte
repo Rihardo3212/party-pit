@@ -63,6 +63,7 @@
   {#each units as u, rank (u.id)}
     <div
       class="sc"
+      data-unit={u.id}
       class:busy={busy(u.id)}
       class:lead={rank === 0 && (u.score || 0) > 0 && units.length > 1}
       class:out={cur?.lockedOut?.[u.id] && (s.phase === 'question' || s.phase === 'answer')}

@@ -19,7 +19,9 @@ export const studio3d = $state({
   /** WebGL missing or too slow on this screen: 2D for the rest of the visit. */
   failed: false,
   /** Just beside Lewis on screen (px), for his speech bubble. */
-  anchor: null
+  anchor: null,
+  /** (player id, emote) → is their character on the stage to act it out? Set while the studio is up. */
+  emote: null
 });
 
 export function setStudio3D(on) {

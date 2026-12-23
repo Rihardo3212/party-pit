@@ -5,6 +5,7 @@
 //   A game brings { screen(w, h) → { group, update, tick } (screen.js), podiums(s): each booth's
 //   { lit, out, status, crown, pie?, stars? }, party(s): big moments, spotlight?(s): dim the rest,
 //   cast?(s, avatars, extra): who stands where, when it isn't simply the players or teams }.
+//   emote(from, e): that player's character acts it out (emoter.js); false if they aren't on stage.
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCrown3D } from '../mii3d.js';
 import { isChar } from '../character.js';
@@ -140,7 +141,36 @@ function starRow() {
   };
 }
 
-function booth() {
+/** A booth full of tears: rises to level (0–1) of the space above the counter. With a rubber duck. */
+function water(w, h) {
+  const group = new THREE.Group(), floor = -h / 2 + 0.84, D = 1.2;
+  const deep = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, 1, D), paint('#2f9bff', { transparent: true, opacity: 0.5, depthWrite: false }));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, 0.07, D + 0.02), paint('#c4ecff', { transparent: true, opacity: 0.85 }));
+  deep.renderOrder = 5; top.renderOrder = 6;
+  const duck = new THREE.Group(), yellow = paint('#ffd23f'), part = (r, x, y, z, mat, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; duck.add(m); };
+  part(0.17, 0, 0.09, 0, yellow, 1.25, 0.8, 0.95); part(0.12, 0.13, 0.27, 0, yellow); part(0.06, 0.26, 0.25, 0, paint('#ff7a1a'), 1.2, 0.5, 1);
+  part(0.07, -0.21, 0.15, 0, yellow, 1, 0.8, 0.8);
+  part(0.022, 0.18, 0.31, 0.1, paint(TOY.ink));
+  group.add(deep, top, duck);
+  group.position.z = 0.02;
+  group.visible = false;
+  return {
+    group,
+    tick(level, t) {
+      group.visible = level > 0.01;
+      if (!group.visible) return;
+      const y = level * 1.05, tilt = Math.sin(t * 3.4) * 0.05 * level;
+      deep.scale.y = y; deep.position.y = floor + y / 2;
+      top.position.y = floor + y; top.rotation.z = tilt;
+      const x = Math.sin(t * 1.3) * (w / 2 - 0.45);
+      duck.position.set(x, floor + y + x * tilt + 0.02 + Math.sin(t * 5) * 0.03, 0.42);
+      duck.rotation.set(0, Math.cos(t * 1.3) > 0 ? 0.35 : Math.PI - 0.35, Math.sin(t * 4.1) * 0.16);
+      duck.scale.setScalar(Math.min(1, level * 3) * 1.15);
+    }
+  };
+}
+
+function booth(onEmote) {
   const { w, h } = BOOTH, g = new THREE.Group();
   const glowTex = canvasTex(256, 256, (x) => {
     const q = x.createRadialGradient(128, 116, 10, 128, 130, 190);
@@ -187,9 +217,10 @@ function booth() {
   const pie = pieDisc(), stars = starRow();
   pie.group.position.set(0, h / 2 - 0.2, 0.86);
   stars.group.position.set(0, h / 2 + 0.12, 0.72);
-  g.add(pie.group, stars.group);
+  const tears = water(w, h);
+  g.add(pie.group, stars.group, tears.group);
 
-  const st = { color: '', ink: '', name: '', status: '', score: undefined, shown: 0, from: 0, at: -99, popAt: -99, mood: 'idle', key: '', rigs: [], lit: false, crown: false, out: false, glow: 1, phase: Math.random() * 10, relaxed: false, empty: false, cheerAt: -99 };
+  const st = { color: '', ink: '', name: '', status: '', score: undefined, shown: 0, from: 0, at: -99, popAt: -99, mood: 'idle', key: '', rigs: [], lit: false, crown: false, out: false, glow: 1, phase: Math.random() * 10, relaxed: false, empty: false, who: [], cheerAt: -99 };
   const base = new THREE.Color();
 
   function drawPlate() {
@@ -226,7 +257,8 @@ function booth() {
     for (const r of st.rigs) { g.remove(r.holder); r.dispose(); }
     const n = chars.length;
     st.rigs = chars.map((c, i) => {
-      const r = c.mystery ? mysteryMii(c.mystery) : toyMii(c), [x, up, z, k] = SEATS[n - 1][i];
+      const [x, up, z, k] = SEATS[n - 1][i];
+      const r = c.mystery ? mysteryMii(c.mystery) : toyMii(c, { side, rise: 0.95 / k, onStart: onEmote });
       // Tall hats and hair: shrink the character until it fits under the roof
       r.tick(0, 'idle', 'idle', 0, true);
       const tall = new THREE.Box3().setFromObject(r.holder).max.y - 0.7;
@@ -240,13 +272,16 @@ function booth() {
 
   return {
     group: g,
-    update(unit, chars, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false }, t) {
+    /** Player who (one of this booth's people) acts out e. */
+    emote(who, e, t) { return st.rigs[st.who.indexOf(who)]?.emotes?.play(e, t) || false; },
+    update(unit, chars, who, mood, { lit = false, status = '', crown: lead = false, out = false, pie: slices = null, stars: won = null, relaxed = false, empty = false }, t) {
       if (unit.color !== st.color) {
         st.color = unit.color || '#ffffff'; st.ink = inkOf(st.color);
         base.set(st.color); frontMat.color.set(st.color); st.name = '';
       }
       const side = g.position.x < 0 ? 1 : -1; // the corner nearest the screen
       setChars(charsOf(chars), side);
+      st.who = who;
       pie.group.position.x = side * -(w / 2 - 0.24); // the other corner
       pie.set(slices, t);
       stars.group.position.x = side * -0.2; // clear of the crown
@@ -301,6 +336,10 @@ function booth() {
         const wave = (st.lit && dark > 0.4) || (st.relaxed && (t + st.phase * 1.3 + i * 2.9) % 9 < 1.8); // in the lobby: a wave now and then
         r.tick(t, party || wave ? 'happy' : face, party ? 'cheer' : cheer !== 'idle' ? cheer : wave ? 'wave' : 'idle', st.phase + i * 1.7, still);
       });
+      // Emotes spill over: the booth rattles, or fills with tears
+      const most = (k) => st.rigs.reduce((n, r) => Math.max(n, r.emotes?.[k] || 0), 0), shake = most('shake');
+      g.rotation.z = shake ? Math.sin(t * 67) * 0.022 * shake : 0;
+      tears.tick(most('flood'), t);
     },
     cheer(t) { st.cheerAt = t; },
     dispose() { for (const r of st.rigs) r.dispose(); disposeTree(g); }
@@ -387,13 +426,14 @@ function playersCast(s, av) {
   const own = (id) => (isChar(av[id]) ? av[id] : id);
   return s.unitOrder.filter((uid) => s.units[uid]).map((uid) => ({
     id: uid, unit: s.units[uid], mood: av[uid]?.mood,
-    chars: s.teamMode ? (s.units[uid].members || []).slice(0, 4).map(own) : [own(uid)]
+    chars: s.teamMode ? (s.units[uid].members || []).slice(0, 4).map(own) : [own(uid)],
+    who: s.teamMode ? (s.units[uid].members || []).slice(0, 4) : s.units[uid].members || [uid]
   }));
 }
 
 export class BoothStage {
-  constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), force = false } = {}) {
-    Object.assign(this, { container, game, opts: { onSlow, onAnchor, voice, force } });
+  constructor(container, game, { onSlow = () => {}, onAnchor = () => {}, voice = () => ({}), onEmote = () => {}, force = false } = {}) {
+    Object.assign(this, { container, game, opts: { onSlow, onAnchor, onEmote, voice, force } });
     this.gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.booths = new Map();
     this.order = '';
@@ -485,11 +525,11 @@ export class BoothStage {
     this.layout(cast.map((c) => c.id));
     const rules = this.game.podiums?.(s) || {};
     const lit = [];
-    for (const { id, unit, chars, mood, ready = [], opts } of cast) {
+    for (const { id, unit, chars, who, mood, ready = [], opts } of cast) {
       const b = this.booths.get(id), rule = opts || rules[id] || {};
       if (!b) continue;
       if (rule.lit) lit.push(b);
-      b.update(unit, chars.map((c) => (isChar(c) ? { ...c, mood: undefined } : c)), mood, rule, t);
+      b.update(unit, chars.map((c) => (isChar(c) ? { ...c, mood: undefined } : c)), who || [], mood, rule, t);
       // The lobby: somebody's character is ready
       for (const p of ready) {
         if (this.greeted.has(p)) continue;
@@ -512,6 +552,11 @@ export class BoothStage {
     if (!this.gentle) this.confetti.fire(this.moment.at, from);
   }
 
+  emote(who, e) {
+    for (const b of this.booths.values()) if (b.emote(who, e, this.time())) return true;
+    return false;
+  }
+
   layout(ids) {
     const order = ids.join('|');
     if (order === this.order) return;
@@ -523,7 +568,7 @@ export class BoothStage {
     this.shift = ids.length === 1 ? -1.75 : 0;
     ids.slice(0, 4).forEach((id, i) => {
       let b = this.booths.get(id);
-      if (!b) { b = booth(); this.booths.set(id, b); this.scene.add(b.group); }
+      if (!b) { b = booth(this.opts.onEmote); this.booths.set(id, b); this.scene.add(b.group); }
       const [x, y] = spots[i];
       b.group.position.set(x, y, 0);
       b.group.rotation.y = x < 0 ? 0.2 : -0.2;

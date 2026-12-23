@@ -442,6 +442,51 @@ function drawMarks(ctx, c, K) {
   ctx.restore();
 }
 
+/** The faces of the big emotes (emotes.js): painted large, over whatever mouth and eyes they have. */
+const EMOTE_FACES = new Set(['wow', 'love', 'laugh', 'bawl', 'rage', 'squish', 'dead']);
+function drawEmoteFace(ctx, c, K, F, mood) {
+  const my = Math.min(372, 342 - off(c, 'moY') * 5.6), s = Math.max(0.85, Math.min(1.35, F.s));
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const line = (w, color, ...pts) => { ctx.lineWidth = w; ctx.strokeStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+  const eyes = (fn) => { for (const [e, side] of [[F.L, -1], [F.R, 1]]) { ctx.save(); ctx.translate(e.x, e.y); ctx.scale(s * side, s); fn(); ctx.restore(); } }; // x: away from the nose
+  const mouth = (path, tongue) => { ctx.save(); ctx.translate(256, my); ctx.fillStyle = LIP; ctx.beginPath(); path(); ctx.closePath(); ctx.fill(); ctx.clip(); tongue?.(); ctx.restore(); };
+  const teeth = (y, h) => { ctx.fillStyle = '#fff'; ctx.fillRect(-120, y, 240, h); };
+  const tongue = (y, w, h) => { ctx.fillStyle = TONGUE; ctx.beginPath(); ctx.ellipse(0, y, w, h, 0, 0, 7); ctx.fill(); };
+  if (mood === 'wow' || mood === 'love') { // empty sockets: the eyes are out (3D)
+    eyes(() => { ctx.fillStyle = shade(K.skin, -0.45); ctx.beginPath(); ctx.ellipse(0, 0, 25, 27, 0, 0, 7); ctx.fill(); });
+    if (mood === 'love') mouth(() => { ctx.moveTo(-78, -30); ctx.quadraticCurveTo(0, 0, 78, -30); ctx.quadraticCurveTo(64, 66, 0, 68); ctx.quadraticCurveTo(-64, 66, -78, -30); }, () => { teeth(-40, 34); tongue(58, 44, 30); });
+  } else if (mood === 'laugh') { // > <
+    eyes(() => line(13, INK, [28, -20], [-22, 2], [28, 22]));
+    mouth(() => { ctx.moveTo(-92, -34); ctx.quadraticCurveTo(0, -12, 92, -34); ctx.quadraticCurveTo(84, 96, 0, 98); ctx.quadraticCurveTo(-84, 96, -92, -34); }, () => { teeth(-44, 38); tongue(80, 58, 38); });
+  } else if (mood === 'bawl') {
+    eyes(() => { ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(-26, -8); ctx.quadraticCurveTo(0, 20, 30, 10); ctx.stroke(); line(9, INK, [-30, -44], [22, -30]); });
+    mouth(() => { ctx.moveTo(-50, -26); ctx.bezierCurveTo(-20, -44, 20, -8, 50, -26); ctx.bezierCurveTo(98, 20, 96, 92, 66, 78); ctx.bezierCurveTo(26, 56, -20, 98, -62, 80); ctx.bezierCurveTo(-98, 90, -96, 18, -50, -26); }, () => { teeth(-40, 20); tongue(74, 46, 28); });
+  } else if (mood === 'rage') {
+    eyes(() => {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-28, 2); ctx.lineTo(34, -26); ctx.quadraticCurveTo(38, 26, 2, 26); ctx.quadraticCurveTo(-24, 24, -28, 2); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(2, 8, 8, 0, 7); ctx.fill();
+      line(17, INK, [-32, -4], [38, -38]);
+    });
+    ctx.save(); ctx.translate(256, my + 8);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = LIP; ctx.lineWidth = 9; ctx.beginPath(); ctx.roundRect(-76, -32, 152, 66, 26); ctx.fill(); ctx.stroke();
+    line(6, LIP, [-74, 1], [74, 1]);
+    for (const x of [-48, -24, 0, 24, 48]) line(5, LIP, [x, -30], [x, 32]);
+    ctx.restore();
+  } else if (mood === 'squish') {
+    eyes(() => { ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(-2, 0, 17, 0.4, 5.6); ctx.stroke(); });
+    ctx.save(); ctx.translate(256, my); // fish lips
+    ctx.fillStyle = '#e8547a'; for (const y of [-15, 15]) { ctx.beginPath(); ctx.ellipse(0, y, 27, 18, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = LIP; ctx.beginPath(); ctx.ellipse(0, 0, 13, 7, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  } else if (mood === 'dead') {
+    eyes(() => { for (const [w, col] of [[25, '#fff'], [13, INK]]) { line(w, col, [-23, -23], [23, 23]); line(w, col, [23, -23], [-23, 23]); } });
+    ctx.save(); ctx.translate(256, my);
+    ctx.fillStyle = TONGUE; ctx.beginPath(); ctx.roundRect(8, 0, 40, 72, 20); ctx.fill();
+    line(5, '#d9506d', [28, 8], [28, 46]); line(12, LIP, [-56, 0], [56, 0]);
+    ctx.restore();
+  }
+}
+
 export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false, wink = false) {
   const K = paletteOf(c);
   ctx.clearRect(0, 0, 512, 512);
@@ -452,6 +497,7 @@ export function paintFaceCanvas(ctx, c, mood = 'idle', blink = false, wink = fal
 
   drawMarks(ctx, c, K);
   drawFacialHair(ctx, c, K);
+  if (EMOTE_FACES.has(mood)) { drawEmoteFace(ctx, c, K, F, mood); return; }
   drawMouth(ctx, c, mood);
 
   for (const [e, side] of [[F.L, -1], [F.R, 1]]) {
@@ -2370,8 +2416,15 @@ function buildMiiNow(THREE, rawChar, mood, pose) {
   addNose(THREE, head, c, K, dims);
   addHair(THREE, head, c, K, dims);
   addGlasses(THREE, head, c, dims);
+  if (c.gl) refs.glasses = head.children[head.children.length - 1];
   addHat(THREE, head, c, K, dims, refs);
+  if (c.ht) refs.hat = head.children[head.children.length - 1];
   addExtras(THREE, head, c, K, dims, refs);
+  // Where the face is on the head, for things that come out of it (emotes)
+  const F = faceLayoutCanvas(c);
+  refs.eyes = [F.L, F.R].map((e) => faceToHead3D(e.x, e.y, dims));
+  refs.mouth = faceToHead3D(256, Math.min(372, 342 - off(c, 'moY') * 5.6), dims);
+  refs.dims = dims;
 
   refs.head = head;
   refs.torso.add(head);
