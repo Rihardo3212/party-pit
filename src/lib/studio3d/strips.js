@@ -6,6 +6,7 @@ import { T as BOARD } from '../../engine/board.js';
 import { T as WEDGE } from '../../engine/wedge.js';
 import { T as SHOW, catById } from '../../engine/showdown.js';
 import { T as CLOSE, formatNum, questionById } from '../../engine/closest.js';
+import { T as FAKE } from '../../engine/fakeout.js';
 import { WEDGES } from '../../content/wedges.js';
 import { MODES } from '../modes.js';
 import { MAX_SOLO } from '../room.js';
@@ -108,6 +109,25 @@ function closest(s, now) {
   return NONE;
 }
 
+function fakeout(s, now) {
+  const f = s.fake;
+  if (!f) return NONE;
+  const sent = (list) => `${s.unitOrder.filter((u) => list[u]).length} of ${s.unitOrder.length} in`;
+  if (s.phase === 'lie') return { text: `Write a fake answer on your phone! ${sent(f.lies)}`, color: '#a855f7', ...timer(f.until, FAKE.lie + FAKE.intro, now) };
+  if (s.phase === 'pick') return { text: `Which one is the TRUTH? ${sent(f.picks)}`, color: RED, ...timer(f.until, FAKE.pick, now) };
+  const o = f.step >= 0 ? f.options.find((x) => x.id === f.order[f.step]) : null;
+  if (!o) return { text: 'Let’s see who fooled who…', color: DIM, tone: 'go' };
+  // Names while they fit; else how many
+  const people = (list) => {
+    const all = and(list.map((u) => name(s, u)));
+    return list.length > 2 && list.length === s.unitOrder.length ? 'Everyone' : list.length > 1 && all.length > 26 ? `${list.length} ${s.teamMode ? 'teams' : 'players'}` : all;
+  };
+  const who = people(s.unitOrder.filter((u) => f.picks[u]?.id === o.id));
+  if (o.kind === 'truth') return { text: who ? `${who} found the truth: ${o.text}` : `Nobody found the truth: ${o.text}`, color: who ? GREEN : DIM };
+  const liars = people((o.authors || []).filter((a) => s.units[a]));
+  return { text: o.kind === 'lie' && liars ? `${liars} fooled ${who || 'nobody'}!` : `${who || 'Nobody'} fell for our lie!`, color: o.kind === 'lie' ? RED : '#8b5cf6' };
+}
+
 function lobby(s) {
   const mode = MODES[s.settings?.game] || MODES.board, n = s.order.length, vip = s.players[s.vip];
   if (!n) return { text: 'First to join is the VIP 👑', color: RED };
@@ -173,5 +193,5 @@ function end(s, now, { since = 999 } = {}) {
   return { text: `${s.players[s.vip]?.name || 'The VIP'} can start a new round from their phone`, color: DIM };
 }
 
-export const STRIPS = { board, wedge, showdown, closest, lobby, teamdraw, intro, end };
+export const STRIPS = { board, wedge, showdown, closest, fakeout, lobby, teamdraw, intro, end };
 export { LANDED };

@@ -86,7 +86,12 @@ const EMOTE_SOUND = {
   '😡': () => { tone(300, 0, 0.7, 'sawtooth', 0.05, 900); hiss(0.5, 2, 0.12, 'highpass', 3800, 5200, 0.7); tone(1900, 0.6, 1.8, 'sine', 0.05, 2250); },
   '🤯': () => { tone(160, 0, 0.85, 'sawtooth', 0.07, 720); hiss(0.85, 0.7, 0.3, 'lowpass', 1800, 200); tone(90, 0.85, 0.45, 'sine', 0.34, 36); tone(400, 1, 0.6, 'sine', 0.07, 1900); tone(1500, 1.8, 1.3, 'sine', 0.05, 420); tone(150, 3.15, 0.16, 'sine', 0.25, 70); },
   '👏': () => { for (let i = 0; i < 5; i++) { hiss(0.52 + i * 0.44, 0.09, 0.3, 'bandpass', 1500, 700, 0.8); tone(330, 0.52 + i * 0.44, 0.1, 'triangle', 0.1, 140); } },
-  '💀': () => { tone(420, 0, 0.34, 'sine', 0.1, 140); tone(85, 0.35, 0.2, 'sine', 0.3, 45); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.85 + i * 0.13, 0.7, 'sine', 0.05)); tone(1300, 2.75, 0.4, 'sine', 0.08, 220); }
+  '💀': () => { tone(420, 0, 0.34, 'sine', 0.1, 140); tone(85, 0.35, 0.2, 'sine', 0.3, 45); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.85 + i * 0.13, 0.7, 'sine', 0.05)); tone(1300, 2.75, 0.4, 'sine', 0.08, 220); },
+  '🤥': () => { // creak, creak, creak; tweet; boing
+    [0.25, 0.7, 1.15].forEach((d, i) => { tone(150 + i * 60, d, 0.3, 'sawtooth', 0.05, 330 + i * 130); tone(300 + i * 120, d, 0.3, 'triangle', 0.09, 640 + i * 200); });
+    [1.95, 2.1, 2.32].forEach((d) => tone(2500, d, 0.09, 'sine', 0.07, 3500));
+    tone(900, 3.02, 0.3, 'triangle', 0.12, 170);
+  }
 };
 
 const BUZZ_PITCH = [196, 233, 262, 294, 330, 175, 220, 247];
@@ -181,9 +186,9 @@ export const sfx = {
   react: () => tone(900 + Math.random() * 500, 0, 0.08, 'sine', 0.07, 1500),
   // Cartoon noises for the emotes (lib/emotes.js), in step with what the character does
   emote: (e) => EMOTE_SOUND[e]?.(),
-  // falling whistle + thunk, for a map pin landing
   /** A camera: click-clack, and the flash fizzing out. */
   shutter: () => { hiss(0, 0.05, 0.4, 'highpass', 3200); tone(1900, 0, 0.03, 'square', 0.08); hiss(0.09, 0.07, 0.32, 'bandpass', 1800, 900, 1.2); tone(3200, 0.12, 0.5, 'sine', 0.035, 6400); },
+  // falling whistle + thunk, for a map pin landing
   pinDrop: () => { tone(1500, 0, 0.32, 'sine', 0.1, 450); tone(170, 0.3, 0.16, 'sine', 0.32, 60); hiss(0.3, 0.08, 0.12, 'lowpass', 1200); },
   // Studio-grade broadcast wipe: silky air sweep + warm harmonic sparkle chord
   stageWipe: () => {

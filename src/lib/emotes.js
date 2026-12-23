@@ -12,3 +12,8 @@ export const EMOTES = {
   '👏': { say: 'Slap clap', secs: 2.6, face: 'squish' },
   '💀': { say: "I'm dead", secs: 3.5, face: 'dead' }
 };
+
+/** Emotes the games give away themselves: not on the phones. */
+export const STAGE_EMOTES = {
+  '🤥': { secs: 3.4, face: 'shock' } // caught lying (Fake Out)
+};

@@ -1,5 +1,5 @@
 <script>
-  // The 3D game-show studio behind the host screen (the lobby, team photos, intros, results and four games).
+  // The 3D game-show studio behind the host screen (the lobby, team photos, intros, results and the games that are ready for it).
   // The engine is loaded only when needed; without WebGL, or on a screen too slow for it, 2D takes over.
   // One stage for them all: when `game` changes, only the big screen does.
   // extra: page facts for the stage (the lobby: { url, local, away: absent players' ids }).
@@ -22,7 +22,8 @@
     board: () => import('../lib/studio3d/board.js'),
     wedge: () => import('../lib/studio3d/wedge.js'),
     showdown: () => import('../lib/studio3d/showdown.js'),
-    closest: () => import('../lib/studio3d/closest.js')
+    closest: () => import('../lib/studio3d/closest.js'),
+    fakeout: () => import('../lib/studio3d/fakeout.js')
   };
 
   let box = $state(null);

@@ -35,6 +35,12 @@ export function playersCast(s, av) {
   }));
 }
 
+/** Who wears the crown: the only one with the highest score. */
+export function leaderOf(s) {
+  const score = (u) => s.units[u]?.score || 0, top = Math.max(0, ...s.unitOrder.map(score)), first = s.unitOrder.filter((u) => score(u) === top);
+  return top > 0 && first.length === 1 ? first[0] : null;
+}
+
 /** The team's names for the plate on its booth; a long list ends in "+2", so it stays readable. */
 export function namesOf(s, uid, room = 26) {
   const all = (s.units[uid]?.members || []).map((p) => s.players[p]?.name).filter(Boolean);

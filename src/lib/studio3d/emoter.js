@@ -2,9 +2,10 @@
 // tears. Every one is a function of the seconds since it began, so it looks the same at any speed.
 // emoter(rig, model) → { play(e, t), tick(t, still), busy, flood: 0–1, shake: 0–1 }.
 //   Call tick right after animateMii (it adds to that pose) and before the arms are drawn.
-import { EMOTES } from '../emotes.js';
+import { EMOTES as PHONE, STAGE_EMOTES } from '../emotes.js';
 import { THREE, TOY, FONT, paint, canvasTex, clamp01, easeOutBack } from './kit.js';
 
+const EMOTES = { ...PHONE, ...STAGE_EMOTES };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const { sin, cos, abs, exp, PI, max, min, floor } = Math;
 const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -322,6 +323,53 @@ const ACTS = {
       wings.forEach(({ w, s }) => { w.rotation.z = s * (0.25 + sin(a * 13) * 0.45); });
       arm.position.set(0.36, 0.3 + 0.03 * sin(a * 11), 0.12); arm.rotation.z = -0.6 + sin(a * 11) * 0.45;
       return { shake: a > 0.3 ? exp(-(a - 0.3) * 8) * 0.8 : 0 };
+    };
+  },
+
+  /** Caught lying: the nose turns to wood and grows, creak by creak. It sprouts a leaf, and a bird moves in. */
+  '🤥'({ refs, head, torso, side }) {
+    const wood = paint('#e0a060'), dark = paint('#b87838'), n = refs.nose.position, g = new THREE.Group();
+    const stick = mesh(new THREE.CylinderGeometry(0.062, 0.085, 1, 24), wood), tip = ball(0.068, wood);
+    stick.rotation.x = PI / 2;
+    const rings = [0.3, 0.62, 0.86].map((at) => { const r = mesh(new THREE.TorusGeometry(0.076 - at * 0.016, 0.012, 8, 28), dark); g.add(r); return { r, at }; });
+    const twig = new THREE.Group(), stem = mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.2, 10), dark), leaves = [-1, 1].map((k) => { const l = ball(0.1, paint('#22c55e')); l.scale.set(0.5, 1, 0.22); l.position.set(k * 0.07, 0.24, 0); l.rotation.z = -k * 0.7; twig.add(l); return l; });
+    stem.position.y = 0.09; twig.add(stem);
+    const bird = new THREE.Group(), blue = paint('#3e9bff'), ink = paint('#16123a');
+    const part = (m, x, y, z, sx = 1, sy = 1, sz = 1) => { m.position.set(x, y, z); m.scale.set(sx, sy, sz); bird.add(m); return m; };
+    part(ball(0.14, blue), 0, 0.13, 0, 1.15, 1, 1); part(ball(0.095, paint('#fff6e4')), 0.06, 0.1, 0.05, 1, 1, 1);
+    part(ball(0.1, blue), 0.09, 0.28, 0); part(ball(0.02, ink), 0.13, 0.31, 0.085); part(ball(0.02, ink), 0.13, 0.31, -0.085);
+    const beak = part(mesh(new THREE.ConeGeometry(0.035, 0.1, 14), paint('#ff9a1a')), 0.22, 0.28, 0); beak.rotation.z = -PI / 2;
+    const tail = part(ball(0.08, blue), -0.18, 0.18, 0, 1.3, 0.35, 0.7); tail.rotation.z = -0.5;
+    const wings = [-1, 1].map((k) => part(ball(0.09, paint('#2478dd')), -0.02, 0.16, k * 0.13, 1.1, 0.8, 0.3));
+    bird.rotation.y = side > 0 ? 0 : PI; // it looks out over the end
+    g.add(stick, tip, twig, bird);
+    g.position.set(0, n.y, n.z * 0.92);
+    head.add(g);
+    const LAND = 1.72;
+    return (a, secs) => {
+      const back = smooth(secs - 0.42, secs - 0.24, a), jerk = (d) => boing(a - d, 16, 6);
+      const L = max(0.02, (0.4 * jerk(0.25) + 0.45 * jerk(0.7) + 0.6 * jerk(1.15)) * (1 - back)), k = min(1, L * 3);
+      const turn = smooth(0.05, 0.35, a) * (1 - smooth(secs - 0.25, secs, a)), sat = a > LAND ? 1 - smooth(secs - 0.6, secs - 0.42, a) : 0;
+      const dip = a > LAND ? (0.13 + 0.16 * exp(-(a - LAND) * 4) * cos((a - LAND) * 15)) * sat : 0; // it bends under the bird
+      head.rotation.set(-0.08 * turn, side * 0.78 * turn, 0);
+      torso.rotation.y = side * 0.12 * turn;
+      g.rotation.x = -0.1 + dip;
+      g.scale.set(max(0.001, k), max(0.001, k), 1);
+      stick.scale.y = L; stick.position.z = L / 2; tip.position.z = L;
+      for (const { r, at } of rings) { r.position.z = L * at; r.visible = L > 0.3; }
+      const s = easeOutBack(clamp01((a - 1.35) / 0.3)) * (1 - back);
+      twig.visible = s > 0.01; twig.position.set(0, 0.05, L * 0.55); twig.scale.setScalar(max(0.001, s)); twig.rotation.z = sin(a * 5) * 0.08;
+      leaves.forEach((l, i) => { l.rotation.x = sin(a * 7 + i) * 0.2; });
+      const fly = clamp01((a - 1.1) / (LAND - 1.1)), off = clamp01((a - (secs - 0.6)) / 0.5);
+      bird.visible = fly > 0 && off < 1;
+      const air = max(1 - fly, off);
+      bird.position.set(sin(a * 9) * 0.1 * air, 0.06 + (1 - fly) * 1.1 + off * off * 1.8 + (sat ? abs(sin(a * 13)) * 0.03 : 0), L - 0.12 + (1 - fly) * 0.6 + off * 0.5);
+      bird.rotation.set(0, (side > 0 ? 0 : PI) + (sat ? sin(a * 6) * 0.35 : 0), 0);
+      bird.scale.setScalar(1.15);
+      wings.forEach((w, i) => { w.rotation.x = air > 0.02 ? (i ? 1 : -1) * sin(a * 45) * 0.9 : 0; });
+      const hide = smooth(0.3, 0.6, a) * (1 - back); // hands up: who, me?
+      refs.handL.position.set(-0.36 - 0.24 * hide, 0.2 + 0.42 * hide, 0.36 - 0.1 * hide); refs.handR.position.set(0.36 + 0.24 * hide, 0.2 + 0.42 * hide, 0.36 - 0.1 * hide);
+      return { shake: exp(-max(0, a - 1.15) * 7) * (a > 1.15 ? 0.6 : 0), face: a > LAND ? 'happy' : a < 0.2 ? 'happy' : null };
     };
   }
 };

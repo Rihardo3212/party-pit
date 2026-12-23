@@ -2414,6 +2414,7 @@ function buildMiiNow(THREE, rawChar, mood, pose) {
 
   addEars(THREE, head, c, K, dims);
   addNose(THREE, head, c, K, dims);
+  refs.nose = head.children[head.children.length - 1];
   addHair(THREE, head, c, K, dims);
   addGlasses(THREE, head, c, dims);
   if (c.gl) refs.glasses = head.children[head.children.length - 1];

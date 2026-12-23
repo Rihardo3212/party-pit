@@ -6,7 +6,8 @@ export const STUDIO_PHASES = {
   board: new Set(['board', 'question', 'answer', 'reveal', 'finalBet', 'finalQ', 'finalReveal']),
   wedge: new Set(['spin', 'wq', 'wreveal']),
   showdown: new Set(['sdspin', 'sdchoose', 'sdbet', 'sdq', 'sdreveal', 'sdback', 'sdfq', 'sdfreveal', 'sdfwin']),
-  closest: new Set(['cguess', 'creveal'])
+  closest: new Set(['cguess', 'creveal']),
+  fakeout: new Set(['lie', 'pick', 'freveal'])
 };
 /** Around every game: each has its own big screen. */
 export const STUDIO_FRAME = ['lobby', 'teamdraw', 'intro', 'end'];
